@@ -874,22 +874,50 @@ CONFIG_PADRAO: Dict[str, Any] = {
 }
 
 MANUTENCAO_PADRAO: List[Dict[str, Any]] = [
-    {"Item": "Óleo motor + Filtro do óleo", "Preço (R$)": 270.00, "Intervalo (km)": 10000.0, "Observação": ""},
-    {"Item": "Filtro de ar do motor", "Preço (R$)": 80.00, "Intervalo (km)": 10000.0, "Observação": ""},
-    {"Item": "Alinhamento e balanceamento", "Preço (R$)": 160.00, "Intervalo (km)": 10000.0, "Observação": "Rodízio de pneu em X"},
-    {"Item": "Filtro de combustível", "Preço (R$)": 30.00, "Intervalo (km)": 10000.0, "Observação": ""},
-    {"Item": "Filtro do ar condicionado", "Preço (R$)": 30.00, "Intervalo (km)": 10000.0, "Observação": ""},
-    {"Item": "Fluído de freio", "Preço (R$)": 80.00, "Intervalo (km)": 20000.0, "Observação": ""},
-    {"Item": "Pastilha de freio / Limpeza do freio", "Preço (R$)": 450.00, "Intervalo (km)": 30000.0, "Observação": "Verificar a cada 10.000 km"},
-    {"Item": "Pneu (4 pneus + mão de obra)", "Preço (R$)": 1492.22, "Intervalo (km)": 40000.0, "Observação": ""},
-    {"Item": "Kit Correia dentada", "Preço (R$)": 352.00, "Intervalo (km)": 40000.0, "Observação": ""},
-    {"Item": "Fluído do radiador", "Preço (R$)": 30.00, "Intervalo (km)": 40000.0, "Observação": ""},
-    {"Item": "Fluído da Transmissão / Direção Hidráulica", "Preço (R$)": 150.00, "Intervalo (km)": 40000.0, "Observação": ""},
-    {"Item": "Correia do alternador", "Preço (R$)": 225.00, "Intervalo (km)": 40000.0, "Observação": ""},
-    {"Item": "Velas de ignição", "Preço (R$)": 300.00, "Intervalo (km)": 40000.0, "Observação": ""},
-    {"Item": "Discos de freio / sensor de combustível (bóia)", "Preço (R$)": 750.00, "Intervalo (km)": 60000.0, "Observação": ""},
-    {"Item": "Óleo do câmbio", "Preço (R$)": 350.00, "Intervalo (km)": 80000.0, "Observação": ""},
-    {"Item": "Bomba d'água", "Preço (R$)": 300.00, "Intervalo (km)": 75000.0, "Observação": ""},
+    # --- Itens originais da sua planilha (preservados e enriquecidos) ---
+    {"Item": "Óleo motor + Filtro do óleo", "Preço (R$)": 270.00, "Intervalo (km)": 10000.0, "Tempo": "1 ano", "Observação": "Ou a cada 6 meses em uso severo (só cidade / trânsito pesado). Use a especificação do manual."},
+    {"Item": "Filtro de ar do motor", "Preço (R$)": 80.00, "Intervalo (km)": 10000.0, "Tempo": "1 ano", "Observação": "Inspecionar antes se rodar em estrada de terra; filtro limpo melhora consumo."},
+    {"Item": "Alinhamento e balanceamento", "Preço (R$)": 160.00, "Intervalo (km)": 10000.0, "Tempo": "1 ano", "Observação": "Rodízio de pneu em X. Refazer após buracos fortes ou troca de pneus/suspensão."},
+    {"Item": "Filtro de combustível", "Preço (R$)": 30.00, "Intervalo (km)": 10000.0, "Tempo": "1 ano", "Observação": "Essencial em carros flex para proteger bicos injetores e bomba de combustível."},
+    {"Item": "Filtro do ar condicionado", "Preço (R$)": 30.00, "Intervalo (km)": 10000.0, "Tempo": "6 meses a 1 ano", "Observação": "Trocar junto com higienização do ar para evitar mau cheiro e fungos."},
+    {"Item": "Fluído de freio", "Preço (R$)": 80.00, "Intervalo (km)": 20000.0, "Tempo": "2 anos", "Observação": "Absorve umidade com o tempo. Fazer sangria completa (DOT 4 na maioria dos carros)."},
+    {"Item": "Pastilha de freio / Limpeza do freio", "Preço (R$)": 450.00, "Intervalo (km)": 30000.0, "Tempo": "2 a 3 anos", "Observação": "Verificar a cada 10.000 km. Trocar se espessura estiver abaixo de 2–3 mm ou chiar."},
+    {"Item": "Pneu (4 pneus + mão de obra)", "Preço (R$)": 1492.22, "Intervalo (km)": 40000.0, "Tempo": "5 anos", "Observação": "Acompanhar marca TWI (1,6 mm) e validade da borracha (máx. 5 anos mesmo pouco rodado)."},
+    {"Item": "Kit Correia dentada", "Preço (R$)": 352.00, "Intervalo (km)": 40000.0, "Tempo": "4 anos", "Observação": "Trocar junto com tensor/rolamento. Rompimento pode causar dano grave ao motor."},
+    {"Item": "Fluído do radiador", "Preço (R$)": 30.00, "Intervalo (km)": 40000.0, "Tempo": "2 anos", "Observação": "Usar aditivo + água desmineralizada (nunca só água da torneira) para evitar corrosão."},
+    {"Item": "Fluído da Transmissão / Direção Hidráulica", "Preço (R$)": 150.00, "Intervalo (km)": 40000.0, "Tempo": "3 anos", "Observação": "Checar nível mensalmente e verificar vazamentos em mangueiras e caixa de direção."},
+    {"Item": "Correia do alternador", "Preço (R$)": 225.00, "Intervalo (km)": 40000.0, "Tempo": "4 anos", "Observação": "Observar ressecamento, trincas e tensor; aproveitar troca junto com a correia dentada."},
+    {"Item": "Velas de ignição", "Preço (R$)": 300.00, "Intervalo (km)": 40000.0, "Tempo": "3 anos", "Observação": "Velas gastas aumentam consumo e falham na partida (irídio costuma durar 60–100 mil km)."},
+    {"Item": "Discos de freio / sensor de combustível (bóia)", "Preço (R$)": 750.00, "Intervalo (km)": 60000.0, "Tempo": "4 a 5 anos", "Observação": "Medir espessura mínima e empenamento dos discos a cada troca de pastilha."},
+    {"Item": "Óleo do câmbio", "Preço (R$)": 350.00, "Intervalo (km)": 80000.0, "Tempo": "4 a 5 anos", "Observação": "Óleo vencido causa trancos, engates duros e desgaste prematuro das engrenagens."},
+    {"Item": "Bomba d'água", "Preço (R$)": 300.00, "Intervalo (km)": 75000.0, "Tempo": "5 anos", "Observação": "Recomendado trocar preventivamente junto com a correia dentada (economiza mão de obra)."},
+    # --- Demais itens recomendados de manutenção automotiva ---
+    {"Item": "Água/fluido do limpador de para-brisa + aditivo", "Preço (R$)": 25.00, "Intervalo (km)": 5000.0, "Tempo": "3 meses", "Observação": "Evitar detergente comum (resseca borrachas e entope os esguichos)."},
+    {"Item": "Calibragem dos pneus e checagem do estepe", "Preço (R$)": 0.00, "Intervalo (km)": 5000.0, "Tempo": "15 dias", "Observação": "Calibrar sempre com pneus frios (incluir estepe). Reduz consumo e desgaste irregular."},
+    {"Item": "Enceramento / proteção de pintura", "Preço (R$)": 150.00, "Intervalo (km)": 10000.0, "Tempo": "6 meses", "Observação": "Protege o verniz contra sol, chuva ácida e desgaste da pintura."},
+    {"Item": "Palhetas do limpador de para-brisa", "Preço (R$)": 70.00, "Intervalo (km)": 15000.0, "Tempo": "6 meses a 1 ano", "Observação": "Trocar se riscar o vidro, trepidar ou estiver ressecada pelo sol."},
+    {"Item": "Higienização do ar-condicionado", "Preço (R$)": 80.00, "Intervalo (km)": 15000.0, "Tempo": "1 ano", "Observação": "Fazer junto com a troca do filtro de cabine para eliminar bactérias e odor."},
+    {"Item": "Limpeza de bicos injetores", "Preço (R$)": 220.00, "Intervalo (km)": 30000.0, "Tempo": "2 a 3 anos", "Observação": "Fazer se notar engasgos, marcha lenta irregular ou aumento de consumo."},
+    {"Item": "Limpeza do corpo de borboleta (TBI)", "Preço (R$)": 150.00, "Intervalo (km)": 30000.0, "Tempo": "2 anos", "Observação": "Evita oscilações na marcha lenta e melhora resposta do acelerador."},
+    {"Item": "Lâmpadas (farol, freio, lanterna e seta)", "Preço (R$)": 120.00, "Intervalo (km)": 30000.0, "Tempo": "2 a 3 anos", "Observação": "Conferir todas antes de viajar; evita risco de acidente e multa."},
+    {"Item": "Bateria automotiva (60 Ah)", "Preço (R$)": 480.00, "Intervalo (km)": 50000.0, "Tempo": "2 a 3 anos", "Observação": "Testar carga e alternador periodicamente; evitar deixar descarregar por completo."},
+    {"Item": "Cabos de vela / bobina de ignição", "Preço (R$)": 280.00, "Intervalo (km)": 50000.0, "Tempo": "4 anos", "Observação": "Avaliar fuga de corrente na troca de velas; falhas aumentam consumo."},
+    {"Item": "Buchas de bandeja, pivôs e bieletas", "Preço (R$)": 550.00, "Intervalo (km)": 50000.0, "Tempo": "3 a 4 anos", "Observação": "Batidas secas em buracos indicam folga; fazer alinhamento após substituir."},
+    {"Item": "Recarga / revisão do gás do ar-condicionado", "Preço (R$)": 250.00, "Intervalo (km)": 50000.0, "Tempo": "3 a 4 anos", "Observação": "Fazer teste de vazamento caso o ar pare de gelar com eficiência."},
+    {"Item": "Lona / sapata de freio traseiro", "Preço (R$)": 320.00, "Intervalo (km)": 60000.0, "Tempo": "4 anos", "Observação": "Inspecionar desgaste, regulagem e vazamento nos cilindros de roda."},
+    {"Item": "Válvula termostática + mangueiras do radiador", "Preço (R$)": 260.00, "Intervalo (km)": 60000.0, "Tempo": "4 anos", "Observação": "Previne superaquecimento do motor; trocar se houver ressecamento ou vazamento."},
+    {"Item": "Amortecedores (jogo dianteiro e traseiro)", "Preço (R$)": 1300.00, "Intervalo (km)": 60000.0, "Tempo": "4 a 5 anos", "Observação": "Checar vazamento e estabilidade; desgastados aumentam distância de frenagem."},
+    {"Item": "Kits de amortecedor (coxins, batentes e coifas)", "Preço (R$)": 380.00, "Intervalo (km)": 60000.0, "Tempo": "4 a 5 anos", "Observação": "Trocar sempre junto com os amortecedores para evitar ruídos e folgas."},
+    {"Item": "Terminais e barras axiais de direção", "Preço (R$)": 340.00, "Intervalo (km)": 60000.0, "Tempo": "4 anos", "Observação": "Folgas causam vibração no volante e desgaste irregular dos pneus."},
+    {"Item": "Junta da tampa de válvulas", "Preço (R$)": 180.00, "Intervalo (km)": 60000.0, "Tempo": "4 anos", "Observação": "Trocar se houver vazamento de óleo no motor ou nos alojamentos das velas."},
+    {"Item": "Rolamentos de roda", "Preço (R$)": 420.00, "Intervalo (km)": 80000.0, "Tempo": "5 anos", "Observação": "Ronco contínuo que sobe com a velocidade indica desgaste do rolamento."},
+    {"Item": "Coxins do motor e do câmbio", "Preço (R$)": 480.00, "Intervalo (km)": 80000.0, "Tempo": "5 anos", "Observação": "Vibração excessiva na cabine ou trancos ao arrancar indicam desgaste."},
+    {"Item": "Homocinéticas / coifas da transmissão", "Preço (R$)": 520.00, "Intervalo (km)": 80000.0, "Tempo": "5 anos", "Observação": "Estalos ao virar o volante e acelerar indicam desgaste; inspecionar coifas."},
+    {"Item": "Bomba de combustível (refil) + pré-filtro", "Preço (R$)": 350.00, "Intervalo (km)": 80000.0, "Tempo": "5 anos", "Observação": "Evitar rodar frequentemente na reserva para não superaquecer a bomba."},
+    {"Item": "Escapamento / silencioso / coxins", "Preço (R$)": 450.00, "Intervalo (km)": 80000.0, "Tempo": "5 anos", "Observação": "Verificar corrosão, furos e ruído excessivo; pode afetar consumo e emissões."},
+    {"Item": "Sensor de oxigênio (Sonda Lambda)", "Preço (R$)": 280.00, "Intervalo (km)": 80000.0, "Tempo": "5 anos", "Observação": "Controla a mistura ar/combustível; sonda lenta aumenta bastante o consumo."},
+    {"Item": "Molas da suspensão (jogo)", "Preço (R$)": 700.00, "Intervalo (km)": 100000.0, "Tempo": "6 a 8 anos", "Observação": "Trocar se o carro ficar arriado, inclinado ou com elo trincado/quebrado."},
+    {"Item": "Kit embreagem (platô, disco e atuador/rolamento)", "Preço (R$)": 1450.00, "Intervalo (km)": 100000.0, "Tempo": "5 a 7 anos", "Observação": "Se o pedal estiver duro, alto ou patinando em subidas, programar substituição."},
 ]
 
 AGENDA_PADRAO: List[Dict[str, Any]] = [
@@ -1306,6 +1334,34 @@ def inicializar_estado() -> None:
             st.session_state["_persist_sig_cloud"] = sig_ini
 
 
+def _parse_brl(val: Any) -> float:
+    if val is None:
+        return 0.0
+    if isinstance(val, (int, float, np.integer, np.floating)):
+        v = float(val)
+        return 0.0 if (math.isnan(v) or math.isinf(v)) else max(0.0, v)
+    s = str(val).strip()
+    if not s:
+        return 0.0
+    s = re.sub(r"[rR]\$|\s+", "", s)
+    if not s:
+        return 0.0
+    if "," in s and "." in s:
+        if s.rfind(",") > s.rfind("."):
+            s = s.replace(".", "").replace(",", ".")
+        else:
+            s = s.replace(",", "")
+    elif "," in s:
+        s = s.replace(".", "").replace(",", ".")
+    elif s.count(".") > 1:
+        s = s.replace(".", "")
+    try:
+        v = float(s)
+        return 0.0 if (math.isnan(v) or math.isinf(v)) else max(0.0, v)
+    except Exception:
+        return 0.0
+
+
 def calcular_manutencao(df_raw: pd.DataFrame) -> pd.DataFrame:
     df = df_raw.copy()
     if df.empty:
@@ -1313,7 +1369,8 @@ def calcular_manutencao(df_raw: pd.DataFrame) -> pd.DataFrame:
         df["% do Total"] = pd.Series(dtype=float)
         return df
 
-    preco = pd.to_numeric(df["Preço (R$)"], errors="coerce").fillna(0.0)
+    preco = df["Preço (R$)"].apply(_parse_brl).astype(float)
+    df["Preço (R$)"] = preco
     km = pd.to_numeric(df["Intervalo (km)"], errors="coerce").fillna(0.0)
     custo_km = np.where(km > 0, preco / km, 0.0)
     total = float(np.sum(custo_km))
@@ -3343,18 +3400,46 @@ def main() -> None:
     # ==========================================================================
     with aba_manut:
         st.caption(
-            "Edite células, adicione/remova **linhas** diretamente na tabela e use os botões ao lado para **adicionar/remover colunas**. "
-            "O custo por km da **Calculadora** é atualizado automaticamente!"
+            "Edite células, adicione/remova **linhas** diretamente na tabela e use os botões ao lado para **adicionar/remover colunas** "
+            "ou **completar com todos os itens recomendados**. Valores em Real no padrão **R$ 1.300,00** (pode digitar `1300`, `1300,50` ou `R$ 1.300,00`)."
         )
         manut_col_seq = int(st.session_state.get("_manut_col_seq") or 0)
         df_manut_base = st.session_state["df_manut"].copy()
         cols_manut_protegidas = {"Item", "Preço (R$)", "Intervalo (km)"}
 
-        mb_sp, mb_add, mb_rem = st.columns([3.4, 0.85, 0.85], vertical_alignment="center")
+        mb_sp, mb_comp, mb_add, mb_rem = st.columns([2.65, 1.15, 0.78, 0.78], vertical_alignment="center")
         mb_sp.markdown(
-            f'<div class="cg-col-bar-hint">📐 Colunas atuais: <strong>{len(df_manut_base.columns)}</strong> · clique em uma célula para editar ou use ➕ no rodapé para nova linha.</div>',
+            f'<div class="cg-col-bar-hint">📐 Colunas: <strong>{len(df_manut_base.columns)}</strong> · Itens: <strong>{len(df_manut_base)}</strong> · use ➕ no rodapé para nova linha.</div>',
             unsafe_allow_html=True,
         )
+        if mb_comp.button("📋 Completar lista", use_container_width=True, key="btn_manut_completar", help="Adiciona a coluna Tempo e todos os itens de manutenção recomendados que ainda não estiverem na sua lista, sem sobrescrever suas edições."):
+            mapa_padrao = {str(x["Item"]).strip().lower(): x for x in MANUTENCAO_PADRAO}
+            if "Tempo" not in df_manut_base.columns:
+                pos_t = list(df_manut_base.columns).index("Intervalo (km)") + 1 if "Intervalo (km)" in df_manut_base.columns else len(df_manut_base.columns)
+                df_manut_base.insert(pos_t, "Tempo", "")
+            if "Observação" not in df_manut_base.columns:
+                df_manut_base["Observação"] = ""
+            for idx_r in df_manut_base.index:
+                chave_it = str(df_manut_base.at[idx_r, "Item"] or "").strip().lower()
+                if chave_it in mapa_padrao:
+                    ref_it = mapa_padrao[chave_it]
+                    if not str(df_manut_base.at[idx_r, "Tempo"] or "").strip():
+                        df_manut_base.at[idx_r, "Tempo"] = ref_it.get("Tempo", "")
+                    if not str(df_manut_base.at[idx_r, "Observação"] or "").strip():
+                        df_manut_base.at[idx_r, "Observação"] = ref_it.get("Observação", "")
+            existentes = {str(x or "").strip().lower() for x in df_manut_base["Item"].tolist()}
+            novas_linhas = [dict(x) for x in MANUTENCAO_PADRAO if str(x["Item"]).strip().lower() not in existentes]
+            if novas_linhas:
+                df_novas = pd.DataFrame(novas_linhas)
+                for col_extra in df_manut_base.columns:
+                    if col_extra not in df_novas.columns:
+                        df_novas[col_extra] = ""
+                df_manut_base = pd.concat([df_manut_base, df_novas[df_manut_base.columns]], ignore_index=True)
+            st.session_state["df_manut"] = df_manut_base
+            st.session_state["_manut_col_seq"] = manut_col_seq + 1
+            st.toast(f"Lista atualizada! (+{len(novas_linhas)} item(ns) novo(s))", icon="📋")
+            st.rerun()
+
         with mb_add.popover("➕ Coluna", use_container_width=True):
             novo_nome_m = st.text_input("Nome da nova coluna", placeholder="Ex: Marca, Oficina, Garantia...", key="inp_manut_nova_col")
             novo_tipo_m = st.radio("Tipo", options=["Texto", "Número"], horizontal=True, key="rad_manut_tipo_col")
@@ -3384,29 +3469,47 @@ def main() -> None:
             else:
                 st.info("Não há colunas extras para remover.")
 
+        # Prepara exibição de Preço (R$) no formato brasileiro exato (ex.: R$ 1.300,00)
+        df_manut_view = df_manut_base.copy()
+        if "Preço (R$)" in df_manut_view.columns:
+            def _fmt_celula_brl(v: Any) -> str:
+                if v is None or (isinstance(v, float) and math.isnan(v)) or str(v).strip() == "":
+                    return ""
+                return fmt_brl(_parse_brl(v), 2)
+
+            df_manut_view["Preço (R$)"] = df_manut_view["Preço (R$)"].apply(_fmt_celula_brl)
+
         col_cfg_manut_base: Dict[str, Any] = {
             "Item": st.column_config.TextColumn("Item de manutenção", width="large"),
-            "Preço (R$)": st.column_config.NumberColumn("Preço (R$)", min_value=0.0, format="R$ %.2f"),
+            "Preço (R$)": st.column_config.TextColumn(
+                "Preço (R$)",
+                width="medium",
+                help="Formato brasileiro: R$ 1.300,00 (você pode digitar ex.: 1300, 1300,50 ou R$ 1.300,00).",
+            ),
             "Intervalo (km)": st.column_config.NumberColumn("Km que será rodado", min_value=0.0, step=1000.0, format="%.0f km"),
-            "Observação": st.column_config.TextColumn("Observação", width="medium"),
+            "Tempo": st.column_config.TextColumn("Tempo", width="small", help="Prazo máximo de uso (ex.: 1 ano, 2 anos, 5 anos)."),
+            "Observação": st.column_config.TextColumn("Observação", width="large"),
         }
         col_cfg_manut: Dict[str, Any] = {}
-        for col_n in df_manut_base.columns:
+        for col_n in df_manut_view.columns:
             if col_n in col_cfg_manut_base:
                 col_cfg_manut[col_n] = col_cfg_manut_base[col_n]
-            elif pd.api.types.is_numeric_dtype(df_manut_base[col_n]):
+            elif pd.api.types.is_numeric_dtype(df_manut_view[col_n]):
                 col_cfg_manut[col_n] = st.column_config.NumberColumn(str(col_n))
             else:
                 col_cfg_manut[col_n] = st.column_config.TextColumn(str(col_n))
 
-        df_manut_ed = st.data_editor(
-            df_manut_base,
+        df_manut_ed_view = st.data_editor(
+            df_manut_view,
             num_rows="dynamic",
             use_container_width=True,
             hide_index=True,
             key=f"ed_manut_{wseq}_{manut_col_seq}",
             column_config=col_cfg_manut,
         )
+        df_manut_ed = df_manut_ed_view.copy()
+        if "Preço (R$)" in df_manut_ed.columns:
+            df_manut_ed["Preço (R$)"] = df_manut_ed["Preço (R$)"].apply(_parse_brl).astype(float)
         st.session_state["df_manut"] = df_manut_ed
         df_manut_calc = calcular_manutencao(df_manut_ed)
         custo_manut_km = float(df_manut_calc["Custo / km (R$)"].sum()) if not df_manut_calc.empty else 0.0
