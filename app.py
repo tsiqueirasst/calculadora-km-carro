@@ -4560,7 +4560,6 @@ def main() -> None:
         if tem_obs_ag:
             hdr_km.append('<th data-sort-type="text">Data / Observação</th>')
 
-        st.caption("💡 Clique no título de qualquer coluna para ordenar (▲/▼) ou arraste a borda direita do cabeçalho para ajustar a largura.")
         col_t1, col_t2 = st.columns(2, gap="medium")
         with col_t1:
             st.markdown(
@@ -4967,16 +4966,9 @@ def main() -> None:
             }
 
             function aplicarBarrasDuplas() {
-              // 1) Tabelas HTML (.cg-tbl-card — Imagem 3)
-              pDoc.querySelectorAll('.cg-tbl-card').forEach(function (card) {
-                var prev = card.previousElementSibling;
-                var topBar = (prev && prev.classList.contains('cg-top-scroll-tbl')) ? prev : null;
-                if (!topBar) {
-                  topBar = pDoc.createElement('div');
-                  topBar.className = 'cg-top-scroll cg-top-scroll-tbl';
-                  card.parentNode.insertBefore(topBar, card);
-                }
-                sincronizarPar(topBar, card, card.scrollWidth, card.clientWidth, 0);
+              // 1) Tabelas HTML (.cg-tbl-card) — remove barras de scroll avulsas inseridas antes
+              pDoc.querySelectorAll('.cg-top-scroll-tbl').forEach(function (bar) {
+                if (bar.parentNode) bar.parentNode.removeChild(bar);
               });
 
               // 2) Tabelas editáveis / dataframe (stDataEditor e stDataFrame — Imagens 1 e 2)
