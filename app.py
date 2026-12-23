@@ -846,16 +846,24 @@ def main() -> None:
 
         with g1:
             fig_km = go.Figure()
+            txt_km_size = 12 if len(idxs_vis) == 1 else 11
+            lbls_comb_km = [fmt_brl(v, 4) for v in vals_comb]
+            lbls_man_km = [fmt_brl(v, 4) for v in vals_man]
+            totais_km = [a + b for a, b in zip(vals_comb, vals_man)]
+            lbls_tot_km = [fmt_brl(v, 4) for v in totais_km]
+
             fig_km.add_trace(
                 go.Bar(
                     name="Combustível (R$/km)",
                     x=cats_g,
                     y=vals_comb,
                     marker_color=cores_comb,
-                    text=[fmt_brl(v, 2) for v in vals_comb],
+                    text=lbls_comb_km,
+                    customdata=list(zip(lbls_comb_km, lbls_tot_km)),
+                    hovertemplate="<b>%{x}</b><br>Combustível: <b>%{customdata[0]}/km</b><br>Total c/ manut.: <b>%{customdata[1]}/km</b><extra></extra>",
                     textposition="inside",
                     insidetextanchor="middle",
-                    textfont=dict(color="#0F172A", size=12),
+                    textfont=dict(color="#0F172A", size=txt_km_size),
                 )
             )
             fig_km.add_trace(
@@ -864,19 +872,20 @@ def main() -> None:
                     x=cats_g,
                     y=vals_man,
                     marker_color="#F59E0B",
-                    text=[fmt_brl(v, 2) for v in vals_man],
+                    text=lbls_man_km,
+                    customdata=list(zip(lbls_man_km, lbls_tot_km)),
+                    hovertemplate="<b>%{x}</b><br>Manutenção: <b>%{customdata[0]}/km</b><br>Total c/ manut.: <b>%{customdata[1]}/km</b><extra></extra>",
                     textposition="inside",
                     insidetextanchor="middle",
-                    textfont=dict(color="#0F172A", size=12),
+                    textfont=dict(color="#0F172A", size=txt_km_size),
                 )
             )
-            totais_km = [a + b for a, b in zip(vals_comb, vals_man)]
             fig_km.add_trace(
                 go.Scatter(
                     x=cats_g,
                     y=totais_km,
                     mode="text",
-                    text=[fmt_brl(v, 2) for v in totais_km],
+                    text=lbls_tot_km,
                     textposition="top center",
                     showlegend=False,
                     hoverinfo="skip",
