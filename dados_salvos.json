@@ -1,6 +1,6 @@
 {
   "versao": 2,
-  "salvo_em": "2026-12-23T07:17:28",
+  "salvo_em": "2026-12-23T07:18:37",
   "cfg": {
     "veiculo": "FORD FOCUS HATCH 1.6 2013",
     "km_atual": 226000.0,
@@ -420,6 +420,136 @@
       "Item": "Bomba d'água",
       "Próxima Troca (km)": 250000.0,
       "Data / Observação": ""
+    },
+    {
+      "Item": "Bomba dágua",
+      "Próxima Troca (km)": null,
+      "Data / Observação": "A cada 75.000 km"
+    },
+    {
+      "Item": "Água/fluido do limpador de para-brisa + aditivo",
+      "Próxima Troca (km)": null,
+      "Data / Observação": "A cada 5.000 km · 3 meses"
+    },
+    {
+      "Item": "Calibragem dos pneus e checagem do estepe",
+      "Próxima Troca (km)": null,
+      "Data / Observação": "A cada 5.000 km · 15 dias"
+    },
+    {
+      "Item": "Palhetas do limpador de para-brisa",
+      "Próxima Troca (km)": null,
+      "Data / Observação": "A cada 15.000 km · 6 meses a 1 ano"
+    },
+    {
+      "Item": "Higienização do ar-condicionado",
+      "Próxima Troca (km)": null,
+      "Data / Observação": "A cada 15.000 km · 1 ano"
+    },
+    {
+      "Item": "Limpeza de bicos injetores",
+      "Próxima Troca (km)": null,
+      "Data / Observação": "A cada 30.000 km · 2 a 3 anos"
+    },
+    {
+      "Item": "Limpeza do corpo de borboleta (TBI)",
+      "Próxima Troca (km)": null,
+      "Data / Observação": "A cada 30.000 km · 2 anos"
+    },
+    {
+      "Item": "Lâmpadas (farol, freio, lanterna e seta)",
+      "Próxima Troca (km)": null,
+      "Data / Observação": "A cada 30.000 km · 2 a 3 anos"
+    },
+    {
+      "Item": "Cabos de vela / bobina de ignição",
+      "Próxima Troca (km)": null,
+      "Data / Observação": "A cada 50.000 km · 4 anos"
+    },
+    {
+      "Item": "Buchas de bandeja, pivôs e bieletas",
+      "Próxima Troca (km)": null,
+      "Data / Observação": "A cada 50.000 km · 3 a 4 anos"
+    },
+    {
+      "Item": "Recarga / revisão do gás do ar-condicionado",
+      "Próxima Troca (km)": null,
+      "Data / Observação": "A cada 50.000 km · 3 a 4 anos"
+    },
+    {
+      "Item": "Lona / sapata de freio traseiro",
+      "Próxima Troca (km)": null,
+      "Data / Observação": "A cada 60.000 km · 4 anos"
+    },
+    {
+      "Item": "Válvula termostática + mangueiras do radiador",
+      "Próxima Troca (km)": null,
+      "Data / Observação": "A cada 60.000 km · 4 anos"
+    },
+    {
+      "Item": "Amortecedores (jogo dianteiro e traseiro)",
+      "Próxima Troca (km)": null,
+      "Data / Observação": "A cada 60.000 km · 4 a 5 anos"
+    },
+    {
+      "Item": "Kits de amortecedor (coxins, batentes e coifas)",
+      "Próxima Troca (km)": null,
+      "Data / Observação": "A cada 60.000 km · 4 a 5 anos"
+    },
+    {
+      "Item": "Terminais e barras axiais de direção",
+      "Próxima Troca (km)": null,
+      "Data / Observação": "A cada 60.000 km · 4 anos"
+    },
+    {
+      "Item": "Junta da tampa de válvulas",
+      "Próxima Troca (km)": null,
+      "Data / Observação": "A cada 60.000 km · 4 anos"
+    },
+    {
+      "Item": "Rolamentos de roda",
+      "Próxima Troca (km)": null,
+      "Data / Observação": "A cada 80.000 km · 5 anos"
+    },
+    {
+      "Item": "Coxins do motor e do câmbio",
+      "Próxima Troca (km)": null,
+      "Data / Observação": "A cada 80.000 km · 5 anos"
+    },
+    {
+      "Item": "Homocinéticas / coifas da transmissão",
+      "Próxima Troca (km)": null,
+      "Data / Observação": "A cada 80.000 km · 5 anos"
+    },
+    {
+      "Item": "Bomba de combustível (refil) + pré-filtro",
+      "Próxima Troca (km)": null,
+      "Data / Observação": "A cada 80.000 km · 5 anos"
+    },
+    {
+      "Item": "Escapamento / silencioso / coxins",
+      "Próxima Troca (km)": null,
+      "Data / Observação": "A cada 80.000 km · 5 anos"
+    },
+    {
+      "Item": "Sensor de oxigênio (Sonda Lambda)",
+      "Próxima Troca (km)": null,
+      "Data / Observação": "A cada 80.000 km · 5 anos"
+    },
+    {
+      "Item": "Molas da suspensão (jogo)",
+      "Próxima Troca (km)": null,
+      "Data / Observação": "A cada 100.000 km · 6 a 8 anos"
+    },
+    {
+      "Item": "Kit embreagem (platô, disco e atuador/rolamento)",
+      "Próxima Troca (km)": null,
+      "Data / Observação": "A cada 100.000 km · 5 a 7 anos"
+    },
+    {
+      "Item": "Lavar e encerar",
+      "Próxima Troca (km)": null,
+      "Data / Observação": "3 meses"
     }
   ],
   "favoritos_enderecos": [
