@@ -780,7 +780,7 @@ TOLL_PASS_OPCOES: Dict[str, str] = {
     "ConectCar": "BR_CONECTCAR",
     "Veloe": "BR_VELOE",
     "Move Mais": "BR_MOVE_MAIS",
-    "Taggy": "BR_TAGGY",
+    "NuTag (Nubank) / Taggy": "BR_TAGGY",
 }
 
 GOOGLE_ROUTES_COTA_MENSAL = 1000
