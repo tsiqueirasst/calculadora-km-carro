@@ -1,6 +1,6 @@
 {
   "versao": 2,
-  "salvo_em": "2026-12-23T07:54:49",
+  "salvo_em": "2026-12-23T07:55:11",
   "cfg": {
     "veiculo": "FORD FOCUS HATCH 1.6 2013",
     "km_atual": 226000.0,
@@ -355,7 +355,7 @@
     },
     {
       "Item": "Revisão Completa",
-      "Última Troca (Data)": "2024-01-01",
+      "Última Troca (Data)": null,
       "Km da Última Troca": null,
       "Trocar a cada (meses)": null,
       "Próxima Troca (km)": 250000.0,
