@@ -831,6 +831,106 @@ def _incrementar_uso_cota_google(qtd: int = 1) -> None:
     _definir_uso_cota_google(atual + max(1, int(qtd)))
 
 
+def _caminho_enderecos_usuario() -> str:
+    try:
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+    except Exception:
+        base_dir = "."
+    return os.path.join(base_dir, ".cg_enderecos_usuario.json")
+
+
+def _carregar_enderecos_usuario() -> Dict[str, List[Dict[str, str]]]:
+    mem = st.session_state.get("_enderecos_usuario_cache")
+    if isinstance(mem, dict) and isinstance(mem.get("favoritos"), list) and isinstance(mem.get("historico"), list):
+        return mem
+    dados_padrao: Dict[str, List[Dict[str, str]]] = {"favoritos": [], "historico": []}
+    try:
+        caminho = _caminho_enderecos_usuario()
+        if os.path.isfile(caminho):
+            with open(caminho, "r", encoding="utf-8") as fp:
+                raw = json.load(fp)
+            if isinstance(raw, dict):
+                favs = [x for x in (raw.get("favoritos") or []) if isinstance(x, dict) and str(x.get("endereco") or "").strip()]
+                hist = [x for x in (raw.get("historico") or []) if isinstance(x, dict) and str(x.get("endereco") or "").strip()]
+                dados_padrao = {"favoritos": favs, "historico": hist[:25]}
+    except Exception:
+        pass
+    st.session_state["_enderecos_usuario_cache"] = dados_padrao
+    return dados_padrao
+
+
+def _salvar_enderecos_usuario(favoritos: List[Dict[str, str]], historico: List[Dict[str, str]]) -> None:
+    reg = {"favoritos": list(favoritos), "historico": list(historico[:25])}
+    st.session_state["_enderecos_usuario_cache"] = reg
+    try:
+        with open(_caminho_enderecos_usuario(), "w", encoding="utf-8") as fp:
+            json.dump(reg, fp, ensure_ascii=False, indent=2)
+    except Exception:
+        pass
+
+
+def _registrar_endereco_historico(endereco: str, numero: str = "") -> None:
+    end_s = str(endereco or "").strip()
+    num_s = str(numero or "").strip()
+    if not end_s:
+        return
+    dados = _carregar_enderecos_usuario()
+    favs = dados["favoritos"]
+    hist = [
+        h for h in dados["historico"]
+        if not (str(h.get("endereco") or "").strip().lower() == end_s.lower() and str(h.get("numero") or "").strip().lower() == num_s.lower())
+    ]
+    hist.insert(0, {"endereco": end_s, "numero": num_s, "usado_em": datetime.now().strftime("%d/%m %H:%M")})
+    _salvar_enderecos_usuario(favs, hist[:25])
+
+
+def _salvar_favorito_endereco(apelido: str, endereco: str, numero: str = "") -> None:
+    ap_s = str(apelido or "").strip()
+    end_s = str(endereco or "").strip()
+    num_s = str(numero or "").strip()
+    if not ap_s or not end_s:
+        return
+    dados = _carregar_enderecos_usuario()
+    favs = [f for f in dados["favoritos"] if str(f.get("apelido") or "").strip().lower() != ap_s.lower()]
+    favs.append({"apelido": ap_s, "endereco": end_s, "numero": num_s})
+    _salvar_enderecos_usuario(favs, dados["historico"])
+
+
+def _buscar_sugestoes_com_historico(termo: str) -> List[str]:
+    q = str(termo or "").strip().lower()
+    if len(q) < 2:
+        return []
+    dados = _carregar_enderecos_usuario()
+    locais: List[str] = []
+    vistos = set()
+
+    for f in dados["favoritos"]:
+        ap = str(f.get("apelido") or "").strip()
+        end = str(f.get("endereco") or "").strip()
+        num = str(f.get("numero") or "").strip()
+        if q in ap.lower() or q in end.lower():
+            comb = _combinar_endereco_com_numero(end, num)
+            if comb and comb.lower() not in vistos:
+                vistos.add(comb.lower())
+                locais.append(comb)
+
+    for h in dados["historico"]:
+        end = str(h.get("endereco") or "").strip()
+        num = str(h.get("numero") or "").strip()
+        if q in end.lower():
+            comb = _combinar_endereco_com_numero(end, num)
+            if comb and comb.lower() not in vistos:
+                vistos.add(comb.lower())
+                locais.append(comb)
+
+    remotas = buscar_sugestoes_endereco(termo) if len(q) >= 3 else []
+    for r in remotas:
+        if r and r.lower() not in vistos:
+            vistos.add(r.lower())
+            locais.append(r)
+    return locais[:10]
+
+
 def ler_chave_google_routes() -> str:
     chave_sess = str(st.session_state.get("_google_api_key_temp") or "").strip()
     if chave_sess:
@@ -1542,6 +1642,7 @@ def main() -> None:
                 }
 
             _sb_params = inspect.signature(st_searchbox).parameters if (SEARCHBOX_DISPONIVEL and st_searchbox is not None) else {}
+            _sb_prev_map = st.session_state.setdefault("_sb_prev_state", {})
 
             def _campo_endereco(col_obj: Any, lbl: str, ph: str, val_at: str, k_base: str) -> str:
                 if SEARCHBOX_DISPONIVEL and st_searchbox is not None:
@@ -1558,7 +1659,7 @@ def main() -> None:
                     with col_obj:
                         st.markdown(f'<div class="cg-sb-label">{html.escape(lbl)}</div>', unsafe_allow_html=True)
                         sel_v = st_searchbox(
-                            buscar_sugestoes_endereco,
+                            _buscar_sugestoes_com_historico,
                             label=None,
                             placeholder=ph,
                             default=val_at or None,
@@ -1567,20 +1668,131 @@ def main() -> None:
                             **sb_extra_kw,
                         )
                     if sel_v:
+                        _sb_prev_map[k_base] = True
                         return str(sel_v)
                     sb_state = st.session_state.get(f"sb_{k_base}")
                     if isinstance(sb_state, dict):
                         txt_s = str(sb_state.get("search") or "").strip()
                         if txt_s:
+                            _sb_prev_map[k_base] = True
                             return txt_s
-                        if sb_state.get("result") is None and "search" in sb_state:
+                        if _sb_prev_map.get(k_base) and sb_state.get("result") is None and "search" in sb_state:
+                            _sb_prev_map[k_base] = False
                             return ""
                     return str(val_at or "")
                 return col_obj.text_input(lbl, value=val_at, placeholder=ph, key=f"inp_{k_base}")
 
-            # Caixa 1: Origem, Destino(s), Nº e Adicionar destino
+            # Caixa 1: Favoritos/Histórico rápido + Origem, Destino(s), Nº e Adicionar destino
             with st.container():
                 st.markdown('<span class="cg-pbox-host" style="display:none;"></span>', unsafe_allow_html=True)
+                dados_end_usr = _carregar_enderecos_usuario()
+                favs_usr = dados_end_usr["favoritos"]
+                hist_usr = dados_end_usr["historico"]
+
+                op_salvos: List[Tuple[str, str, str]] = []
+                for f_item in favs_usr:
+                    ap_f = str(f_item.get("apelido") or "").strip()
+                    ed_f = str(f_item.get("endereco") or "").strip()
+                    nu_f = str(f_item.get("numero") or "").strip()
+                    ico_f = "🏠" if "casa" in ap_f.lower() else ("🏢" if "trab" in ap_f.lower() else "⭐")
+                    txt_num_f = f" · Nº {nu_f}" if nu_f else ""
+                    op_salvos.append((f"{ico_f} {ap_f} — {ed_f}{txt_num_f}", ed_f, nu_f))
+                for h_item in hist_usr:
+                    ed_h = str(h_item.get("endereco") or "").strip()
+                    nu_h = str(h_item.get("numero") or "").strip()
+                    txt_num_h = f" · Nº {nu_h}" if nu_h else ""
+                    op_salvos.append((f"🕒 {ed_h}{txt_num_h}", ed_h, nu_h))
+
+                slots_disp = ["Origem", "Destino 1" if extras_raw else "Destino"] + [
+                    f"Destino {idx_sl + 2}" for idx_sl in range(len(extras_raw))
+                ]
+                qk_c1, qk_c2, qk_c3, qk_c4 = st.columns([4.6, 1.85, 1.25, 1.85], vertical_alignment="bottom")
+                if op_salvos:
+                    idx_saved_sel = qk_c1.selectbox(
+                        "⭐ Endereços salvos & Histórico",
+                        options=list(range(len(op_salvos))),
+                        format_func=lambda idx_o: op_salvos[idx_o][0],
+                        key="sel_end_salvo_hist",
+                    )
+                else:
+                    qk_c1.selectbox(
+                        "⭐ Endereços salvos & Histórico",
+                        options=["(Nenhum endereço salvo ainda — busque uma rota ou cadastre ao lado)"],
+                        disabled=True,
+                        key="sel_end_salvo_hist_vazio",
+                    )
+                    idx_saved_sel = None
+                slot_alvo = qk_c2.selectbox(
+                    "Colocar em:",
+                    options=slots_disp,
+                    index=0,
+                    key="sel_slot_end_salvo",
+                )
+                if qk_c3.button("📌 Usar", use_container_width=True, disabled=idx_saved_sel is None, key="btn_aplicar_end_salvo"):
+                    _, end_pick, num_pick = op_salvos[int(idx_saved_sel)]
+                    if slot_alvo == "Origem":
+                        st.session_state["rota_origem"] = end_pick
+                        st.session_state["rota_num_origem"] = num_pick
+                    elif slot_alvo in ("Destino", "Destino 1"):
+                        st.session_state["rota_destino"] = end_pick
+                        st.session_state["rota_num_destino"] = num_pick
+                    else:
+                        idx_slot_ex = int(slot_alvo.split()[-1]) - 2
+                        if 0 <= idx_slot_ex < len(extras_raw):
+                            extras_raw[idx_slot_ex] = {"end": end_pick, "num": num_pick}
+                            st.session_state["rota_extras"] = extras_raw
+                    st.session_state["_rota_swap_seq"] = swap_seq + 1
+                    st.toast(f"Preenchido em {slot_alvo}!", icon="📌")
+                    st.rerun()
+
+                with qk_c4.popover("⭐ Cadastrar", use_container_width=True):
+                    st.markdown("**Salvar favorito (Casa, Trabalho, etc.)**")
+                    fonte_fav = st.radio(
+                        "Puxar endereço de:",
+                        options=["Origem atual", "Destino atual", "Digitar novo"],
+                        horizontal=True,
+                        key="rad_fonte_fav_end",
+                    )
+                    if fonte_fav == "Origem atual":
+                        end_pref = str(st.session_state.get("rota_origem") or "")
+                        num_pref = str(st.session_state.get("rota_num_origem") or "")
+                    elif fonte_fav == "Destino atual":
+                        end_pref = str(st.session_state.get("rota_destino") or "")
+                        num_pref = str(st.session_state.get("rota_num_destino") or "")
+                    else:
+                        end_pref = ""
+                        num_pref = ""
+
+                    ap_novo = st.text_input("Apelido", placeholder="Ex: Casa, Trabalho, Faculdade...", key="inp_fav_apelido")
+                    f_col_e, f_col_n = st.columns([3.2, 1.0])
+                    end_fav_in = f_col_e.text_input("Endereço / Cidade", value=end_pref, placeholder="Rua, Bairro, Cidade...", key=f"inp_fav_end_{fonte_fav}")
+                    num_fav_in = f_col_n.text_input("Nº", value=num_pref, placeholder="430", key=f"inp_fav_num_{fonte_fav}")
+                    if st.button("💾 Salvar favorito", type="primary", use_container_width=True, key="btn_salvar_fav_end"):
+                        if not ap_novo.strip() or not end_fav_in.strip():
+                            st.warning("Informe o apelido e o endereço.")
+                        else:
+                            _salvar_favorito_endereco(ap_novo, end_fav_in, num_fav_in)
+                            st.toast(f"'{ap_novo.strip()}' salvo nos favoritos!", icon="⭐")
+                            st.rerun()
+
+                    if favs_usr:
+                        st.divider()
+                        st.caption("Favoritos cadastrados:")
+                        for i_fv, fv in enumerate(favs_usr):
+                            fc1, fc2 = st.columns([4.0, 0.8], vertical_alignment="center")
+                            n_fv = f", {fv['numero']}" if fv.get("numero") else ""
+                            fc1.caption(f"**{fv['apelido']}:** {fv['endereco']}{n_fv}")
+                            if fc2.button("🗑️", key=f"btn_del_fav_{i_fv}", help="Excluir favorito"):
+                                novos_f = [x for j, x in enumerate(favs_usr) if j != i_fv]
+                                _salvar_enderecos_usuario(novos_f, hist_usr)
+                                st.rerun()
+
+                    if hist_usr:
+                        st.divider()
+                        if st.button(f"🧹 Limpar histórico ({len(hist_usr)})", use_container_width=True, key="btn_limpar_hist_end"):
+                            _salvar_enderecos_usuario(favs_usr, [])
+                            st.rerun()
+
                 col_inputs, col_swap_side = st.columns([9.3, 0.7], vertical_alignment="center")
                 extras_novos: List[Dict[str, str]] = []
                 idx_rem_extra: Optional[int] = None
@@ -1666,7 +1878,8 @@ def main() -> None:
                 st.session_state["rota_extras"] = extras_novos
 
                 if col_swap_side.button("⇅", use_container_width=True, key="btn_swap_rota", help="Inverter ordem dos endereços (Origem ↔ Destino final)"):
-                    todos_pts = [(origem_in, num_orig.strip()), (destino_in, num_dest.strip())] + [(e["end"], e["num"]) for e in extras_novos]
+                    extras_validos = [(e["end"], e["num"]) for e in extras_novos if str(e.get("end") or "").strip()]
+                    todos_pts = [(origem_in, num_orig.strip()), (destino_in, num_dest.strip())] + extras_validos
                     todos_rev = list(reversed(todos_pts))
                     st.session_state["rota_origem"], st.session_state["rota_num_origem"] = todos_rev[0]
                     st.session_state["rota_destino"], st.session_state["rota_num_destino"] = todos_rev[1]
@@ -1743,6 +1956,11 @@ def main() -> None:
                     if aviso_fb:
                         st.warning(aviso_fb)
                     if rotas_res:
+                        _registrar_endereco_historico(origem_in, num_orig)
+                        _registrar_endereco_historico(destino_in, num_dest)
+                        for ex_h in extras_novos:
+                            if str(ex_h.get("end") or "").strip():
+                                _registrar_endereco_historico(ex_h["end"], ex_h.get("num", ""))
                         st.session_state["rotas_encontradas"] = rotas_res
                         st.session_state["rota_idx_sel"] = 0
                         st.toast(f"{len(rotas_res)} rota(s) encontrada(s)!", icon="🧭")
@@ -2488,12 +2706,15 @@ def main() -> None:
             "**baixe o Backup (.json)** sempre que fizer alterações importantes para restaurar em 1 clique quando voltar."
         )
         nome_arq = re.sub(r"[^a-zA-Z0-9_-]+", "_", str(cfg["veiculo"])).strip("_") or "meu_carro"
+        dados_end_bkp = _carregar_enderecos_usuario()
         pacote = {
-            "versao": 1,
+            "versao": 2,
             "salvo_em": datetime.now().isoformat(timespec="seconds"),
             "cfg": cfg,
             "manutencao": st.session_state["df_manut"].to_dict(orient="records"),
             "agenda": st.session_state["df_agenda"].to_dict(orient="records"),
+            "favoritos_enderecos": dados_end_bkp["favoritos"],
+            "historico_enderecos": dados_end_bkp["historico"],
         }
         bytes_json = json.dumps(pacote, ensure_ascii=False, indent=2).encode("utf-8")
         bytes_xlsx = gerar_excel_completo(cfg, df_resumo_export, df_manut_calc, df_agenda_calc)
@@ -2535,6 +2756,11 @@ def main() -> None:
                         st.session_state["df_manut"] = pd.DataFrame(raw["manutencao"])
                     if isinstance(raw.get("agenda"), list):
                         st.session_state["df_agenda"] = pd.DataFrame(raw["agenda"])
+                    if isinstance(raw.get("favoritos_enderecos"), list) or isinstance(raw.get("historico_enderecos"), list):
+                        atual_end = _carregar_enderecos_usuario()
+                        novos_fav = raw.get("favoritos_enderecos") if isinstance(raw.get("favoritos_enderecos"), list) else atual_end["favoritos"]
+                        novo_hist = raw.get("historico_enderecos") if isinstance(raw.get("historico_enderecos"), list) else atual_end["historico"]
+                        _salvar_enderecos_usuario(novos_fav, novo_hist)
                     st.session_state["wseq"] += 1
                     st.session_state["_ultimo_bkp_carro"] = sig
                     st.toast("Backup restaurado com sucesso!", icon="✅")
