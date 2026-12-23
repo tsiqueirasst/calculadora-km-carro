@@ -1767,41 +1767,76 @@ def main() -> None:
                     <script>
                     (function () {
                       try {
-                        var pDoc = window.parent && window.parent.document;
-                        if (!pDoc) return;
-                        function ligarCursorMapa() {
-                          var wrap = pDoc.querySelector('div[class*="st-key-mapa_rotas_interativo"]');
+                        var pWin = window.parent;
+                        var pDoc = pWin && pWin.document;
+                        if (!pWin || !pDoc) return;
+
+                        function definirPointer(wrap, ativo) {
+                          if (!wrap) return;
+                          if (ativo) {
+                            wrap.classList.add('cg-route-hover');
+                          } else {
+                            wrap.classList.remove('cg-route-hover');
+                          }
+                        }
+
+                        function hoverTextoEhRota(wrap) {
                           if (!wrap) return false;
+                          var ht = wrap.querySelector('.hoverlayer .hovertext');
+                          if (!ht) return false;
+                          var txt = (ht.textContent || '').toLowerCase();
+                          return txt.indexOf('clique para selecionar') !== -1;
+                        }
+
+                        function vincularMapaAtual() {
+                          var wrap = pDoc.querySelector('div[class*="st-key-mapa_rotas_interativo"]');
+                          if (!wrap) return;
                           var gd = wrap.querySelector('.js-plotly-plot');
-                          if (!gd || typeof gd.on !== 'function') return false;
-                          if (gd.dataset.cgCursorHooked === '1') return true;
-                          gd.dataset.cgCursorHooked = '1';
-                          gd.on('plotly_hover', function (ev) {
-                            var pt = ev && ev.points && ev.points[0];
-                            var temRota = pt && pt.data && Array.isArray(pt.data.customdata) && pt.data.customdata.length > 0;
-                            if (temRota) {
-                              wrap.classList.add('cg-route-hover');
-                            } else {
-                              wrap.classList.remove('cg-route-hover');
+                          if (!gd) return;
+
+                          if (gd.dataset.cgCursorHookedV2 !== '1') {
+                            gd.dataset.cgCursorHookedV2 = '1';
+                            definirPointer(wrap, false);
+
+                            if (typeof gd.on === 'function') {
+                              gd.on('plotly_hover', function (ev) {
+                                var pt = ev && ev.points && ev.points[0];
+                                var temRota = !!(pt && pt.data && Array.isArray(pt.data.customdata) && pt.data.customdata.length > 0);
+                                definirPointer(wrap, temRota);
+                              });
+                              gd.on('plotly_unhover', function () {
+                                definirPointer(wrap, false);
+                              });
                             }
-                          });
-                          gd.on('plotly_unhover', function () {
-                            wrap.classList.remove('cg-route-hover');
-                          });
-                          wrap.addEventListener('mouseleave', function () {
-                            wrap.classList.remove('cg-route-hover');
-                          });
-                          return true;
+                          }
+
+                          if (wrap.dataset.cgLeaveHookedV2 !== '1') {
+                            wrap.dataset.cgLeaveHookedV2 = '1';
+                            wrap.addEventListener('mouseleave', function () {
+                              definirPointer(wrap, false);
+                            });
+                          }
                         }
-                        if (!ligarCursorMapa()) {
-                          var tent = 0;
-                          var timer = window.setInterval(function () {
-                            tent++;
-                            if (ligarCursorMapa() || tent > 30) {
-                              window.clearInterval(timer);
+
+                        if (!pWin.__cgMapCursorWatcherV2) {
+                          pWin.__cgMapCursorWatcherV2 = true;
+
+                          pDoc.addEventListener('mousemove', function (ev) {
+                            var wrap = pDoc.querySelector('div[class*="st-key-mapa_rotas_interativo"]');
+                            if (!wrap) return;
+                            var dentro = ev && ev.target && wrap.contains(ev.target);
+                            if (!dentro) {
+                              definirPointer(wrap, false);
+                              return;
                             }
-                          }, 250);
+                            vincularMapaAtual();
+                            definirPointer(wrap, hoverTextoEhRota(wrap));
+                          }, { passive: true, capture: true });
+
+                          pWin.setInterval(vincularMapaAtual, 250);
                         }
+
+                        vincularMapaAtual();
                       } catch (_) {}
                     })();
                     </script>
