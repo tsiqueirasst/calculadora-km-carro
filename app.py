@@ -12,7 +12,8 @@ import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime
+from calendar import monthrange
+from datetime import date, datetime, timedelta
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
@@ -922,25 +923,25 @@ MANUTENCAO_PADRAO: List[Dict[str, Any]] = [
 ]
 
 AGENDA_PADRAO: List[Dict[str, Any]] = [
-    {"Item": "Encerar", "Próxima Troca (km)": None, "Data / Observação": "a partir de 01/27"},
-    {"Item": "Bateria", "Próxima Troca (km)": None, "Data / Observação": "Troquei 11/03/24"},
-    {"Item": "Revisão Completa", "Próxima Troca (km)": 250000.0, "Data / Observação": ""},
-    {"Item": "Óleo motor + Filtro do óleo", "Próxima Troca (km)": None, "Data / Observação": "Troquei dia 11/12/2026 (xxx km)"},
-    {"Item": "Filtro de ar do motor", "Próxima Troca (km)": 234000.0, "Data / Observação": ""},
-    {"Item": "Alinhamento e balanceamento, rodízio de pneu em X", "Próxima Troca (km)": 234000.0, "Data / Observação": ""},
-    {"Item": "Filtro do combustível", "Próxima Troca (km)": 234000.0, "Data / Observação": ""},
-    {"Item": "Filtro do ar condicionado", "Próxima Troca (km)": 234000.0, "Data / Observação": ""},
-    {"Item": "Fluído de freio", "Próxima Troca (km)": 234000.0, "Data / Observação": ""},
-    {"Item": "Pastilha de freio / Limpeza do freio", "Próxima Troca (km)": 234000.0, "Data / Observação": ""},
-    {"Item": "Discos de freio", "Próxima Troca (km)": 234000.0, "Data / Observação": ""},
-    {"Item": "Pneu", "Próxima Troca (km)": 250000.0, "Data / Observação": ""},
-    {"Item": "Kit Correia dentada", "Próxima Troca (km)": 250000.0, "Data / Observação": ""},
-    {"Item": "Fluído do radiador", "Próxima Troca (km)": 250000.0, "Data / Observação": "Completando a 250.000 km"},
-    {"Item": "Fluído da Transmissão / Direção Hidráulica", "Próxima Troca (km)": 250000.0, "Data / Observação": "Completando a 250.000 km"},
-    {"Item": "Correia do alternador", "Próxima Troca (km)": 250000.0, "Data / Observação": ""},
-    {"Item": "Velas de ignição", "Próxima Troca (km)": 250000.0, "Data / Observação": ""},
-    {"Item": "Óleo do câmbio", "Próxima Troca (km)": 250000.0, "Data / Observação": ""},
-    {"Item": "Bomba d'água", "Próxima Troca (km)": 250000.0, "Data / Observação": ""},
+    {"Item": "Encerar", "Última Troca (Data)": None, "Trocar a cada (meses)": 6, "Próxima Troca (km)": None, "Data / Observação": "a partir de 01/27"},
+    {"Item": "Bateria", "Última Troca (Data)": "2024-03-11", "Trocar a cada (meses)": 30, "Próxima Troca (km)": None, "Data / Observação": "Troquei 11/03/24"},
+    {"Item": "Revisão Completa", "Última Troca (Data)": None, "Trocar a cada (meses)": 12, "Próxima Troca (km)": 250000.0, "Data / Observação": ""},
+    {"Item": "Óleo motor + Filtro do óleo", "Última Troca (Data)": "2026-12-11", "Trocar a cada (meses)": 12, "Próxima Troca (km)": None, "Data / Observação": "Troquei dia 11/12/2026 (xxx km)"},
+    {"Item": "Filtro de ar do motor", "Última Troca (Data)": None, "Trocar a cada (meses)": 12, "Próxima Troca (km)": 234000.0, "Data / Observação": ""},
+    {"Item": "Alinhamento e balanceamento, rodízio de pneu em X", "Última Troca (Data)": None, "Trocar a cada (meses)": 12, "Próxima Troca (km)": 234000.0, "Data / Observação": ""},
+    {"Item": "Filtro do combustível", "Última Troca (Data)": None, "Trocar a cada (meses)": 12, "Próxima Troca (km)": 234000.0, "Data / Observação": ""},
+    {"Item": "Filtro do ar condicionado", "Última Troca (Data)": None, "Trocar a cada (meses)": 12, "Próxima Troca (km)": 234000.0, "Data / Observação": ""},
+    {"Item": "Fluído de freio", "Última Troca (Data)": None, "Trocar a cada (meses)": 24, "Próxima Troca (km)": 234000.0, "Data / Observação": ""},
+    {"Item": "Pastilha de freio / Limpeza do freio", "Última Troca (Data)": None, "Trocar a cada (meses)": 24, "Próxima Troca (km)": 234000.0, "Data / Observação": ""},
+    {"Item": "Discos de freio", "Última Troca (Data)": None, "Trocar a cada (meses)": 48, "Próxima Troca (km)": 234000.0, "Data / Observação": ""},
+    {"Item": "Pneu", "Última Troca (Data)": None, "Trocar a cada (meses)": 60, "Próxima Troca (km)": 250000.0, "Data / Observação": ""},
+    {"Item": "Kit Correia dentada", "Última Troca (Data)": None, "Trocar a cada (meses)": 48, "Próxima Troca (km)": 250000.0, "Data / Observação": ""},
+    {"Item": "Fluído do radiador", "Última Troca (Data)": None, "Trocar a cada (meses)": 24, "Próxima Troca (km)": 250000.0, "Data / Observação": "Completando a 250.000 km"},
+    {"Item": "Fluído da Transmissão / Direção Hidráulica", "Última Troca (Data)": None, "Trocar a cada (meses)": 36, "Próxima Troca (km)": 250000.0, "Data / Observação": "Completando a 250.000 km"},
+    {"Item": "Correia do alternador", "Última Troca (Data)": None, "Trocar a cada (meses)": 48, "Próxima Troca (km)": 250000.0, "Data / Observação": ""},
+    {"Item": "Velas de ignição", "Última Troca (Data)": None, "Trocar a cada (meses)": 36, "Próxima Troca (km)": 250000.0, "Data / Observação": ""},
+    {"Item": "Óleo do câmbio", "Última Troca (Data)": None, "Trocar a cada (meses)": 48, "Próxima Troca (km)": 250000.0, "Data / Observação": ""},
+    {"Item": "Bomba d'água", "Última Troca (Data)": None, "Trocar a cada (meses)": 60, "Próxima Troca (km)": 250000.0, "Data / Observação": ""},
 ]
 
 
@@ -990,16 +991,112 @@ def _caminho_dados_usuario() -> str:
 def _limpar_para_json(obj: Any) -> Any:
     if obj is None or isinstance(obj, (bool, str)):
         return obj
+    if isinstance(obj, pd.Timestamp):
+        return None if pd.isna(obj) else obj.date().isoformat()
+    if isinstance(obj, datetime):
+        return obj.date().isoformat()
+    if isinstance(obj, date):
+        return obj.isoformat()
     if isinstance(obj, (int, np.integer)):
         return int(obj)
     if isinstance(obj, (float, np.floating)):
         v = float(obj)
         return None if (math.isnan(v) or math.isinf(v)) else v
+    try:
+        if pd.isna(obj):
+            return None
+    except Exception:
+        pass
     if isinstance(obj, dict):
         return {str(k): _limpar_para_json(v) for k, v in obj.items()}
     if isinstance(obj, (list, tuple)):
         return [_limpar_para_json(x) for x in obj]
     return obj
+
+
+def _parse_data_br(val: Any) -> Optional[date]:
+    if val is None:
+        return None
+    try:
+        if pd.isna(val):
+            return None
+    except Exception:
+        pass
+    if isinstance(val, pd.Timestamp):
+        return val.date()
+    if isinstance(val, datetime):
+        return val.date()
+    if isinstance(val, date):
+        return val
+    s = str(val).strip()
+    if not s or s.lower() in ("none", "nat", "nan", "—", "-"):
+        return None
+    m_iso = re.search(r"(\d{4})-(\d{2})-(\d{2})", s)
+    if m_iso:
+        try:
+            return date(int(m_iso.group(1)), int(m_iso.group(2)), int(m_iso.group(3)))
+        except Exception:
+            pass
+    m_br = re.search(r"(\d{1,2})/(\d{1,2})/(\d{2,4})", s)
+    if m_br:
+        try:
+            d_i, m_i, y_i = int(m_br.group(1)), int(m_br.group(2)), int(m_br.group(3))
+            if y_i < 100:
+                y_i += 2000
+            return date(y_i, m_i, d_i)
+        except Exception:
+            pass
+    return None
+
+
+def _somar_meses(dt: date, meses: float) -> date:
+    m_int = int(round(meses))
+    if m_int <= 0:
+        return dt
+    tot_m = (dt.month - 1) + m_int
+    ano = dt.year + (tot_m // 12)
+    mes = (tot_m % 12) + 1
+    dia = min(dt.day, monthrange(ano, mes)[1])
+    return date(ano, mes, dia)
+
+
+def _texto_tempo_to_meses(txt: Any) -> Optional[int]:
+    s = str(txt or "").strip().lower()
+    if not s:
+        return None
+    m_ano = re.search(r"(\d+)\s*ano", s)
+    if m_ano and "mes" not in s and "mês" not in s:
+        return max(1, int(m_ano.group(1)) * 12)
+    m_mes = re.search(r"(\d+)\s*m[eê]s", s)
+    if m_mes:
+        return max(1, int(m_mes.group(1)))
+    m_dia = re.search(r"(\d+)\s*dia", s)
+    if m_dia:
+        return 1
+    return None
+
+
+def _fmt_dias_restantes(dias: int) -> str:
+    abs_d = abs(int(dias))
+    if abs_d == 0:
+        return "hoje"
+    if abs_d >= 365:
+        anos = abs_d // 365
+        meses = (abs_d % 365) // 30
+        a_txt = f"{anos} ano" if anos == 1 else f"{anos} anos"
+        if meses > 0:
+            m_txt = "1 mês" if meses == 1 else f"{meses} meses"
+            return f"{a_txt} e {m_txt}"
+        return a_txt
+    if abs_d >= 30:
+        meses = abs_d // 30
+        resto_d = abs_d % 30
+        m_txt = "1 mês" if meses == 1 else f"{meses} meses"
+        if resto_d > 0:
+            d_txt = "1 dia" if resto_d == 1 else f"{resto_d} dias"
+            return f"{m_txt} e {d_txt}"
+        return m_txt
+    return "1 dia" if abs_d == 1 else f"{abs_d} dias"
 
 
 def _assinatura_pacote(pacote: Dict[str, Any]) -> str:
@@ -1405,8 +1502,11 @@ def _sincronizar_agenda_com_manutencao(
             tp = _texto_limpo_celula(rm.get("Tempo"))
             if tp:
                 partes_ref.append(tp)
+            meses_sug = _texto_tempo_to_meses(tp)
             nova_linha: Dict[str, Any] = {
                 "Item": nm,
+                "Última Troca (Data)": None,
+                "Trocar a cada (meses)": meses_sug,
                 "Próxima Troca (km)": None,
                 "Data / Observação": " · ".join(partes_ref) if partes_ref else "Definir km ou data",
             }
@@ -1417,8 +1517,56 @@ def _sincronizar_agenda_com_manutencao(
 
     if novas:
         df_n = pd.DataFrame(novas)
+        for col_req in ("Última Troca (Data)", "Trocar a cada (meses)"):
+            if col_req not in df_ag.columns:
+                df_ag[col_req] = None
         df_ag = pd.concat([df_ag, df_n[df_ag.columns]], ignore_index=True)
     return df_ag, len(novas)
+
+
+def _completar_colunas_tempo_agenda(df_ag_raw: pd.DataFrame, df_manut_raw: pd.DataFrame) -> pd.DataFrame:
+    df_ag = df_ag_raw.copy() if isinstance(df_ag_raw, pd.DataFrame) else pd.DataFrame(AGENDA_PADRAO)
+    if "Item" not in df_ag.columns:
+        return pd.DataFrame(AGENDA_PADRAO)
+
+    if "Última Troca (Data)" not in df_ag.columns:
+        pos_u = list(df_ag.columns).index("Item") + 1
+        df_ag.insert(pos_u, "Última Troca (Data)", None)
+    if "Trocar a cada (meses)" not in df_ag.columns:
+        pos_t = list(df_ag.columns).index("Última Troca (Data)") + 1
+        df_ag.insert(pos_t, "Trocar a cada (meses)", np.nan)
+
+    mapa_meses: Dict[str, Optional[int]] = {}
+    for item_p in AGENDA_PADRAO:
+        mapa_meses[_chave_canonica_item(item_p["Item"])] = item_p.get("Trocar a cada (meses)")
+    if isinstance(df_manut_raw, pd.DataFrame) and "Item" in df_manut_raw.columns:
+        for _, rm in df_manut_raw.iterrows():
+            ch_m = _chave_canonica_item(rm.get("Item"))
+            ms = _texto_tempo_to_meses(rm.get("Tempo"))
+            if ch_m and ms:
+                mapa_meses.setdefault(ch_m, ms)
+
+    for idx_r in df_ag.index:
+        it_ch = _chave_canonica_item(df_ag.at[idx_r, "Item"])
+        obs_at = _texto_limpo_celula(df_ag.at[idx_r, "Data / Observação"]) if "Data / Observação" in df_ag.columns else ""
+        if _parse_data_br(df_ag.at[idx_r, "Última Troca (Data)"]) is None and obs_at:
+            dt_obs = _parse_data_br(obs_at)
+            if dt_obs is not None:
+                df_ag.at[idx_r, "Última Troca (Data)"] = dt_obs.isoformat()
+        val_m = df_ag.at[idx_r, "Trocar a cada (meses)"]
+        m_num: Optional[float] = None
+        if val_m is not None and not (isinstance(val_m, float) and math.isnan(val_m)):
+            try:
+                m_num = float(val_m)
+            except Exception:
+                m_num = None
+        if (m_num is None or m_num <= 0) and it_ch in mapa_meses and mapa_meses[it_ch]:
+            df_ag.at[idx_r, "Trocar a cada (meses)"] = int(mapa_meses[it_ch])
+        elif (m_num is None or m_num <= 0) and obs_at:
+            ms_obs = _texto_tempo_to_meses(obs_at)
+            if ms_obs:
+                df_ag.at[idx_r, "Trocar a cada (meses)"] = int(ms_obs)
+    return df_ag
 
 
 def inicializar_estado() -> None:
@@ -1474,6 +1622,14 @@ def inicializar_estado() -> None:
             )
             st.session_state["df_agenda"] = df_ag_mig
             st.session_state["cfg"]["_agenda_v2_migrado"] = True
+            migrou_algo = True
+
+        if not bool(st.session_state["cfg"].get("_agenda_v3_migrado")):
+            st.session_state["df_agenda"] = _completar_colunas_tempo_agenda(
+                st.session_state["df_agenda"],
+                st.session_state["df_manut"],
+            )
+            st.session_state["cfg"]["_agenda_v3_migrado"] = True
             migrou_algo = True
 
         pac_ini = _montar_pacote_dados(st.session_state["cfg"])
