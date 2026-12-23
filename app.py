@@ -1573,7 +1573,11 @@ def main() -> None:
                         return f"{rr['nome']} — {fmt_num(km_t, 1)} km · {dur_t} · Ped.: {fmt_brl(ped_t, 2)} · Est.: {fmt_brl(tot_t, 2)}"
                     return f"{rr['nome']} — {fmt_num(km_t, 1)} km · {dur_t} · Ped.: manual"
 
-                if st.session_state.get("sel_rota_escolhida") not in op_r_idxs:
+                sync_sel_r = st.session_state.pop("_sync_sel_rota_idx", None)
+                if isinstance(sync_sel_r, int) and sync_sel_r in op_r_idxs:
+                    st.session_state["sel_rota_escolhida"] = sync_sel_r
+                    st.session_state["rota_idx_sel"] = sync_sel_r
+                elif st.session_state.get("sel_rota_escolhida") not in op_r_idxs:
                     st.session_state["sel_rota_escolhida"] = idx_sel_r
 
                 sr_c1, sr_c2, sr_c3 = st.columns([3.0, 1.1, 0.7], vertical_alignment="bottom")
@@ -1600,6 +1604,7 @@ def main() -> None:
                     st.session_state.pop("rotas_encontradas", None)
                     st.session_state.pop("rota_idx_sel", None)
                     st.session_state.pop("sel_rota_escolhida", None)
+                    st.session_state.pop("_sync_sel_rota_idx", None)
                     st.session_state.pop("_ultimo_click_mapa_sig", None)
                     st.rerun()
 
@@ -1668,7 +1673,7 @@ def main() -> None:
                             st.session_state["_ultimo_click_mapa_sig"] = sig_click
                             if idx_clicado != novo_idx_r:
                                 st.session_state["rota_idx_sel"] = idx_clicado
-                                st.session_state["sel_rota_escolhida"] = idx_clicado
+                                st.session_state["_sync_sel_rota_idx"] = idx_clicado
                                 st.rerun()
 
         # Recalcula com os valores editados
