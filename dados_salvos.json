@@ -1,6 +1,6 @@
 {
   "versao": 2,
-  "salvo_em": "2026-12-23T07:43:36",
+  "salvo_em": "2026-12-23T07:43:53",
   "cfg": {
     "veiculo": "FORD FOCUS HATCH 1.6 2013",
     "km_atual": 226000.0,
@@ -337,14 +337,6 @@
     }
   ],
   "agenda": [
-    {
-      "Item": "Lavar e encerar",
-      "Última Troca (Data)": null,
-      "Km da Última Troca": null,
-      "Trocar a cada (meses)": 3.0,
-      "Próxima Troca (km)": null,
-      "Data / Observação": "3 meses"
-    },
     {
       "Item": "Enceramento / proteção de pintura",
       "Última Troca (Data)": null,
