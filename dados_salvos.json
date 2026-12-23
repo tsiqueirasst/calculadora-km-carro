@@ -1,6 +1,6 @@
 {
   "versao": 2,
-  "salvo_em": "2026-12-23T07:16:28",
+  "salvo_em": "2026-12-23T07:16:47",
   "cfg": {
     "veiculo": "FORD FOCUS HATCH 1.6 2013",
     "km_atual": 226000.0,
@@ -319,7 +319,7 @@
     },
     {
       "Item": "Lavar e encerar",
-      "Preço (R$)": 0.0,
+      "Preço (R$)": 100.0,
       "Intervalo (km)": null,
       "Tempo": "",
       "Observação": ""
