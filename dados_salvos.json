@@ -1,6 +1,6 @@
 {
   "versao": 2,
-  "salvo_em": "2026-12-23T07:10:00",
+  "salvo_em": "2026-12-23T07:10:49",
   "cfg": {
     "veiculo": "FORD FOCUS HATCH 1.6 2013",
     "km_atual": 226000.0,
@@ -20,85 +20,302 @@
       "Item": "Filtro de ar do motor",
       "Preço (R$)": 80.0,
       "Intervalo (km)": 10000.0,
-      "Observação": ""
+      "Tempo": "1 ano",
+      "Observação": "Inspecionar antes se rodar em estrada de terra; filtro limpo melhora consumo."
     },
     {
       "Item": "Alinhamento e balanceamento",
       "Preço (R$)": 160.0,
       "Intervalo (km)": 10000.0,
+      "Tempo": "1 ano",
       "Observação": "Rodízio de pneu em X"
     },
     {
       "Item": "Filtro de combustível",
       "Preço (R$)": 30.0,
       "Intervalo (km)": 10000.0,
-      "Observação": ""
+      "Tempo": "1 ano",
+      "Observação": "Essencial em carros flex para proteger bicos injetores e bomba de combustível."
     },
     {
       "Item": "Filtro do ar condicionado",
       "Preço (R$)": 30.0,
       "Intervalo (km)": 10000.0,
-      "Observação": ""
+      "Tempo": "6 meses a 1 ano",
+      "Observação": "Trocar junto com higienização do ar para evitar mau cheiro e fungos."
     },
     {
       "Item": "Fluído de freio",
       "Preço (R$)": 80.0,
       "Intervalo (km)": 20000.0,
-      "Observação": ""
+      "Tempo": "2 anos",
+      "Observação": "Absorve umidade com o tempo. Fazer sangria completa (DOT 4 na maioria dos carros)."
     },
     {
       "Item": "Pastilha de freio / Limpeza do freio",
       "Preço (R$)": 450.0,
       "Intervalo (km)": 30000.0,
+      "Tempo": "2 a 3 anos",
       "Observação": "Verificar a cada 10.000 km"
     },
     {
       "Item": "Pneu (4 pneus + mão de obra)",
       "Preço (R$)": 1492.22,
       "Intervalo (km)": 40000.0,
-      "Observação": ""
+      "Tempo": "5 anos",
+      "Observação": "Acompanhar marca TWI (1,6 mm) e validade da borracha (máx. 5 anos mesmo pouco rodado)."
     },
     {
       "Item": "Kit Correia dentada",
       "Preço (R$)": 352.0,
       "Intervalo (km)": 40000.0,
-      "Observação": ""
+      "Tempo": "4 anos",
+      "Observação": "Trocar junto com tensor/rolamento. Rompimento pode causar dano grave ao motor."
     },
     {
       "Item": "Fluído do radiador",
       "Preço (R$)": 30.0,
       "Intervalo (km)": 40000.0,
-      "Observação": ""
+      "Tempo": "2 anos",
+      "Observação": "Usar aditivo + água desmineralizada (nunca só água da torneira) para evitar corrosão."
     },
     {
       "Item": "Correia do alternador",
       "Preço (R$)": 225.0,
       "Intervalo (km)": 40000.0,
-      "Observação": ""
+      "Tempo": "4 anos",
+      "Observação": "Observar ressecamento, trincas e tensor; aproveitar troca junto com a correia dentada."
     },
     {
       "Item": "Velas de ignição",
       "Preço (R$)": 300.0,
       "Intervalo (km)": 40000.0,
-      "Observação": ""
+      "Tempo": "3 anos",
+      "Observação": "Velas gastas aumentam consumo e falham na partida (irídio costuma durar 60–100 mil km)."
     },
     {
       "Item": "Discos de freio / sensor de combustível (bóia)",
       "Preço (R$)": 750.0,
       "Intervalo (km)": 60000.0,
-      "Observação": ""
+      "Tempo": "4 a 5 anos",
+      "Observação": "Medir espessura mínima e empenamento dos discos a cada troca de pastilha."
     },
     {
       "Item": "Óleo do câmbio",
       "Preço (R$)": 350.0,
       "Intervalo (km)": 80000.0,
-      "Observação": ""
+      "Tempo": "4 a 5 anos",
+      "Observação": "Óleo vencido causa trancos, engates duros e desgaste prematuro das engrenagens."
     },
     {
       "Item": "Bomba dágua",
       "Preço (R$)": 300.0,
       "Intervalo (km)": 75000.0,
+      "Tempo": "",
       "Observação": ""
+    },
+    {
+      "Item": "Óleo motor + Filtro do óleo",
+      "Preço (R$)": 270.0,
+      "Intervalo (km)": 10000.0,
+      "Tempo": "1 ano",
+      "Observação": "Ou a cada 6 meses em uso severo (só cidade / trânsito pesado). Use a especificação do manual."
+    },
+    {
+      "Item": "Fluído da Transmissão / Direção Hidráulica",
+      "Preço (R$)": 150.0,
+      "Intervalo (km)": 40000.0,
+      "Tempo": "3 anos",
+      "Observação": "Checar nível mensalmente e verificar vazamentos em mangueiras e caixa de direção."
+    },
+    {
+      "Item": "Bomba d'água",
+      "Preço (R$)": 300.0,
+      "Intervalo (km)": 75000.0,
+      "Tempo": "5 anos",
+      "Observação": "Recomendado trocar preventivamente junto com a correia dentada (economiza mão de obra)."
+    },
+    {
+      "Item": "Água/fluido do limpador de para-brisa + aditivo",
+      "Preço (R$)": 25.0,
+      "Intervalo (km)": 5000.0,
+      "Tempo": "3 meses",
+      "Observação": "Evitar detergente comum (resseca borrachas e entope os esguichos)."
+    },
+    {
+      "Item": "Calibragem dos pneus e checagem do estepe",
+      "Preço (R$)": 0.0,
+      "Intervalo (km)": 5000.0,
+      "Tempo": "15 dias",
+      "Observação": "Calibrar sempre com pneus frios (incluir estepe). Reduz consumo e desgaste irregular."
+    },
+    {
+      "Item": "Enceramento / proteção de pintura",
+      "Preço (R$)": 150.0,
+      "Intervalo (km)": 10000.0,
+      "Tempo": "6 meses",
+      "Observação": "Protege o verniz contra sol, chuva ácida e desgaste da pintura."
+    },
+    {
+      "Item": "Palhetas do limpador de para-brisa",
+      "Preço (R$)": 70.0,
+      "Intervalo (km)": 15000.0,
+      "Tempo": "6 meses a 1 ano",
+      "Observação": "Trocar se riscar o vidro, trepidar ou estiver ressecada pelo sol."
+    },
+    {
+      "Item": "Higienização do ar-condicionado",
+      "Preço (R$)": 80.0,
+      "Intervalo (km)": 15000.0,
+      "Tempo": "1 ano",
+      "Observação": "Fazer junto com a troca do filtro de cabine para eliminar bactérias e odor."
+    },
+    {
+      "Item": "Limpeza de bicos injetores",
+      "Preço (R$)": 220.0,
+      "Intervalo (km)": 30000.0,
+      "Tempo": "2 a 3 anos",
+      "Observação": "Fazer se notar engasgos, marcha lenta irregular ou aumento de consumo."
+    },
+    {
+      "Item": "Limpeza do corpo de borboleta (TBI)",
+      "Preço (R$)": 150.0,
+      "Intervalo (km)": 30000.0,
+      "Tempo": "2 anos",
+      "Observação": "Evita oscilações na marcha lenta e melhora resposta do acelerador."
+    },
+    {
+      "Item": "Lâmpadas (farol, freio, lanterna e seta)",
+      "Preço (R$)": 120.0,
+      "Intervalo (km)": 30000.0,
+      "Tempo": "2 a 3 anos",
+      "Observação": "Conferir todas antes de viajar; evita risco de acidente e multa."
+    },
+    {
+      "Item": "Bateria automotiva (60 Ah)",
+      "Preço (R$)": 480.0,
+      "Intervalo (km)": 50000.0,
+      "Tempo": "2 a 3 anos",
+      "Observação": "Testar carga e alternador periodicamente; evitar deixar descarregar por completo."
+    },
+    {
+      "Item": "Cabos de vela / bobina de ignição",
+      "Preço (R$)": 280.0,
+      "Intervalo (km)": 50000.0,
+      "Tempo": "4 anos",
+      "Observação": "Avaliar fuga de corrente na troca de velas; falhas aumentam consumo."
+    },
+    {
+      "Item": "Buchas de bandeja, pivôs e bieletas",
+      "Preço (R$)": 550.0,
+      "Intervalo (km)": 50000.0,
+      "Tempo": "3 a 4 anos",
+      "Observação": "Batidas secas em buracos indicam folga; fazer alinhamento após substituir."
+    },
+    {
+      "Item": "Recarga / revisão do gás do ar-condicionado",
+      "Preço (R$)": 250.0,
+      "Intervalo (km)": 50000.0,
+      "Tempo": "3 a 4 anos",
+      "Observação": "Fazer teste de vazamento caso o ar pare de gelar com eficiência."
+    },
+    {
+      "Item": "Lona / sapata de freio traseiro",
+      "Preço (R$)": 320.0,
+      "Intervalo (km)": 60000.0,
+      "Tempo": "4 anos",
+      "Observação": "Inspecionar desgaste, regulagem e vazamento nos cilindros de roda."
+    },
+    {
+      "Item": "Válvula termostática + mangueiras do radiador",
+      "Preço (R$)": 260.0,
+      "Intervalo (km)": 60000.0,
+      "Tempo": "4 anos",
+      "Observação": "Previne superaquecimento do motor; trocar se houver ressecamento ou vazamento."
+    },
+    {
+      "Item": "Amortecedores (jogo dianteiro e traseiro)",
+      "Preço (R$)": 1300.0,
+      "Intervalo (km)": 60000.0,
+      "Tempo": "4 a 5 anos",
+      "Observação": "Checar vazamento e estabilidade; desgastados aumentam distância de frenagem."
+    },
+    {
+      "Item": "Kits de amortecedor (coxins, batentes e coifas)",
+      "Preço (R$)": 380.0,
+      "Intervalo (km)": 60000.0,
+      "Tempo": "4 a 5 anos",
+      "Observação": "Trocar sempre junto com os amortecedores para evitar ruídos e folgas."
+    },
+    {
+      "Item": "Terminais e barras axiais de direção",
+      "Preço (R$)": 340.0,
+      "Intervalo (km)": 60000.0,
+      "Tempo": "4 anos",
+      "Observação": "Folgas causam vibração no volante e desgaste irregular dos pneus."
+    },
+    {
+      "Item": "Junta da tampa de válvulas",
+      "Preço (R$)": 180.0,
+      "Intervalo (km)": 60000.0,
+      "Tempo": "4 anos",
+      "Observação": "Trocar se houver vazamento de óleo no motor ou nos alojamentos das velas."
+    },
+    {
+      "Item": "Rolamentos de roda",
+      "Preço (R$)": 420.0,
+      "Intervalo (km)": 80000.0,
+      "Tempo": "5 anos",
+      "Observação": "Ronco contínuo que sobe com a velocidade indica desgaste do rolamento."
+    },
+    {
+      "Item": "Coxins do motor e do câmbio",
+      "Preço (R$)": 480.0,
+      "Intervalo (km)": 80000.0,
+      "Tempo": "5 anos",
+      "Observação": "Vibração excessiva na cabine ou trancos ao arrancar indicam desgaste."
+    },
+    {
+      "Item": "Homocinéticas / coifas da transmissão",
+      "Preço (R$)": 520.0,
+      "Intervalo (km)": 80000.0,
+      "Tempo": "5 anos",
+      "Observação": "Estalos ao virar o volante e acelerar indicam desgaste; inspecionar coifas."
+    },
+    {
+      "Item": "Bomba de combustível (refil) + pré-filtro",
+      "Preço (R$)": 350.0,
+      "Intervalo (km)": 80000.0,
+      "Tempo": "5 anos",
+      "Observação": "Evitar rodar frequentemente na reserva para não superaquecer a bomba."
+    },
+    {
+      "Item": "Escapamento / silencioso / coxins",
+      "Preço (R$)": 450.0,
+      "Intervalo (km)": 80000.0,
+      "Tempo": "5 anos",
+      "Observação": "Verificar corrosão, furos e ruído excessivo; pode afetar consumo e emissões."
+    },
+    {
+      "Item": "Sensor de oxigênio (Sonda Lambda)",
+      "Preço (R$)": 280.0,
+      "Intervalo (km)": 80000.0,
+      "Tempo": "5 anos",
+      "Observação": "Controla a mistura ar/combustível; sonda lenta aumenta bastante o consumo."
+    },
+    {
+      "Item": "Molas da suspensão (jogo)",
+      "Preço (R$)": 700.0,
+      "Intervalo (km)": 100000.0,
+      "Tempo": "6 a 8 anos",
+      "Observação": "Trocar se o carro ficar arriado, inclinado ou com elo trincado/quebrado."
+    },
+    {
+      "Item": "Kit embreagem (platô, disco e atuador/rolamento)",
+      "Preço (R$)": 1450.0,
+      "Intervalo (km)": 100000.0,
+      "Tempo": "5 a 7 anos",
+      "Observação": "Se o pedal estiver duro, alto ou patinando em subidas, programar substituição."
     }
   ],
   "agenda": [
