@@ -746,7 +746,7 @@ CONFIG_PADRAO: Dict[str, Any] = {
     "consumo_rodovia_eta": 9.2,
     "km_viagem": 485.0,
     "pedagios": 40.10,
-    "modo_viagem": "manual",
+    "modo_viagem": "rota",
     "notas": "bico e vela quando trocar? qual o preço?",
 }
 
@@ -1645,53 +1645,47 @@ def main() -> None:
                 cfg["preco_gasolina"] = r4_c1.number_input("Gasolina (R$/L)", min_value=0.01, value=float(cfg["preco_gasolina"]), step=0.05, format="%.2f", key=f"inp_pgas_{wseq}")
                 cfg["preco_etanol"] = r4_c2.number_input("Etanol (R$/L)", min_value=0.01, value=float(cfg["preco_etanol"]), step=0.05, format="%.2f", key=f"inp_peta_{wseq}")
 
-        op_modos_viagem = ["✍️ Km e Pedágios manuais", "🧭 Rota por Endereço / Cidade"]
+        op_modos_viagem = ["🧭 Rota por Endereço / Cidade", "✍️ Km e Pedágios manuais"]
         sync_modo_v = st.session_state.pop("_sync_modo_viagem", None)
         if sync_modo_v in ("manual", "rota"):
             cfg["modo_viagem"] = sync_modo_v
             st.session_state[f"rad_modo_viagem_{wseq}"] = (
-                op_modos_viagem[1] if sync_modo_v == "rota" else op_modos_viagem[0]
+                op_modos_viagem[0] if sync_modo_v == "rota" else op_modos_viagem[1]
             )
-        modo_viagem_salvo = str(cfg.get("modo_viagem") or "manual")
+        modo_viagem_salvo = str(cfg.get("modo_viagem") or "rota")
         if f"rad_modo_viagem_{wseq}" not in st.session_state:
             st.session_state[f"rad_modo_viagem_{wseq}"] = (
-                op_modos_viagem[1] if modo_viagem_salvo == "rota" else op_modos_viagem[0]
+                op_modos_viagem[0] if modo_viagem_salvo == "rota" else op_modos_viagem[1]
             )
-        sel_modo_viagem = st.radio(
-            "📍 Fonte de Km e Pedágios usada nos cálculos do site:",
-            options=op_modos_viagem,
-            horizontal=True,
-            key=f"rad_modo_viagem_{wseq}",
-        )
-        modo_viagem = "rota" if sel_modo_viagem == op_modos_viagem[1] else "manual"
-        cfg["modo_viagem"] = modo_viagem
 
         km_v_efetivo = float(cfg["km_viagem"])
         ped_efetivo = float(cfg["pedagios"])
-        origem_calculo_lbl = f"Manual · {fmt_num(km_v_efetivo, 1)} km · Ped.: {fmt_brl(ped_efetivo, 2)}"
+        origem_calculo_lbl = ""
 
-        if modo_viagem == "manual":
-            with st.container():
-                st.markdown('<span class="cg-pbox-host" style="display:none;"></span>', unsafe_allow_html=True)
-                r5_c1, r5_c2 = st.columns(2)
-                cfg["km_viagem"] = r5_c1.number_input("Km da viagem", min_value=0.0, value=float(cfg["km_viagem"]), step=10.0, format="%.1f", key=f"inp_kmv_{wseq}")
-                cfg["pedagios"] = r5_c2.number_input("Pedágios (R$)", min_value=0.0, value=float(cfg["pedagios"]), step=1.0, format="%.2f", key=f"inp_ped_{wseq}")
-                st.caption("✅ **Ativo nos cálculos:** todo o site está usando o Km e os Pedágios informados manualmente acima.")
-            km_v_efetivo = float(cfg["km_viagem"])
-            ped_efetivo = float(cfg["pedagios"])
-            origem_calculo_lbl = f"Manual · {fmt_num(km_v_efetivo, 1)} km · Ped.: {fmt_brl(ped_efetivo, 2)}"
+        with st.expander("🧭 Rota por Endereço / Cidade ou Km e Pedágios Manuais", expanded=False):
+            sel_modo_viagem = st.radio(
+                "📍 Fonte de Km e Pedágios usada nos cálculos do site:",
+                options=op_modos_viagem,
+                horizontal=True,
+                key=f"rad_modo_viagem_{wseq}",
+            )
+            modo_viagem = "rota" if sel_modo_viagem == op_modos_viagem[0] else "manual"
+            cfg["modo_viagem"] = modo_viagem
 
-        chave_g_at = ler_chave_google_routes()
-        titulo_exp_rota = (
-            "🧭 Rota por Endereço / Cidade (Km + Pedágios Automáticos + Mapa) — Ativo"
-            if modo_viagem == "rota"
-            else "🧭 Rota por Endereço / Cidade (Km + Pedágios Automáticos + Mapa) — Inativo"
-        )
-        with st.expander(titulo_exp_rota, expanded=(modo_viagem == "rota")):
             if modo_viagem == "manual":
-                st.info("ℹ️ Você está no modo **✍️ Km e Pedágios manuais**. Para usar uma rota automaticamente em todo o site, selecione **🧭 Rota por Endereço / Cidade** acima ou clique em **Usar esta rota** após buscar.")
+                with st.container():
+                    st.markdown('<span class="cg-pbox-host" style="display:none;"></span>', unsafe_allow_html=True)
+                    r5_c1, r5_c2 = st.columns(2)
+                    cfg["km_viagem"] = r5_c1.number_input("Km da viagem", min_value=0.0, value=float(cfg["km_viagem"]), step=10.0, format="%.1f", key=f"inp_kmv_{wseq}")
+                    cfg["pedagios"] = r5_c2.number_input("Pedágios (R$)", min_value=0.0, value=float(cfg["pedagios"]), step=1.0, format="%.2f", key=f"inp_ped_{wseq}")
+                    st.caption("✅ **Ativo nos cálculos:** todo o site está usando o Km e os Pedágios informados manualmente acima.")
+                km_v_efetivo = float(cfg["km_viagem"])
+                ped_efetivo = float(cfg["pedagios"])
+                origem_calculo_lbl = f"Manual · {fmt_num(km_v_efetivo, 1)} km · Ped.: {fmt_brl(ped_efetivo, 2)}"
+
+            chave_g_at = ler_chave_google_routes()
             ph_quota_top = st.empty()
-            if not chave_g_at:
+            if modo_viagem == "rota" and not chave_g_at:
                 st.caption("🟡 **Modo gratuito OSRM ativo** (puxa rotas, km, tempo e mapa sem chave). Para puxar **pedágios automáticos em R$**, configure `GOOGLE_MAPS_API_KEY` nos Secrets do Streamlit ou cole temporariamente abaixo.")
                 key_tmp = st.text_input(
                     "🔑 Chave Google Routes API (opcional — fica só nesta sessão)",
@@ -2148,34 +2142,40 @@ def main() -> None:
             destino_final = destinos_completos[-1] if destinos_completos else ""
             paradas_inter = destinos_completos[:-1] if len(destinos_completos) > 1 else []
 
-            # Caixa 2: Tag de pedágio, opções, Buscar Rotas e Abrir no Google Maps
-            with st.container():
-                st.markdown('<span class="cg-pbox-host" style="display:none;"></span>', unsafe_allow_html=True)
-                op_c1, op_c2, op_c3, op_c4 = st.columns([2.1, 1.15, 1.25, 1.45], vertical_alignment="bottom")
-                tag_lbl = op_c1.selectbox(
-                    "Tag de pedágio (Google)",
-                    options=list(TOLL_PASS_OPCOES.keys()),
-                    index=0,
-                    key="sel_rota_tag",
-                    disabled=not bool(chave_g_at),
-                )
-                ida_volta = op_c2.checkbox("🔁 Ida e volta (×2)", value=bool(st.session_state.get("rota_ida_volta", False)), key="chk_rota_iv")
-                st.session_state["rota_ida_volta"] = ida_volta
-                comp_sem_ped = op_c3.checkbox("Incluir sem pedágio", value=True, key="chk_rota_sem_ped", disabled=not bool(chave_g_at))
-                btn_buscar_rota = op_c4.button("🔍 Buscar Rotas", type="primary", use_container_width=True, key="btn_buscar_rotas")
-
-                if origem_completa and destino_final:
-                    wp_param = f"&waypoints={urllib.parse.quote('|'.join(paradas_inter))}" if paradas_inter else ""
-                    url_gm = (
-                        "https://www.google.com/maps/dir/?api=1"
-                        f"&origin={urllib.parse.quote_plus(origem_completa)}"
-                        f"&destination={urllib.parse.quote_plus(destino_final)}"
-                        f"{wp_param}&travelmode=driving"
+            if modo_viagem == "rota":
+                # Caixa 2: Tag de pedágio, opções, Buscar Rotas e Abrir no Google Maps
+                with st.container():
+                    st.markdown('<span class="cg-pbox-host" style="display:none;"></span>', unsafe_allow_html=True)
+                    op_c1, op_c2, op_c3, op_c4 = st.columns([2.1, 1.15, 1.25, 1.45], vertical_alignment="bottom")
+                    tag_lbl = op_c1.selectbox(
+                        "Tag de pedágio (Google)",
+                        options=list(TOLL_PASS_OPCOES.keys()),
+                        index=0,
+                        key="sel_rota_tag",
+                        disabled=not bool(chave_g_at),
                     )
-                    _, _, _, col_gm_btn = st.columns([2.1, 1.15, 1.25, 1.45])
-                    col_gm_btn.link_button("🗺️ Abrir no Google Maps ↗", url_gm, use_container_width=True)
+                    ida_volta = op_c2.checkbox("🔁 Ida e volta (×2)", value=bool(st.session_state.get("rota_ida_volta", False)), key="chk_rota_iv")
+                    st.session_state["rota_ida_volta"] = ida_volta
+                    comp_sem_ped = op_c3.checkbox("Incluir sem pedágio", value=True, key="chk_rota_sem_ped", disabled=not bool(chave_g_at))
+                    btn_buscar_rota = op_c4.button("🔍 Buscar Rotas", type="primary", use_container_width=True, key="btn_buscar_rotas")
 
-            if btn_buscar_rota:
+                    if origem_completa and destino_final:
+                        wp_param = f"&waypoints={urllib.parse.quote('|'.join(paradas_inter))}" if paradas_inter else ""
+                        url_gm = (
+                            "https://www.google.com/maps/dir/?api=1"
+                            f"&origin={urllib.parse.quote_plus(origem_completa)}"
+                            f"&destination={urllib.parse.quote_plus(destino_final)}"
+                            f"{wp_param}&travelmode=driving"
+                        )
+                        _, _, _, col_gm_btn = st.columns([2.1, 1.15, 1.25, 1.45])
+                        col_gm_btn.link_button("🗺️ Abrir no Google Maps ↗", url_gm, use_container_width=True)
+            else:
+                tag_lbl = ""
+                ida_volta = bool(st.session_state.get("rota_ida_volta", False))
+                comp_sem_ped = True
+                btn_buscar_rota = False
+
+            if modo_viagem == "rota" and btn_buscar_rota:
                 if not origem_completa or not destino_final:
                     st.warning("Informe a origem e pelo menos um destino antes de buscar as rotas.")
                 else:
@@ -2212,7 +2212,7 @@ def main() -> None:
                         st.toast(f"{len(rotas_res)} rota(s) encontrada(s)!", icon="🧭")
 
             # Atualiza status + cota mensal gratuita no topo do expander
-            if chave_g_at:
+            if modo_viagem == "rota" and chave_g_at:
                 usadas_mes = _ler_uso_cota_google()
                 restantes_mes = max(0, GOOGLE_ROUTES_COTA_MENSAL - usadas_mes)
                 mes_lbl = datetime.now().strftime("%m/%Y")
@@ -2249,7 +2249,7 @@ def main() -> None:
                         )
 
             rotas_salvas: List[Dict[str, Any]] = st.session_state.get("rotas_encontradas") or []
-            if rotas_salvas:
+            if modo_viagem == "rota" and rotas_salvas:
                 fator_iv = 2.0 if ida_volta else 1.0
                 custo_km_rod_est = min(
                     _safe_div(cfg["preco_gasolina"], cfg["consumo_rodovia_gas"]),
