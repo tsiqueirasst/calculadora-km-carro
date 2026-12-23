@@ -244,9 +244,8 @@ CSS_GLOBAL = """
         box-shadow: 0 4px 16px rgba(2, 6, 23, 0.28), inset 0 1px 0 rgba(186, 230, 253, 0.10) !important;
         box-sizing: border-box !important;
     }
-    /* Esconde iframes auxiliares de altura 0 */
-    div[data-testid="stElementContainer"]:has(> iframe[height="0"]),
-    div[data-testid="stElementContainer"]:has(iframe[height="0"]) {
+    /* Esconde apenas iframes inline auxiliares (srcdoc) de altura 0, sem afetar st_searchbox */
+    div[data-testid="stElementContainer"]:has(> iframe[srcdoc][height="0"]) {
         height: 0 !important;
         min-height: 0 !important;
         margin: 0 !important;
