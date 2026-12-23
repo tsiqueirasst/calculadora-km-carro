@@ -1,9 +1,13 @@
 import html
 import io
 import json
+import math
 import re
+import urllib.error
+import urllib.parse
+import urllib.request
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -565,6 +569,339 @@ def calcular_manutencao(df_raw: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+TOLL_PASS_OPCOES: Dict[str, str] = {
+    "Dinheiro / Padrão": "",
+    "Sem Parar": "BR_SEM_PARAR",
+    "ConectCar": "BR_CONECTCAR",
+    "Veloe": "BR_VELOE",
+    "Move Mais": "BR_MOVE_MAIS",
+    "Taggy": "BR_TAGGY",
+}
+
+
+def ler_chave_google_routes() -> str:
+    chave_sess = str(st.session_state.get("_google_api_key_temp") or "").strip()
+    if chave_sess:
+        return chave_sess
+    try:
+        for k in ("GOOGLE_MAPS_API_KEY", "GOOGLE_ROUTES_API_KEY"):
+            val = st.secrets.get(k)
+            if val and str(val).strip():
+                return str(val).strip()
+        for sec in ("google", "google_maps"):
+            bloco = st.secrets.get(sec)
+            if isinstance(bloco, dict):
+                val = bloco.get("api_key") or bloco.get("maps_api_key") or bloco.get("routes_api_key")
+                if val and str(val).strip():
+                    return str(val).strip()
+    except Exception:
+        pass
+    return ""
+
+
+def _fmt_duracao(segundos: float) -> str:
+    tot_min = max(1, int(round(float(segundos) / 60.0)))
+    h, m = divmod(tot_min, 60)
+    return f"{h}h {m:02d}min" if h > 0 else f"{m}min"
+
+
+def _decodificar_polyline(encoded: str) -> List[Tuple[float, float]]:
+    if not encoded:
+        return []
+    coords: List[Tuple[float, float]] = []
+    index = 0
+    lat = 0
+    lng = 0
+    n = len(encoded)
+    while index < n:
+        shift = 0
+        result = 0
+        while index < n:
+            b = ord(encoded[index]) - 63
+            index += 1
+            result |= (b & 0x1F) << shift
+            shift += 5
+            if b < 0x20:
+                break
+        lat += ~(result >> 1) if (result & 1) else (result >> 1)
+
+        shift = 0
+        result = 0
+        while index < n:
+            b = ord(encoded[index]) - 63
+            index += 1
+            result |= (b & 0x1F) << shift
+            shift += 5
+            if b < 0x20:
+                break
+        lng += ~(result >> 1) if (result & 1) else (result >> 1)
+        coords.append((lat / 1e5, lng / 1e5))
+    return coords
+
+
+def _parse_rotas_google_resp(data: Dict[str, Any], sem_pedagio: bool = False) -> List[Dict[str, Any]]:
+    rotas: List[Dict[str, Any]] = []
+    for idx, r in enumerate(data.get("routes") or []):
+        dist_m = float(r.get("distanceMeters") or 0.0)
+        if dist_m <= 0:
+            continue
+        dur_raw = str(r.get("duration") or "0s").rstrip("s")
+        try:
+            dur_s = float(dur_raw)
+        except Exception:
+            dur_s = 0.0
+        desc = str(r.get("description") or "").strip() or f"Opção {idx + 1}"
+        if sem_pedagio:
+            desc = f"Sem pedágio · {desc}"
+        poly_enc = str(((r.get("polyline") or {}).get("encodedPolyline")) or "")
+        coords = _decodificar_polyline(poly_enc)
+        ep_list = (((r.get("travelAdvisory") or {}).get("tollInfo") or {}).get("estimatedPrice")) or []
+        pedagio_val = 0.0
+        moeda_aviso = ""
+        for ep in ep_list:
+            cur = str(ep.get("currencyCode") or "BRL").upper()
+            u = float(ep.get("units") or 0.0)
+            nanos = float(ep.get("nanos") or 0.0) / 1e9
+            pedagio_val += u + nanos
+            if cur != "BRL":
+                moeda_aviso = cur
+        rotas.append(
+            {
+                "nome": desc,
+                "km": dist_m / 1000.0,
+                "duracao_s": dur_s,
+                "pedagio": 0.0 if sem_pedagio else round(pedagio_val, 2),
+                "moeda_aviso": moeda_aviso,
+                "coords": coords,
+                "fonte": "Google Routes API",
+            }
+        )
+    return rotas
+
+
+def _chamar_google_routes(
+    api_key: str,
+    origem: str,
+    destino: str,
+    avoid_tolls: bool = False,
+    toll_pass_enum: str = "",
+) -> List[Dict[str, Any]]:
+    url = "https://routes.googleapis.com/directions/v2:computeRoutes"
+    route_modifiers: Dict[str, Any] = {
+        "avoidTolls": bool(avoid_tolls),
+        "vehicleInfo": {"emissionType": "GASOLINE"},
+    }
+    if toll_pass_enum and not avoid_tolls:
+        route_modifiers["tollPasses"] = [toll_pass_enum]
+    payload: Dict[str, Any] = {
+        "origin": {"address": origem},
+        "destination": {"address": destino},
+        "travelMode": "DRIVE",
+        "routingPreference": "TRAFFIC_AWARE",
+        "computeAlternativeRoutes": True,
+        "languageCode": "pt-BR",
+        "units": "METRIC",
+        "extraComputations": ["TOLLS"],
+        "routeModifiers": route_modifiers,
+    }
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "X-Goog-Api-Key": api_key,
+            "X-Goog-FieldMask": "routes.description,routes.duration,routes.distanceMeters,routes.polyline.encodedPolyline,routes.travelAdvisory.tollInfo",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15.0) as resp:
+            raw = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        detalhe = ""
+        try:
+            err_json = json.loads(exc.read().decode("utf-8", errors="ignore"))
+            detalhe = str((err_json.get("error") or {}).get("message") or "")
+        except Exception:
+            pass
+        raise RuntimeError(f"Google Routes API (HTTP {exc.code}): {detalhe or exc.reason}") from exc
+    return _parse_rotas_google_resp(raw, sem_pedagio=avoid_tolls)
+
+
+def buscar_rotas_google(
+    api_key: str,
+    origem: str,
+    destino: str,
+    comparar_sem_pedagio: bool = True,
+    toll_pass_enum: str = "",
+) -> List[Dict[str, Any]]:
+    rotas = _chamar_google_routes(api_key, origem, destino, avoid_tolls=False, toll_pass_enum=toll_pass_enum)
+    if comparar_sem_pedagio and any((r.get("pedagio") or 0.0) > 0 for r in rotas):
+        try:
+            rotas_sp = _chamar_google_routes(api_key, origem, destino, avoid_tolls=True, toll_pass_enum="")
+            vistas = {(round(r["km"], 1), r["nome"].lower()) for r in rotas}
+            for rs in rotas_sp:
+                sig = (round(rs["km"], 1), rs["nome"].replace("Sem pedágio · ", "").lower())
+                if sig not in vistas:
+                    rotas.append(rs)
+                    vistas.add(sig)
+        except Exception:
+            pass
+    return rotas[:5]
+
+
+def _geocodificar_nominatim(endereco: str) -> Optional[Tuple[float, float, str]]:
+    for extra in ("&countrycodes=br", ""):
+        q = urllib.parse.quote(endereco.strip())
+        url = f"https://nominatim.openstreetmap.org/search?q={q}&format=jsonv2&limit=1{extra}"
+        req = urllib.request.Request(url, headers={"User-Agent": "CalculadoraKmCarroStreamlit/1.0"})
+        try:
+            with urllib.request.urlopen(req, timeout=10.0) as resp:
+                dados = json.loads(resp.read().decode("utf-8"))
+                if isinstance(dados, list) and dados:
+                    it = dados[0]
+                    return float(it["lat"]), float(it["lon"]), str(it.get("display_name") or endereco)
+        except Exception:
+            continue
+    return None
+
+
+def buscar_rotas_osrm(origem: str, destino: str) -> List[Dict[str, Any]]:
+    p_orig = _geocodificar_nominatim(origem)
+    if not p_orig:
+        raise RuntimeError(f"Não foi possível localizar o endereço de origem: '{origem}'.")
+    p_dest = _geocodificar_nominatim(destino)
+    if not p_dest:
+        raise RuntimeError(f"Não foi possível localizar o endereço de destino: '{destino}'.")
+
+    lat1, lon1, _ = p_orig
+    lat2, lon2, _ = p_dest
+    url = (
+        f"https://router.project-osrm.org/route/v1/driving/"
+        f"{lon1},{lat1};{lon2},{lat2}?alternatives=true&overview=full&geometries=geojson&steps=false"
+    )
+    req = urllib.request.Request(url, headers={"User-Agent": "CalculadoraKmCarroStreamlit/1.0"})
+    with urllib.request.urlopen(req, timeout=12.0) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+
+    if data.get("code") != "Ok" or not data.get("routes"):
+        raise RuntimeError("Nenhuma rota encontrada entre esses dois pontos.")
+
+    rotas: List[Dict[str, Any]] = []
+    for idx, r in enumerate(data["routes"][:4]):
+        dist_km = float(r.get("distance") or 0.0) / 1000.0
+        dur_s = float(r.get("duration") or 0.0)
+        geom = (r.get("geometry") or {}).get("coordinates") or []
+        coords = [(float(pt[1]), float(pt[0])) for pt in geom if len(pt) >= 2]
+        resumo = str(r.get("legs", [{}])[0].get("summary") or "").strip() if r.get("legs") else ""
+        nome = f"Rota {idx + 1} · via {resumo}" if resumo else f"Rota {idx + 1}"
+        rotas.append(
+            {
+                "nome": nome,
+                "km": dist_km,
+                "duracao_s": dur_s,
+                "pedagio": None,
+                "moeda_aviso": "",
+                "coords": coords,
+                "fonte": "OSRM (gratuito)",
+            }
+        )
+    return rotas
+
+
+def construir_mapa_rotas(rotas: List[Dict[str, Any]], idx_sel: int) -> go.Figure:
+    scatter_cls = go.Scattermap if hasattr(go, "Scattermap") else go.Scattermapbox
+    layout_key = "map" if hasattr(go, "Scattermap") else "mapbox"
+    fig = go.Figure()
+    all_lats: List[float] = []
+    all_lons: List[float] = []
+
+    # Desenha primeiro as alternativas e depois a selecionada por cima
+    ordem = [i for i in range(len(rotas)) if i != idx_sel] + ([idx_sel] if 0 <= idx_sel < len(rotas) else [])
+    for i in ordem:
+        r = rotas[i]
+        coords = r.get("coords") or []
+        if not coords:
+            continue
+        lats = [c[0] for c in coords]
+        lons = [c[1] for c in coords]
+        all_lats.extend(lats)
+        all_lons.extend(lons)
+        eh_sel = i == idx_sel
+        cor = "#38BDF8" if eh_sel else "rgba(148, 163, 184, 0.72)"
+        larg = 6 if eh_sel else 3.5
+        ped_txt = fmt_brl(r["pedagio"], 2) if r.get("pedagio") is not None else "Manual"
+        fig.add_trace(
+            scatter_cls(
+                lat=lats,
+                lon=lons,
+                mode="lines",
+                name=f"{r['nome']} ({fmt_num(r['km'], 1)} km)",
+                line=dict(color=cor, width=larg),
+                hovertemplate=(
+                    f"<b>{html.escape(r['nome'])}</b><br>"
+                    f"Distância: {fmt_num(r['km'], 1)} km<br>"
+                    f"Tempo: {_fmt_duracao(r['duracao_s'])}<br>"
+                    f"Pedágio: {ped_txt}<extra></extra>"
+                ),
+            )
+        )
+
+    if 0 <= idx_sel < len(rotas) and rotas[idx_sel].get("coords"):
+        c_sel = rotas[idx_sel]["coords"]
+        fig.add_trace(
+            scatter_cls(
+                lat=[c_sel[0][0]],
+                lon=[c_sel[0][1]],
+                mode="markers",
+                name="Origem",
+                marker=dict(size=13, color="#22C55E"),
+                hovertemplate="<b>Origem</b><extra></extra>",
+            )
+        )
+        fig.add_trace(
+            scatter_cls(
+                lat=[c_sel[-1][0]],
+                lon=[c_sel[-1][1]],
+                mode="markers",
+                name="Destino",
+                marker=dict(size=13, color="#EF4444"),
+                hovertemplate="<b>Destino</b><extra></extra>",
+            )
+        )
+
+    if all_lats and all_lons:
+        lat_c = (min(all_lats) + max(all_lats)) / 2.0
+        lon_c = (min(all_lons) + max(all_lons)) / 2.0
+        span = max(max(all_lats) - min(all_lats), max(all_lons) - min(all_lons), 0.02)
+        zoom = max(4.0, min(14.5, 9.2 - math.log2(span)))
+    else:
+        lat_c, lon_c, zoom = -14.235, -51.925, 4.0
+
+    map_cfg = dict(
+        style="open-street-map",
+        center=dict(lat=lat_c, lon=lon_c),
+        zoom=zoom,
+    )
+    fig.update_layout(
+        **{layout_key: map_cfg},
+        template="plotly_dark",
+        paper_bgcolor="rgba(10, 21, 46, 0.72)",
+        margin=dict(l=0, r=0, t=8, b=0),
+        height=390,
+        showlegend=True,
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=1.01,
+            xanchor="left",
+            x=0,
+            bgcolor="rgba(9, 20, 44, 0.85)",
+        ),
+    )
+    return fig
+
+
 def gerar_excel_completo(
     cfg: Dict[str, Any],
     df_resumo: pd.DataFrame,
@@ -688,8 +1025,149 @@ def main() -> None:
             with st.container():
                 st.markdown('<span class="cg-pbox-host" style="display:none;"></span>', unsafe_allow_html=True)
                 r5_c1, r5_c2 = st.columns(2)
-                cfg["km_viagem"] = r5_c1.number_input("Km da viagem", min_value=0.0, value=float(cfg["km_viagem"]), step=10.0, format="%.0f", key=f"inp_kmv_{wseq}")
+                cfg["km_viagem"] = r5_c1.number_input("Km da viagem", min_value=0.0, value=float(cfg["km_viagem"]), step=10.0, format="%.1f", key=f"inp_kmv_{wseq}")
                 cfg["pedagios"] = r5_c2.number_input("Pedágios (R$)", min_value=0.0, value=float(cfg["pedagios"]), step=1.0, format="%.2f", key=f"inp_ped_{wseq}")
+                st.caption("💡 Quer puxar distância, rotas alternativas e pedágios automaticamente? Abra **🧭 Rota por Endereço / Cidade** logo abaixo.")
+
+        chave_g_at = ler_chave_google_routes()
+        with st.expander("🧭 Rota por Endereço / Cidade (Km + Pedágios Automáticos + Mapa)", expanded=bool(st.session_state.get("rotas_encontradas"))):
+            if chave_g_at:
+                st.caption("🟢 **Google Routes API ativa:** distância, tempo, rotas alternativas e **pedágios estimados em R$** serão buscados automaticamente.")
+            else:
+                st.caption("🟡 **Modo gratuito OSRM ativo** (puxa rotas, km, tempo e mapa sem chave). Para puxar **pedágios automáticos em R$**, configure `GOOGLE_MAPS_API_KEY` nos Secrets do Streamlit ou cole temporariamente abaixo.")
+                key_tmp = st.text_input(
+                    "🔑 Chave Google Routes API (opcional — fica só nesta sessão)",
+                    type="password",
+                    value=str(st.session_state.get("_google_api_key_temp") or ""),
+                    placeholder="AIza...",
+                    key="inp_google_key_temp",
+                )
+                st.session_state["_google_api_key_temp"] = key_tmp.strip()
+                chave_g_at = key_tmp.strip()
+
+            rt_c1, rt_c2 = st.columns(2)
+            origem_in = rt_c1.text_input(
+                "📍 Origem (endereço ou cidade)",
+                value=str(st.session_state.get("rota_origem") or ""),
+                placeholder="Ex: Campinas, SP",
+                key="inp_rota_origem",
+            )
+            destino_in = rt_c2.text_input(
+                "🏁 Destino (endereço ou cidade)",
+                value=str(st.session_state.get("rota_destino") or ""),
+                placeholder="Ex: São Paulo, SP",
+                key="inp_rota_destino",
+            )
+            st.session_state["rota_origem"] = origem_in
+            st.session_state["rota_destino"] = destino_in
+
+            op_c1, op_c2, op_c3, op_c4 = st.columns([1.4, 1.15, 1.35, 1.3], vertical_alignment="bottom")
+            tag_lbl = op_c1.selectbox(
+                "Tag de pedágio (Google)",
+                options=list(TOLL_PASS_OPCOES.keys()),
+                index=0,
+                key="sel_rota_tag",
+                disabled=not bool(chave_g_at),
+            )
+            ida_volta = op_c2.checkbox("🔁 Ida e volta (×2)", value=bool(st.session_state.get("rota_ida_volta", False)), key="chk_rota_iv")
+            st.session_state["rota_ida_volta"] = ida_volta
+            comp_sem_ped = op_c3.checkbox("Incluir sem pedágio", value=True, key="chk_rota_sem_ped", disabled=not bool(chave_g_at))
+            btn_buscar_rota = op_c4.button("🔍 Buscar Rotas", type="primary", use_container_width=True, key="btn_buscar_rotas")
+
+            if origem_in.strip() and destino_in.strip():
+                url_gm = (
+                    "https://www.google.com/maps/dir/?api=1"
+                    f"&origin={urllib.parse.quote_plus(origem_in.strip())}"
+                    f"&destination={urllib.parse.quote_plus(destino_in.strip())}"
+                    "&travelmode=driving"
+                )
+                st.link_button("🗺️ Abrir esta rota no Google Maps ↗", url_gm)
+
+            if btn_buscar_rota:
+                if not origem_in.strip() or not destino_in.strip():
+                    st.warning("Informe a origem e o destino antes de buscar as rotas.")
+                else:
+                    rotas_res: List[Dict[str, Any]] = []
+                    aviso_fb = ""
+                    with st.spinner("Buscando rotas e pedágios..."):
+                        if chave_g_at:
+                            try:
+                                rotas_res = buscar_rotas_google(
+                                    chave_g_at,
+                                    origem_in.strip(),
+                                    destino_in.strip(),
+                                    comparar_sem_pedagio=comp_sem_ped,
+                                    toll_pass_enum=TOLL_PASS_OPCOES.get(tag_lbl, ""),
+                                )
+                            except Exception as exc_g:
+                                aviso_fb = f"⚠️ Falha no Google Routes API ({exc_g}). Usando OSRM gratuito como reserva (sem pedágio automático)."
+                        if not rotas_res:
+                            try:
+                                rotas_res = buscar_rotas_osrm(origem_in.strip(), destino_in.strip())
+                            except Exception as exc_o:
+                                st.error(f"Não foi possível buscar rotas: {exc_o}")
+                    if aviso_fb:
+                        st.warning(aviso_fb)
+                    if rotas_res:
+                        st.session_state["rotas_encontradas"] = rotas_res
+                        st.session_state["rota_idx_sel"] = 0
+                        st.toast(f"{len(rotas_res)} rota(s) encontrada(s)!", icon="🧭")
+
+            rotas_salvas: List[Dict[str, Any]] = st.session_state.get("rotas_encontradas") or []
+            if rotas_salvas:
+                fator_iv = 2.0 if ida_volta else 1.0
+                custo_km_rod_est = min(
+                    _safe_div(cfg["preco_gasolina"], cfg["consumo_rodovia_gas"]),
+                    _safe_div(cfg["preco_etanol"], cfg["consumo_rodovia_eta"]),
+                ) + custo_manut_km
+                idx_sel_r = int(st.session_state.get("rota_idx_sel") or 0)
+                if idx_sel_r >= len(rotas_salvas):
+                    idx_sel_r = 0
+
+                op_r_idxs = list(range(len(rotas_salvas)))
+                def _label_rota(i_r: int) -> str:
+                    rr = rotas_salvas[i_r]
+                    km_t = rr["km"] * fator_iv
+                    dur_t = _fmt_duracao(rr["duracao_s"] * fator_iv)
+                    if rr.get("pedagio") is not None:
+                        ped_t = rr["pedagio"] * fator_iv
+                        tot_t = km_t * custo_km_rod_est + ped_t
+                        return f"{rr['nome']} — {fmt_num(km_t, 1)} km · {dur_t} · Ped.: {fmt_brl(ped_t, 2)} · Est.: {fmt_brl(tot_t, 2)}"
+                    return f"{rr['nome']} — {fmt_num(km_t, 1)} km · {dur_t} · Ped.: manual"
+
+                sr_c1, sr_c2, sr_c3 = st.columns([3.0, 1.1, 0.7], vertical_alignment="bottom")
+                novo_idx_r = sr_c1.selectbox(
+                    "Escolha o caminho:",
+                    options=op_r_idxs,
+                    index=idx_sel_r,
+                    format_func=_label_rota,
+                    key="sel_rota_escolhida",
+                )
+                st.session_state["rota_idx_sel"] = novo_idx_r
+                rota_esc = rotas_salvas[novo_idx_r]
+                if sr_c2.button("✅ Usar esta rota", type="primary", use_container_width=True, key="btn_aplicar_rota"):
+                    km_aplicar = round(float(rota_esc["km"]) * fator_iv, 1)
+                    cfg["km_viagem"] = km_aplicar
+                    if rota_esc.get("pedagio") is not None:
+                        cfg["pedagios"] = round(float(rota_esc["pedagio"]) * fator_iv, 2)
+                        msg_r = f"Rota aplicada: {fmt_num(km_aplicar, 1)} km e pedágios de {fmt_brl(cfg['pedagios'], 2)}!"
+                    else:
+                        msg_r = f"Distância aplicada: {fmt_num(km_aplicar, 1)} km (informe o pedágio manualmente)."
+                    st.session_state["wseq"] += 1
+                    st.toast(msg_r, icon="✅")
+                    st.rerun()
+                if sr_c3.button("Limpar", use_container_width=True, key="btn_limpar_rotas"):
+                    st.session_state.pop("rotas_encontradas", None)
+                    st.session_state.pop("rota_idx_sel", None)
+                    st.rerun()
+
+                st.caption(
+                    f"Fonte: **{rota_esc.get('fonte', '')}**"
+                    + (" · Custo estimado usa o combustível mais barato na rodovia + manutenção + pedágio." if rota_esc.get("pedagio") is not None else " · Modo gratuito não informa pedágios automaticamente.")
+                    + (f" · Moeda retornada: {rota_esc['moeda_aviso']}" if rota_esc.get("moeda_aviso") else "")
+                )
+                fig_mapa = construir_mapa_rotas(rotas_salvas, novo_idx_r)
+                st.plotly_chart(fig_mapa, use_container_width=True, config={"displaylogo": False})
 
         # Recalcula com os valores editados
         km_cid_gas = _safe_div(cfg["preco_gasolina"], cfg["consumo_cidade_gas"])
