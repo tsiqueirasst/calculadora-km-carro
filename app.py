@@ -809,6 +809,7 @@ CSS_GLOBAL = """
         color: #E2E8F0;
     }
     table.cg-tbl thead th {
+        position: relative;
         background: linear-gradient(180deg, #1d4f82 0%, #143a62 100%);
         border-top: none;
         border-left: none;
@@ -816,9 +817,41 @@ CSS_GLOBAL = """
         border-bottom: 2px solid #7DD3FC;
         color: #F8FAFC;
         font-weight: 700;
-        padding: 11px 13px;
+        padding: 11px 16px 11px 13px;
         white-space: nowrap;
         text-align: center;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    table.cg-tbl thead th.cg-sortable {
+        cursor: pointer;
+        user-select: none;
+        transition: background 0.14s ease;
+    }
+    table.cg-tbl thead th.cg-sortable:hover {
+        background: linear-gradient(180deg, #2563a1 0%, #194b7d 100%);
+    }
+    table.cg-tbl thead th .cg-sort-ind {
+        font-size: 0.72rem;
+        color: #7DD3FC;
+        margin-left: 5px;
+    }
+    table.cg-tbl thead th .cg-col-resizer {
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 8px;
+        height: 100%;
+        cursor: col-resize;
+        z-index: 4;
+    }
+    table.cg-tbl thead th .cg-col-resizer:hover,
+    table.cg-tbl thead th .cg-col-resizer.active {
+        background: rgba(56, 189, 248, 0.55);
+    }
+    table.cg-tbl.cg-fixed-cols tbody td {
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
     table.cg-tbl thead th:last-child,
     table.cg-tbl tbody td:last-child {
@@ -1855,6 +1888,95 @@ def _render_reordenador_linhas(
         </script>
         """
         components.html(html_lista, height=altura_box)
+
+
+def _col_w(px: int, fallback: str) -> Any:
+    try:
+        parts = tuple(int(p) for p in re.findall(r"\d+", str(st.__version__))[:2])
+        if parts >= (1, 45):
+            return int(px)
+    except Exception:
+        pass
+    return fallback
+
+
+def _render_ordenador_colunas(
+    df_key: str,
+    col_seq_key: str,
+    prefix: str,
+    tipos: Optional[Dict[str, str]] = None,
+) -> None:
+    df_cur = st.session_state.get(df_key)
+    if not isinstance(df_cur, pd.DataFrame) or len(df_cur) < 2:
+        return
+    cols_disp = [str(c) for c in df_cur.columns]
+    if not cols_disp:
+        return
+    tipos_map = tipos or {}
+    state_key = f"_sort_state_{prefix}"
+    cur_sort = st.session_state.get(state_key)
+    cur_col = cur_sort[0] if isinstance(cur_sort, tuple) and len(cur_sort) == 2 else ""
+    cur_asc = bool(cur_sort[1]) if isinstance(cur_sort, tuple) and len(cur_sort) == 2 else True
+
+    st.caption("↕️ **Ordenar linhas clicando na coluna** (clique de novo para inverter menor ↔ maior):")
+    n_cols = len(cols_disp)
+    btn_cols = st.columns(n_cols)
+    for i_c, nome_col in enumerate(cols_disp):
+        seta = (" ▲" if cur_asc else " ▼") if cur_col == nome_col else ""
+        lbl_btn = f"{nome_col}{seta}"
+        if btn_cols[i_c].button(lbl_btn, use_container_width=True, key=f"btn_sort_{prefix}_{i_c}"):
+            nova_asc = (not cur_asc) if cur_col == nome_col else True
+            tipo_c = tipos_map.get(nome_col, "")
+            if not tipo_c:
+                if nome_col == "Preço (R$)":
+                    tipo_c = "brl"
+                elif "Data" in nome_col:
+                    tipo_c = "date"
+                elif pd.api.types.is_numeric_dtype(df_cur[nome_col]):
+                    tipo_c = "num"
+                else:
+                    tipo_c = "text"
+
+            def _key_sort(idx_row: int) -> Tuple[int, Any]:
+                val = df_cur.iloc[idx_row][nome_col]
+                if tipo_c == "brl":
+                    v_b = _parse_brl(val)
+                    vazio = val is None or (isinstance(val, float) and math.isnan(val)) or str(val).strip() == ""
+                    return (1, 0.0) if vazio else (0, v_b if nova_asc else -v_b)
+                if tipo_c == "num":
+                    try:
+                        if val is None or (isinstance(val, float) and math.isnan(val)):
+                            return (1, 0.0)
+                        v_n = float(val)
+                        return (0, v_n if nova_asc else -v_n)
+                    except Exception:
+                        return (1, 0.0)
+                if tipo_c == "date":
+                    dt_v = _parse_data_br(val)
+                    if dt_v is None:
+                        return (1, 0)
+                    ord_d = dt_v.toordinal()
+                    return (0, ord_d if nova_asc else -ord_d)
+                txt_v = _norm_busca(val)
+                if not txt_v:
+                    return (1, "")
+                return (0, txt_v)
+
+            indices = list(range(len(df_cur)))
+            if tipo_c == "text":
+                # Para texto, preserva vazios sempre no final mesmo quando decrescente
+                preenchidos = [i for i in indices if _norm_busca(df_cur.iloc[i][nome_col])]
+                vazios = [i for i in indices if not _norm_busca(df_cur.iloc[i][nome_col])]
+                preenchidos.sort(key=lambda i: _norm_busca(df_cur.iloc[i][nome_col]), reverse=not nova_asc)
+                ordem = preenchidos + vazios
+            else:
+                indices.sort(key=_key_sort)
+                ordem = indices
+
+            st.session_state[df_key] = df_cur.iloc[ordem].reset_index(drop=True)
+            st.session_state[state_key] = (nome_col, nova_asc)
+            st.session_state[col_seq_key] = int(st.session_state.get(col_seq_key) or 0) + 1
+            st.rerun()
 
 
 def inicializar_estado() -> None:
@@ -4905,12 +5027,166 @@ def main() -> None:
               });
             }
 
-            if (!pWin.__cgDualScrollV2) {
-              pWin.__cgDualScrollV2 = true;
-              pWin.setInterval(aplicarBarrasDuplas, 300);
+            function prepararTabelasInterativas() {
+              pDoc.querySelectorAll('table.cg-tbl[data-cg-interactive="1"]').forEach(function (tbl) {
+                if (tbl.dataset.cgIntHooked === '1') return;
+                tbl.dataset.cgIntHooked = '1';
+
+                var tblId = tbl.getAttribute('data-cg-tbl-id') || 'tbl';
+                var lsKey = 'cg_col_widths_' + tblId;
+                var thead = tbl.querySelector('thead');
+                var tbody = tbl.querySelector('tbody');
+                if (!thead || !tbody) return;
+                var ths = Array.prototype.slice.call(thead.querySelectorAll('tr th'));
+
+                // Restaura larguras salvas no navegador
+                try {
+                  var savedW = pWin.localStorage ? JSON.parse(pWin.localStorage.getItem(lsKey) || 'null') : null;
+                  if (Array.isArray(savedW) && savedW.length === ths.length) {
+                    tbl.style.tableLayout = 'fixed';
+                    tbl.classList.add('cg-fixed-cols');
+                    var totW = 0;
+                    ths.forEach(function (th, i) {
+                      var w = parseInt(savedW[i], 10);
+                      if (w >= 60) {
+                        th.style.width = w + 'px';
+                        totW += w;
+                      }
+                    });
+                    if (totW > 0) tbl.style.width = totW + 'px';
+                  }
+                } catch (_) {}
+
+                var justResized = false;
+
+                ths.forEach(function (th, colIdx) {
+                  th.classList.add('cg-sortable');
+                  if (!th.querySelector('.cg-sort-ind')) {
+                    var ind = pDoc.createElement('span');
+                    ind.className = 'cg-sort-ind';
+                    th.appendChild(ind);
+                  }
+                  if (!th.querySelector('.cg-col-resizer')) {
+                    var resizer = pDoc.createElement('span');
+                    resizer.className = 'cg-col-resizer';
+                    resizer.title = 'Arraste para ajustar a largura · Duplo clique para resetar';
+                    th.appendChild(resizer);
+
+                    resizer.addEventListener('click', function (ev) {
+                      ev.stopPropagation();
+                    });
+
+                    resizer.addEventListener('dblclick', function (ev) {
+                      ev.preventDefault();
+                      ev.stopPropagation();
+                      tbl.style.tableLayout = '';
+                      tbl.style.width = '';
+                      tbl.classList.remove('cg-fixed-cols');
+                      ths.forEach(function (t) { t.style.width = ''; });
+                      try { if (pWin.localStorage) pWin.localStorage.removeItem(lsKey); } catch (_) {}
+                      aplicarBarrasDuplas();
+                    });
+
+                    resizer.addEventListener('mousedown', function (ev) {
+                      ev.preventDefault();
+                      ev.stopPropagation();
+                      resizer.classList.add('active');
+
+                      // Congela larguras atuais antes de redimensionar
+                      var widths = ths.map(function (t) { return Math.max(60, Math.round(t.getBoundingClientRect().width)); });
+                      tbl.style.tableLayout = 'fixed';
+                      tbl.classList.add('cg-fixed-cols');
+                      ths.forEach(function (t, i) { t.style.width = widths[i] + 'px'; });
+
+                      var startX = ev.clientX;
+                      var startW = widths[colIdx];
+                      var moved = false;
+
+                      function onMove(mv) {
+                        var dx = mv.clientX - startX;
+                        if (Math.abs(dx) > 2) moved = true;
+                        var novaW = Math.max(65, startW + dx);
+                        widths[colIdx] = Math.round(novaW);
+                        th.style.width = widths[colIdx] + 'px';
+                        var sumW = widths.reduce(function (a, b) { return a + b; }, 0);
+                        tbl.style.width = sumW + 'px';
+                        aplicarBarrasDuplas();
+                      }
+
+                      function onUp() {
+                        resizer.classList.remove('active');
+                        pDoc.removeEventListener('mousemove', onMove, true);
+                        pDoc.removeEventListener('mouseup', onUp, true);
+                        if (moved) {
+                          justResized = true;
+                          pWin.setTimeout(function () { justResized = false; }, 120);
+                          try { if (pWin.localStorage) pWin.localStorage.setItem(lsKey, JSON.stringify(widths)); } catch (_) {}
+                        }
+                      }
+
+                      pDoc.addEventListener('mousemove', onMove, true);
+                      pDoc.addEventListener('mouseup', onUp, true);
+                    });
+                  }
+
+                  th.addEventListener('click', function (ev) {
+                    if (justResized) return;
+                    if (ev.target && ev.target.classList && ev.target.classList.contains('cg-col-resizer')) return;
+
+                    var prevIdx = parseInt(tbl.dataset.sortCol || '-1', 10);
+                    var prevDir = tbl.dataset.sortDir || 'asc';
+                    var asc = (prevIdx === colIdx) ? (prevDir !== 'asc') : true;
+                    tbl.dataset.sortCol = String(colIdx);
+                    tbl.dataset.sortDir = asc ? 'asc' : 'desc';
+
+                    ths.forEach(function (t, i) {
+                      var sp = t.querySelector('.cg-sort-ind');
+                      if (sp) sp.textContent = (i === colIdx) ? (asc ? '▲' : '▼') : '';
+                    });
+
+                    var sortType = th.getAttribute('data-sort-type') || 'text';
+                    var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr'));
+                    rows.sort(function (ra, rb) {
+                      var ca = ra.children[colIdx];
+                      var cb = rb.children[colIdx];
+                      var va = ca ? (ca.getAttribute('data-sort-val') !== null ? ca.getAttribute('data-sort-val') : (ca.textContent || '').trim()) : '';
+                      var vb = cb ? (cb.getAttribute('data-sort-val') !== null ? cb.getAttribute('data-sort-val') : (cb.textContent || '').trim()) : '';
+
+                      var vazioA = (va === '' || va === '—' || va === '__EMPTY__');
+                      var vazioB = (vb === '' || vb === '—' || vb === '__EMPTY__');
+                      if (vazioA && vazioB) return 0;
+                      if (vazioA) return 1;
+                      if (vazioB) return -1;
+
+                      if (sortType === 'num') {
+                        var na = parseFloat(va);
+                        var nb = parseFloat(vb);
+                        var badA = isNaN(na), badB = isNaN(nb);
+                        if (badA && badB) return 0;
+                        if (badA) return 1;
+                        if (badB) return -1;
+                        return asc ? (na - nb) : (nb - na);
+                      }
+                      var cmp = va.localeCompare(vb, 'pt-BR', { sensitivity: 'base', numeric: true });
+                      return asc ? cmp : -cmp;
+                    });
+                    rows.forEach(function (r) { tbody.appendChild(r); });
+                    aplicarBarrasDuplas();
+                  });
+                });
+              });
+            }
+
+            if (!pWin.__cgDualScrollV3) {
+              pWin.__cgDualScrollV3 = true;
+              pWin.setInterval(function () {
+                aplicarBarrasDuplas();
+                prepararTabelasInterativas();
+              }, 300);
               pWin.addEventListener('resize', aplicarBarrasDuplas, { passive: true });
             }
             aplicarBarrasDuplas();
+            prepararTabelasInterativas();
           } catch (_) {}
         })();
         </script>
