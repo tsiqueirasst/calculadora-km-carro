@@ -1844,254 +1844,256 @@ def main() -> None:
 
             # Caixa 1: Favoritos/Histórico rápido + Origem, Destino(s), Nº e Adicionar destino
             if modo_viagem == "rota":
-                dados_end_usr = _carregar_enderecos_usuario()
-                favs_usr = dados_end_usr["favoritos"]
-                hist_usr = dados_end_usr["historico"]
+                with st.container():
+                    st.markdown('<span class="cg-pbox-host" style="display:none;"></span>', unsafe_allow_html=True)
+                    dados_end_usr = _carregar_enderecos_usuario()
+                    favs_usr = dados_end_usr["favoritos"]
+                    hist_usr = dados_end_usr["historico"]
 
-                op_salvos: List[Tuple[str, str, str]] = []
-                for f_item in favs_usr:
-                    ap_f = str(f_item.get("apelido") or "").strip()
-                    ed_f = str(f_item.get("endereco") or "").strip()
-                    nu_f = str(f_item.get("numero") or "").strip()
-                    ico_f = "🏠" if "casa" in ap_f.lower() else ("🏢" if "trab" in ap_f.lower() else "⭐")
-                    txt_num_f = f" · Nº {nu_f}" if nu_f else ""
-                    op_salvos.append((f"{ico_f} {ap_f} — {ed_f}{txt_num_f}", ed_f, nu_f))
-                for h_item in hist_usr:
-                    ed_h = str(h_item.get("endereco") or "").strip()
-                    nu_h = str(h_item.get("numero") or "").strip()
-                    txt_num_h = f" · Nº {nu_h}" if nu_h else ""
-                    op_salvos.append((f"🕒 {ed_h}{txt_num_h}", ed_h, nu_h))
+                    op_salvos: List[Tuple[str, str, str]] = []
+                    for f_item in favs_usr:
+                        ap_f = str(f_item.get("apelido") or "").strip()
+                        ed_f = str(f_item.get("endereco") or "").strip()
+                        nu_f = str(f_item.get("numero") or "").strip()
+                        ico_f = "🏠" if "casa" in ap_f.lower() else ("🏢" if "trab" in ap_f.lower() else "⭐")
+                        txt_num_f = f" · Nº {nu_f}" if nu_f else ""
+                        op_salvos.append((f"{ico_f} {ap_f} — {ed_f}{txt_num_f}", ed_f, nu_f))
+                    for h_item in hist_usr:
+                        ed_h = str(h_item.get("endereco") or "").strip()
+                        nu_h = str(h_item.get("numero") or "").strip()
+                        txt_num_h = f" · Nº {nu_h}" if nu_h else ""
+                        op_salvos.append((f"🕒 {ed_h}{txt_num_h}", ed_h, nu_h))
 
-                slots_disp = ["Origem", "Destino 1" if extras_raw else "Destino"] + [
-                    f"Destino {idx_sl + 2}" for idx_sl in range(len(extras_raw))
-                ]
-                qk_c1, qk_c2, qk_c3, qk_c4 = st.columns([4.6, 1.85, 1.25, 1.85], vertical_alignment="bottom")
-                if op_salvos:
-                    idx_saved_sel = qk_c1.selectbox(
-                        "⭐ Endereços salvos & Histórico",
-                        options=list(range(len(op_salvos))),
-                        format_func=lambda idx_o: op_salvos[idx_o][0],
-                        key="sel_end_salvo_hist",
-                    )
-                else:
-                    qk_c1.selectbox(
-                        "⭐ Endereços salvos & Histórico",
-                        options=["(Nenhum endereço salvo ainda — busque uma rota ou cadastre ao lado)"],
-                        disabled=True,
-                        key="sel_end_salvo_hist_vazio",
-                    )
-                    idx_saved_sel = None
-                slot_alvo = qk_c2.selectbox(
-                    "Colocar em:",
-                    options=slots_disp,
-                    index=0,
-                    key="sel_slot_end_salvo",
-                )
-                if qk_c3.button("📌 Usar", use_container_width=True, disabled=idx_saved_sel is None, key="btn_aplicar_end_salvo"):
-                    _, end_pick, num_pick = op_salvos[int(idx_saved_sel)]
-                    if slot_alvo == "Origem":
-                        st.session_state["rota_origem"] = end_pick
-                        st.session_state["rota_num_origem"] = num_pick
-                    elif slot_alvo in ("Destino", "Destino 1"):
-                        st.session_state["rota_destino"] = end_pick
-                        st.session_state["rota_num_destino"] = num_pick
+                    slots_disp = ["Origem", "Destino 1" if extras_raw else "Destino"] + [
+                        f"Destino {idx_sl + 2}" for idx_sl in range(len(extras_raw))
+                    ]
+                    qk_c1, qk_c2, qk_c3, qk_c4 = st.columns([4.6, 1.85, 1.25, 1.85], vertical_alignment="bottom")
+                    if op_salvos:
+                        idx_saved_sel = qk_c1.selectbox(
+                            "⭐ Endereços salvos & Histórico",
+                            options=list(range(len(op_salvos))),
+                            format_func=lambda idx_o: op_salvos[idx_o][0],
+                            key="sel_end_salvo_hist",
+                        )
                     else:
-                        idx_slot_ex = int(slot_alvo.split()[-1]) - 2
-                        if 0 <= idx_slot_ex < len(extras_raw):
-                            extras_raw[idx_slot_ex] = {"end": end_pick, "num": num_pick}
-                            st.session_state["rota_extras"] = extras_raw
-                    st.session_state["_rota_swap_seq"] = swap_seq + 1
-                    st.toast(f"Preenchido em {slot_alvo}!", icon="📌")
-                    st.rerun()
-
-                with qk_c4.popover("⭐ Cadastrar", use_container_width=True):
-                    st.markdown("**Salvar favorito (Casa, Trabalho, etc.)**")
-                    fonte_fav = st.radio(
-                        "Puxar endereço de:",
-                        options=["Origem atual", "Destino atual", "Digitar novo"],
-                        horizontal=True,
-                        key="rad_fonte_fav_end",
+                        qk_c1.selectbox(
+                            "⭐ Endereços salvos & Histórico",
+                            options=["(Nenhum endereço salvo ainda — busque uma rota ou cadastre ao lado)"],
+                            disabled=True,
+                            key="sel_end_salvo_hist_vazio",
+                        )
+                        idx_saved_sel = None
+                    slot_alvo = qk_c2.selectbox(
+                        "Colocar em:",
+                        options=slots_disp,
+                        index=0,
+                        key="sel_slot_end_salvo",
                     )
-                    if fonte_fav == "Origem atual":
-                        end_pref = str(st.session_state.get("rota_origem") or "")
-                        num_pref = str(st.session_state.get("rota_num_origem") or "")
-                    elif fonte_fav == "Destino atual":
-                        end_pref = str(st.session_state.get("rota_destino") or "")
-                        num_pref = str(st.session_state.get("rota_num_destino") or "")
-                    else:
-                        end_pref = ""
-                        num_pref = ""
-
-                    ap_novo = st.text_input("Apelido", placeholder="Ex: Casa, Trabalho, Faculdade...", key="inp_fav_apelido")
-                    f_col_e, f_col_n = st.columns([3.2, 1.0])
-                    end_fav_in = f_col_e.text_input("Endereço / Cidade", value=end_pref, placeholder="Rua, Bairro, Cidade...", key=f"inp_fav_end_{fonte_fav}")
-                    num_fav_in = f_col_n.text_input("Nº", value=num_pref, placeholder="430", key=f"inp_fav_num_{fonte_fav}")
-                    if st.button("💾 Salvar favorito", type="primary", use_container_width=True, key="btn_salvar_fav_end"):
-                        if not ap_novo.strip() or not end_fav_in.strip():
-                            st.warning("Informe o apelido e o endereço.")
+                    if qk_c3.button("📌 Usar", use_container_width=True, disabled=idx_saved_sel is None, key="btn_aplicar_end_salvo"):
+                        _, end_pick, num_pick = op_salvos[int(idx_saved_sel)]
+                        if slot_alvo == "Origem":
+                            st.session_state["rota_origem"] = end_pick
+                            st.session_state["rota_num_origem"] = num_pick
+                        elif slot_alvo in ("Destino", "Destino 1"):
+                            st.session_state["rota_destino"] = end_pick
+                            st.session_state["rota_num_destino"] = num_pick
                         else:
-                            _salvar_favorito_endereco(ap_novo, end_fav_in, num_fav_in)
-                            st.toast(f"'{ap_novo.strip()}' salvo nos favoritos!", icon="⭐")
-                            st.rerun()
+                            idx_slot_ex = int(slot_alvo.split()[-1]) - 2
+                            if 0 <= idx_slot_ex < len(extras_raw):
+                                extras_raw[idx_slot_ex] = {"end": end_pick, "num": num_pick}
+                                st.session_state["rota_extras"] = extras_raw
+                        st.session_state["_rota_swap_seq"] = swap_seq + 1
+                        st.toast(f"Preenchido em {slot_alvo}!", icon="📌")
+                        st.rerun()
 
-                    if favs_usr:
-                        st.divider()
-                        st.caption("Favoritos cadastrados:")
-                        for i_fv, fv in enumerate(favs_usr):
-                            fc1, fc2 = st.columns([4.0, 0.8], vertical_alignment="center")
-                            n_fv = f", {fv['numero']}" if fv.get("numero") else ""
-                            fc1.caption(f"**{fv['apelido']}:** {fv['endereco']}{n_fv}")
-                            if fc2.button("🗑️", key=f"btn_del_fav_{i_fv}", help="Excluir favorito"):
-                                novos_f = [x for j, x in enumerate(favs_usr) if j != i_fv]
-                                _salvar_enderecos_usuario(novos_f, hist_usr)
+                    with qk_c4.popover("⭐ Cadastrar", use_container_width=True):
+                        st.markdown("**Salvar favorito (Casa, Trabalho, etc.)**")
+                        fonte_fav = st.radio(
+                            "Puxar endereço de:",
+                            options=["Origem atual", "Destino atual", "Digitar novo"],
+                            horizontal=True,
+                            key="rad_fonte_fav_end",
+                        )
+                        if fonte_fav == "Origem atual":
+                            end_pref = str(st.session_state.get("rota_origem") or "")
+                            num_pref = str(st.session_state.get("rota_num_origem") or "")
+                        elif fonte_fav == "Destino atual":
+                            end_pref = str(st.session_state.get("rota_destino") or "")
+                            num_pref = str(st.session_state.get("rota_num_destino") or "")
+                        else:
+                            end_pref = ""
+                            num_pref = ""
+
+                        ap_novo = st.text_input("Apelido", placeholder="Ex: Casa, Trabalho, Faculdade...", key="inp_fav_apelido")
+                        f_col_e, f_col_n = st.columns([3.2, 1.0])
+                        end_fav_in = f_col_e.text_input("Endereço / Cidade", value=end_pref, placeholder="Rua, Bairro, Cidade...", key=f"inp_fav_end_{fonte_fav}")
+                        num_fav_in = f_col_n.text_input("Nº", value=num_pref, placeholder="430", key=f"inp_fav_num_{fonte_fav}")
+                        if st.button("💾 Salvar favorito", type="primary", use_container_width=True, key="btn_salvar_fav_end"):
+                            if not ap_novo.strip() or not end_fav_in.strip():
+                                st.warning("Informe o apelido e o endereço.")
+                            else:
+                                _salvar_favorito_endereco(ap_novo, end_fav_in, num_fav_in)
+                                st.toast(f"'{ap_novo.strip()}' salvo nos favoritos!", icon="⭐")
                                 st.rerun()
 
-                    if hist_usr:
-                        st.divider()
-                        if st.button(f"🧹 Limpar histórico ({len(hist_usr)})", use_container_width=True, key="btn_limpar_hist_end"):
-                            _salvar_enderecos_usuario(favs_usr, [])
-                            st.rerun()
+                        if favs_usr:
+                            st.divider()
+                            st.caption("Favoritos cadastrados:")
+                            for i_fv, fv in enumerate(favs_usr):
+                                fc1, fc2 = st.columns([4.0, 0.8], vertical_alignment="center")
+                                n_fv = f", {fv['numero']}" if fv.get("numero") else ""
+                                fc1.caption(f"**{fv['apelido']}:** {fv['endereco']}{n_fv}")
+                                if fc2.button("🗑️", key=f"btn_del_fav_{i_fv}", help="Excluir favorito"):
+                                    novos_f = [x for j, x in enumerate(favs_usr) if j != i_fv]
+                                    _salvar_enderecos_usuario(novos_f, hist_usr)
+                                    st.rerun()
 
-                drag_cmd_val = st.text_input("cg_drag_cmd", value="", key="inp_cg_drag_cmd", label_visibility="collapsed")
-                col_inputs, col_swap_side = st.columns([9.3, 0.7], vertical_alignment="center")
-                extras_novos: List[Dict[str, str]] = []
-                idx_rem_extra: Optional[int] = None
-                with col_inputs:
-                    # Linha 1: Origem
-                    o_ico, o_end, o_num, o_act = st.columns([0.62, 7.48, 1.35, 0.55], vertical_alignment="top")
-                    o_ico.markdown(
-                        '<div class="cg-route-ctrl">'
-                        '<span class="cg-drag-handle" data-cg-drag-idx="0" title="Arraste para reordenar">⠿</span>'
-                        '<div class="cg-route-node"><div class="cg-route-dot-orig"></div><div class="cg-route-line-down"></div></div>'
-                        '</div>',
-                        unsafe_allow_html=True,
-                    )
-                    origem_in = _campo_endereco(
-                        o_end,
-                        "Origem (cidade ou endereço)",
-                        "Ex: Rua João Velasco de Andrade, Uberlândia...",
-                        str(st.session_state.get("rota_origem") or ""),
-                        f"rota_origem_{swap_seq}",
-                    )
-                    num_orig = o_num.text_input(
-                        "Nº",
-                        value=str(st.session_state.get("rota_num_origem") or ""),
-                        placeholder="Ex: 450",
-                        key=f"inp_rota_num_orig_{swap_seq}",
-                        help="Opcional: número da casa/prédio na origem.",
-                    )
-                    o_act.write("")
+                        if hist_usr:
+                            st.divider()
+                            if st.button(f"🧹 Limpar histórico ({len(hist_usr)})", use_container_width=True, key="btn_limpar_hist_end"):
+                                _salvar_enderecos_usuario(favs_usr, [])
+                                st.rerun()
 
-                    # Linha 2: Destino 1
-                    tem_extras = len(extras_raw) > 0
-                    d_ico, d_end, d_num, d_act = st.columns([0.62, 7.48, 1.35, 0.55], vertical_alignment="top")
-                    dot_cls_d1 = "cg-route-dot-mid" if tem_extras else "cg-route-dot-dest"
-                    line_down_d1 = '<div class="cg-route-line-down"></div>' if tem_extras else ""
-                    d_ico.markdown(
-                        '<div class="cg-route-ctrl">'
-                        '<span class="cg-drag-handle" data-cg-drag-idx="1" title="Arraste para reordenar">⠿</span>'
-                        f'<div class="cg-route-node"><div class="cg-route-line-up"></div><div class="{dot_cls_d1}"></div>{line_down_d1}</div>'
-                        '</div>',
-                        unsafe_allow_html=True,
-                    )
-                    destino_in = _campo_endereco(
-                        d_end,
-                        "Destino 1 (parada)" if tem_extras else "Destino (cidade ou endereço)",
-                        "Ex: Araçatuba, SP...",
-                        str(st.session_state.get("rota_destino") or ""),
-                        f"rota_destino_{swap_seq}",
-                    )
-                    num_dest = d_num.text_input(
-                        "Nº",
-                        value=str(st.session_state.get("rota_num_destino") or ""),
-                        placeholder="Ex: 120",
-                        key=f"inp_rota_num_dest_{swap_seq}",
-                        help="Opcional: número da casa/prédio no destino.",
-                    )
-                    d_act.write("")
-
-                    # Linhas extras: outros destinos / paradas
-                    for i_ex, ex_item in enumerate(extras_raw):
-                        eh_ultimo = i_ex == len(extras_raw) - 1
-                        ex_ico, ex_end, ex_num, ex_act = st.columns([0.62, 7.48, 1.35, 0.55], vertical_alignment="top")
-                        dot_cls_ex = "cg-route-dot-dest" if eh_ultimo else "cg-route-dot-mid"
-                        line_down_ex = "" if eh_ultimo else '<div class="cg-route-line-down"></div>'
-                        ex_ico.markdown(
+                    drag_cmd_val = st.text_input("cg_drag_cmd", value="", key="inp_cg_drag_cmd", label_visibility="collapsed")
+                    col_inputs, col_swap_side = st.columns([9.3, 0.7], vertical_alignment="center")
+                    extras_novos: List[Dict[str, str]] = []
+                    idx_rem_extra: Optional[int] = None
+                    with col_inputs:
+                        # Linha 1: Origem
+                        o_ico, o_end, o_num, o_act = st.columns([0.62, 7.48, 1.35, 0.55], vertical_alignment="top")
+                        o_ico.markdown(
                             '<div class="cg-route-ctrl">'
-                            f'<span class="cg-drag-handle" data-cg-drag-idx="{i_ex + 2}" title="Arraste para reordenar">⠿</span>'
-                            f'<div class="cg-route-node"><div class="cg-route-line-up"></div><div class="{dot_cls_ex}"></div>{line_down_ex}</div>'
+                            '<span class="cg-drag-handle" data-cg-drag-idx="0" title="Arraste para reordenar">⠿</span>'
+                            '<div class="cg-route-node"><div class="cg-route-dot-orig"></div><div class="cg-route-line-down"></div></div>'
                             '</div>',
                             unsafe_allow_html=True,
                         )
-                        lbl_ex = f"Destino final ({i_ex + 2})" if eh_ultimo else f"Destino {i_ex + 2} (parada)"
-                        end_ex = _campo_endereco(
-                            ex_end,
-                            lbl_ex,
-                            "Ex: São José do Rio Preto, SP...",
-                            str((ex_item or {}).get("end") or ""),
-                            f"rota_ex_{i_ex}_{swap_seq}",
+                        origem_in = _campo_endereco(
+                            o_end,
+                            "Origem (cidade ou endereço)",
+                            "Ex: Rua João Velasco de Andrade, Uberlândia...",
+                            str(st.session_state.get("rota_origem") or ""),
+                            f"rota_origem_{swap_seq}",
                         )
-                        num_ex = ex_num.text_input(
+                        num_orig = o_num.text_input(
                             "Nº",
-                            value=str((ex_item or {}).get("num") or ""),
-                            placeholder="Ex: 80",
-                            key=f"inp_rota_ex_num_{i_ex}_{swap_seq}",
-                            help="Opcional: número da casa/prédio neste destino.",
+                            value=str(st.session_state.get("rota_num_origem") or ""),
+                            placeholder="Ex: 450",
+                            key=f"inp_rota_num_orig_{swap_seq}",
+                            help="Opcional: número da casa/prédio na origem.",
                         )
-                        ex_act.markdown('<div style="height:26px;"></div>', unsafe_allow_html=True)
-                        if ex_act.button("🗑️", key=f"btn_rem_ex_{i_ex}_{swap_seq}", help="Remover este destino"):
-                            idx_rem_extra = i_ex
-                        extras_novos.append({"end": end_ex, "num": num_ex.strip()})
+                        o_act.write("")
 
-                if drag_cmd_val and ":" in drag_cmd_val and drag_cmd_val != st.session_state.get("_last_cg_drag_cmd"):
-                    st.session_state["_last_cg_drag_cmd"] = drag_cmd_val
-                    partes_d = drag_cmd_val.split(":")
-                    if len(partes_d) >= 2:
-                        try:
-                            d_from = int(partes_d[0])
-                            d_to = int(partes_d[1])
-                            todos_d = [(origem_in, num_orig.strip()), (destino_in, num_dest.strip())] + [(e["end"], e["num"]) for e in extras_novos]
-                            if 0 <= d_from < len(todos_d) and 0 <= d_to < len(todos_d) and d_from != d_to:
-                                item_mov = todos_d.pop(d_from)
-                                todos_d.insert(d_to, item_mov)
-                                st.session_state["rota_origem"], st.session_state["rota_num_origem"] = todos_d[0]
-                                st.session_state["rota_destino"], st.session_state["rota_num_destino"] = todos_d[1]
-                                st.session_state["rota_extras"] = [{"end": e, "num": n} for e, n in todos_d[2:]]
-                                st.session_state["_rota_swap_seq"] = swap_seq + 1
-                                st.rerun()
-                        except Exception:
-                            pass
+                        # Linha 2: Destino 1
+                        tem_extras = len(extras_raw) > 0
+                        d_ico, d_end, d_num, d_act = st.columns([0.62, 7.48, 1.35, 0.55], vertical_alignment="top")
+                        dot_cls_d1 = "cg-route-dot-mid" if tem_extras else "cg-route-dot-dest"
+                        line_down_d1 = '<div class="cg-route-line-down"></div>' if tem_extras else ""
+                        d_ico.markdown(
+                            '<div class="cg-route-ctrl">'
+                            '<span class="cg-drag-handle" data-cg-drag-idx="1" title="Arraste para reordenar">⠿</span>'
+                            f'<div class="cg-route-node"><div class="cg-route-line-up"></div><div class="{dot_cls_d1}"></div>{line_down_d1}</div>'
+                            '</div>',
+                            unsafe_allow_html=True,
+                        )
+                        destino_in = _campo_endereco(
+                            d_end,
+                            "Destino 1 (parada)" if tem_extras else "Destino (cidade ou endereço)",
+                            "Ex: Araçatuba, SP...",
+                            str(st.session_state.get("rota_destino") or ""),
+                            f"rota_destino_{swap_seq}",
+                        )
+                        num_dest = d_num.text_input(
+                            "Nº",
+                            value=str(st.session_state.get("rota_num_destino") or ""),
+                            placeholder="Ex: 120",
+                            key=f"inp_rota_num_dest_{swap_seq}",
+                            help="Opcional: número da casa/prédio no destino.",
+                        )
+                        d_act.write("")
 
-                if idx_rem_extra is not None:
-                    extras_novos.pop(idx_rem_extra)
-                    st.session_state["rota_extras"] = extras_novos
-                    st.session_state["_rota_swap_seq"] = swap_seq + 1
-                    st.rerun()
+                        # Linhas extras: outros destinos / paradas
+                        for i_ex, ex_item in enumerate(extras_raw):
+                            eh_ultimo = i_ex == len(extras_raw) - 1
+                            ex_ico, ex_end, ex_num, ex_act = st.columns([0.62, 7.48, 1.35, 0.55], vertical_alignment="top")
+                            dot_cls_ex = "cg-route-dot-dest" if eh_ultimo else "cg-route-dot-mid"
+                            line_down_ex = "" if eh_ultimo else '<div class="cg-route-line-down"></div>'
+                            ex_ico.markdown(
+                                '<div class="cg-route-ctrl">'
+                                f'<span class="cg-drag-handle" data-cg-drag-idx="{i_ex + 2}" title="Arraste para reordenar">⠿</span>'
+                                f'<div class="cg-route-node"><div class="cg-route-line-up"></div><div class="{dot_cls_ex}"></div>{line_down_ex}</div>'
+                                '</div>',
+                                unsafe_allow_html=True,
+                            )
+                            lbl_ex = f"Destino final ({i_ex + 2})" if eh_ultimo else f"Destino {i_ex + 2} (parada)"
+                            end_ex = _campo_endereco(
+                                ex_end,
+                                lbl_ex,
+                                "Ex: São José do Rio Preto, SP...",
+                                str((ex_item or {}).get("end") or ""),
+                                f"rota_ex_{i_ex}_{swap_seq}",
+                            )
+                            num_ex = ex_num.text_input(
+                                "Nº",
+                                value=str((ex_item or {}).get("num") or ""),
+                                placeholder="Ex: 80",
+                                key=f"inp_rota_ex_num_{i_ex}_{swap_seq}",
+                                help="Opcional: número da casa/prédio neste destino.",
+                            )
+                            ex_act.markdown('<div style="height:26px;"></div>', unsafe_allow_html=True)
+                            if ex_act.button("🗑️", key=f"btn_rem_ex_{i_ex}_{swap_seq}", help="Remover este destino"):
+                                idx_rem_extra = i_ex
+                            extras_novos.append({"end": end_ex, "num": num_ex.strip()})
 
-                st.session_state["rota_origem"] = origem_in
-                st.session_state["rota_destino"] = destino_in
-                st.session_state["rota_num_origem"] = num_orig.strip()
-                st.session_state["rota_num_destino"] = num_dest.strip()
-                st.session_state["rota_extras"] = extras_novos
+                    if drag_cmd_val and ":" in drag_cmd_val and drag_cmd_val != st.session_state.get("_last_cg_drag_cmd"):
+                        st.session_state["_last_cg_drag_cmd"] = drag_cmd_val
+                        partes_d = drag_cmd_val.split(":")
+                        if len(partes_d) >= 2:
+                            try:
+                                d_from = int(partes_d[0])
+                                d_to = int(partes_d[1])
+                                todos_d = [(origem_in, num_orig.strip()), (destino_in, num_dest.strip())] + [(e["end"], e["num"]) for e in extras_novos]
+                                if 0 <= d_from < len(todos_d) and 0 <= d_to < len(todos_d) and d_from != d_to:
+                                    item_mov = todos_d.pop(d_from)
+                                    todos_d.insert(d_to, item_mov)
+                                    st.session_state["rota_origem"], st.session_state["rota_num_origem"] = todos_d[0]
+                                    st.session_state["rota_destino"], st.session_state["rota_num_destino"] = todos_d[1]
+                                    st.session_state["rota_extras"] = [{"end": e, "num": n} for e, n in todos_d[2:]]
+                                    st.session_state["_rota_swap_seq"] = swap_seq + 1
+                                    st.rerun()
+                            except Exception:
+                                pass
 
-                if col_swap_side.button("⇅", use_container_width=True, key="btn_swap_rota", help="Inverter ordem dos endereços (Origem ↔ Destino final)"):
-                    extras_validos = [(e["end"], e["num"]) for e in extras_novos if str(e.get("end") or "").strip()]
-                    todos_pts = [(origem_in, num_orig.strip()), (destino_in, num_dest.strip())] + extras_validos
-                    todos_rev = list(reversed(todos_pts))
-                    st.session_state["rota_origem"], st.session_state["rota_num_origem"] = todos_rev[0]
-                    st.session_state["rota_destino"], st.session_state["rota_num_destino"] = todos_rev[1]
-                    st.session_state["rota_extras"] = [{"end": e, "num": n} for e, n in todos_rev[2:]]
-                    st.session_state["_rota_swap_seq"] = swap_seq + 1
-                    st.rerun()
-
-                if len(extras_novos) < 8:
-                    if st.button("⊕ Adicionar destino", key="btn_add_destino_rota"):
-                        extras_novos.append({"end": "", "num": ""})
+                    if idx_rem_extra is not None:
+                        extras_novos.pop(idx_rem_extra)
                         st.session_state["rota_extras"] = extras_novos
+                        st.session_state["_rota_swap_seq"] = swap_seq + 1
                         st.rerun()
 
-                components.html(
-                    """
+                    st.session_state["rota_origem"] = origem_in
+                    st.session_state["rota_destino"] = destino_in
+                    st.session_state["rota_num_origem"] = num_orig.strip()
+                    st.session_state["rota_num_destino"] = num_dest.strip()
+                    st.session_state["rota_extras"] = extras_novos
+
+                    if col_swap_side.button("⇅", use_container_width=True, key="btn_swap_rota", help="Inverter ordem dos endereços (Origem ↔ Destino final)"):
+                        extras_validos = [(e["end"], e["num"]) for e in extras_novos if str(e.get("end") or "").strip()]
+                        todos_pts = [(origem_in, num_orig.strip()), (destino_in, num_dest.strip())] + extras_validos
+                        todos_rev = list(reversed(todos_pts))
+                        st.session_state["rota_origem"], st.session_state["rota_num_origem"] = todos_rev[0]
+                        st.session_state["rota_destino"], st.session_state["rota_num_destino"] = todos_rev[1]
+                        st.session_state["rota_extras"] = [{"end": e, "num": n} for e, n in todos_rev[2:]]
+                        st.session_state["_rota_swap_seq"] = swap_seq + 1
+                        st.rerun()
+
+                    if len(extras_novos) < 8:
+                        if st.button("⊕ Adicionar destino", key="btn_add_destino_rota"):
+                            extras_novos.append({"end": "", "num": ""})
+                            st.session_state["rota_extras"] = extras_novos
+                            st.rerun()
+
+                    components.html(
+                        """
                     <script>
                     (function () {
                       try {
@@ -2201,8 +2203,8 @@ def main() -> None:
                     })();
                     </script>
                     """,
-                    height=0,
-                )
+                        height=0,
+                    )
             else:
                 origem_in = ""
                 num_orig = ""
