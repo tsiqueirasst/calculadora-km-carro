@@ -1,3 +1,5 @@
+import base64
+import hashlib
 import html
 import inspect
 import io
@@ -5,6 +7,7 @@ import json
 import math
 import os
 import re
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -678,6 +681,17 @@ CSS_GLOBAL = """
             grid-template-columns: 1fr !important;
         }
     }
+    /* Moldura azul ao redor do mapa de rotas (igual às caixas de resumo da rota) */
+    html body:not(#_cg) div[class*="st-key-mapa_rotas_interativo"] {
+        background: linear-gradient(180deg, rgba(10, 31, 62, 0.56), rgba(7, 22, 46, 0.68)) !important;
+        border: 1.5px solid #7DD3FC !important;
+        border-radius: 13px !important;
+        padding: 12px 14px 10px 14px !important;
+        margin: 6px 0 6px 0 !important;
+        box-shadow: 0 4px 16px rgba(2, 6, 23, 0.28), inset 0 1px 0 rgba(186, 230, 253, 0.10) !important;
+        box-sizing: border-box !important;
+        overflow: hidden !important;
+    }
     /* Tabelas HTML estilizadas (grade estilo Excel dark-blue) */
     .cg-tbl-card {
         border: 2px solid #7DD3FC;
@@ -899,7 +913,239 @@ def fmt_num(valor: float, casas: int = 0) -> str:
     return s.replace(",", "X").replace(".", ",").replace("X", ".")
 
 
+GITHUB_REPO_PADRAO = "tsiqueirasst/calculadora-km-carro"
+GITHUB_BRANCH_DADOS_PADRAO = "dados"
+GITHUB_ARQ_DADOS_PADRAO = "dados_salvos.json"
+
+
+def _ler_secret_texto(chave: str) -> str:
+    try:
+        if chave in st.secrets:
+            return str(st.secrets[chave] or "").strip()
+    except Exception:
+        pass
+    return str(os.environ.get(chave) or "").strip()
+
+
+def _ler_config_github_persist() -> Dict[str, str]:
+    token = _ler_secret_texto("GITHUB_TOKEN") or _ler_secret_texto("GH_TOKEN")
+    repo = _ler_secret_texto("GITHUB_REPO") or GITHUB_REPO_PADRAO
+    branch = _ler_secret_texto("GITHUB_DATA_BRANCH") or GITHUB_BRANCH_DADOS_PADRAO
+    path = _ler_secret_texto("GITHUB_DATA_PATH") or GITHUB_ARQ_DADOS_PADRAO
+    return {"token": token, "repo": repo, "branch": branch, "path": path}
+
+
+def _caminho_dados_usuario() -> str:
+    try:
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+    except Exception:
+        base_dir = "."
+    return os.path.join(base_dir, ".cg_dados_usuario.json")
+
+
+def _limpar_para_json(obj: Any) -> Any:
+    if obj is None or isinstance(obj, (bool, str)):
+        return obj
+    if isinstance(obj, (int, np.integer)):
+        return int(obj)
+    if isinstance(obj, (float, np.floating)):
+        v = float(obj)
+        return None if (math.isnan(v) or math.isinf(v)) else v
+    if isinstance(obj, dict):
+        return {str(k): _limpar_para_json(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_limpar_para_json(x) for x in obj]
+    return obj
+
+
+def _assinatura_pacote(pacote: Dict[str, Any]) -> str:
+    base = {k: v for k, v in pacote.items() if k != "salvo_em"}
+    raw = json.dumps(_limpar_para_json(base), ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def _montar_pacote_dados(cfg_obj: Dict[str, Any]) -> Dict[str, Any]:
+    dados_end = _carregar_enderecos_usuario()
+    return _limpar_para_json(
+        {
+            "versao": 2,
+            "salvo_em": datetime.now().isoformat(timespec="seconds"),
+            "cfg": dict(cfg_obj),
+            "manutencao": st.session_state["df_manut"].to_dict(orient="records"),
+            "agenda": st.session_state["df_agenda"].to_dict(orient="records"),
+            "favoritos_enderecos": dados_end["favoritos"],
+            "historico_enderecos": dados_end["historico"],
+        }
+    )
+
+
+def _gh_api_request(
+    method: str,
+    endpoint: str,
+    token: str,
+    payload: Optional[Dict[str, Any]] = None,
+    timeout: int = 12,
+) -> Tuple[int, Optional[Dict[str, Any]]]:
+    url = f"https://api.github.com{endpoint}"
+    data_bytes = json.dumps(payload).encode("utf-8") if payload is not None else None
+    req = urllib.request.Request(
+        url,
+        data=data_bytes,
+        method=method,
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "Content-Type": "application/json",
+            "User-Agent": "calculadora-km-carro",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            txt = resp.read().decode("utf-8")
+            return resp.status, (json.loads(txt) if txt else {})
+    except urllib.error.HTTPError as err:
+        try:
+            err_txt = err.read().decode("utf-8")
+            err_json = json.loads(err_txt) if err_txt else {}
+        except Exception:
+            err_json = {"message": str(err)}
+        return int(err.code), err_json
+
+
+def _gh_garantir_branch(cfg_gh: Dict[str, str]) -> bool:
+    repo, branch, token = cfg_gh["repo"], cfg_gh["branch"], cfg_gh["token"]
+    st_code, _ = _gh_api_request("GET", f"/repos/{repo}/git/ref/heads/{urllib.parse.quote(branch, safe='')}", token)
+    if st_code == 200:
+        return True
+    if st_code != 404:
+        return False
+    st_repo, repo_info = _gh_api_request("GET", f"/repos/{repo}", token)
+    if st_repo != 200 or not isinstance(repo_info, dict):
+        return False
+    base_br = str(repo_info.get("default_branch") or "main")
+    st_base, base_info = _gh_api_request("GET", f"/repos/{repo}/git/ref/heads/{urllib.parse.quote(base_br, safe='')}", token)
+    if st_base != 200 or not isinstance(base_info, dict):
+        return False
+    sha_base = str((base_info.get("object") or {}).get("sha") or "").strip()
+    if not sha_base:
+        return False
+    st_mk, _ = _gh_api_request(
+        "POST",
+        f"/repos/{repo}/git/refs",
+        token,
+        {"ref": f"refs/heads/{branch}", "sha": sha_base},
+    )
+    return st_mk in (200, 201, 422)
+
+
+def _carregar_dados_github(cfg_gh: Dict[str, str]) -> Optional[Dict[str, Any]]:
+    token, repo, branch, path = cfg_gh["token"], cfg_gh["repo"], cfg_gh["branch"], cfg_gh["path"]
+    if not token:
+        return None
+    q_path = urllib.parse.quote(path, safe="/")
+    q_br = urllib.parse.quote(branch, safe="")
+    st_code, resp = _gh_api_request("GET", f"/repos/{repo}/contents/{q_path}?ref={q_br}", token)
+    if st_code != 200 or not isinstance(resp, dict):
+        return None
+    sha_arq = str(resp.get("sha") or "")
+    if sha_arq:
+        st.session_state["_persist_gh_sha"] = sha_arq
+    b64_content = str(resp.get("content") or "").replace("\n", "")
+    if not b64_content:
+        return None
+    try:
+        raw = json.loads(base64.b64decode(b64_content).decode("utf-8"))
+        return raw if isinstance(raw, dict) else None
+    except Exception:
+        return None
+
+
+def _salvar_dados_github(cfg_gh: Dict[str, str], pacote: Dict[str, Any]) -> Tuple[bool, str]:
+    token, repo, branch, path = cfg_gh["token"], cfg_gh["repo"], cfg_gh["branch"], cfg_gh["path"]
+    if not token:
+        return False, "GITHUB_TOKEN não configurado."
+    if not _gh_garantir_branch(cfg_gh):
+        return False, f"Não foi possível acessar ou criar o branch '{branch}' no repositório {repo}."
+    q_path = urllib.parse.quote(path, safe="/")
+    q_br = urllib.parse.quote(branch, safe="")
+    conteudo_b64 = base64.b64encode(json.dumps(pacote, ensure_ascii=False, indent=2).encode("utf-8")).decode("ascii")
+
+    for tentativa in range(2):
+        sha_at = str(st.session_state.get("_persist_gh_sha") or "")
+        if not sha_at or tentativa > 0:
+            st_get, info_get = _gh_api_request("GET", f"/repos/{repo}/contents/{q_path}?ref={q_br}", token)
+            if st_get == 200 and isinstance(info_get, dict):
+                sha_at = str(info_get.get("sha") or "")
+            else:
+                sha_at = ""
+        body: Dict[str, Any] = {
+            "message": f"chore(dados): salva estado do usuário ({pacote.get('salvo_em', '')})",
+            "content": conteudo_b64,
+            "branch": branch,
+        }
+        if sha_at:
+            body["sha"] = sha_at
+        st_put, resp_put = _gh_api_request("PUT", f"/repos/{repo}/contents/{q_path}", token, body)
+        if st_put in (200, 201) and isinstance(resp_put, dict):
+            novo_sha = str(((resp_put.get("content") or {}).get("sha")) or "")
+            if novo_sha:
+                st.session_state["_persist_gh_sha"] = novo_sha
+            return True, ""
+        if st_put != 409:
+            msg = str((resp_put or {}).get("message") or f"HTTP {st_put}")
+            return False, msg
+    return False, "Conflito de versão ao salvar no GitHub."
+
+
+def _aplicar_pacote_estado(raw: Dict[str, Any]) -> None:
+    if isinstance(raw.get("cfg"), dict):
+        st.session_state["cfg"] = {**CONFIG_PADRAO, **raw["cfg"]}
+    if isinstance(raw.get("manutencao"), list) and len(raw["manutencao"]) > 0:
+        st.session_state["df_manut"] = pd.DataFrame(raw["manutencao"])
+    if isinstance(raw.get("agenda"), list) and len(raw["agenda"]) > 0:
+        st.session_state["df_agenda"] = pd.DataFrame(raw["agenda"])
+    if isinstance(raw.get("favoritos_enderecos"), list) or isinstance(raw.get("historico_enderecos"), list):
+        favs = [x for x in (raw.get("favoritos_enderecos") or []) if isinstance(x, dict) and str(x.get("endereco") or "").strip()]
+        hist = [x for x in (raw.get("historico_enderecos") or []) if isinstance(x, dict) and str(x.get("endereco") or "").strip()]
+        _salvar_enderecos_usuario(favs, hist[:25])
+
+
+def _salvar_dados_persistidos(pacote: Dict[str, Any], forcar_cloud: bool = False) -> None:
+    sig = _assinatura_pacote(pacote)
+    if forcar_cloud or sig != st.session_state.get("_persist_sig_local"):
+        try:
+            with open(_caminho_dados_usuario(), "w", encoding="utf-8") as fp:
+                json.dump(pacote, fp, ensure_ascii=False, indent=2)
+            st.session_state["_persist_sig_local"] = sig
+            st.session_state["_persist_ultimo_salvo"] = pacote.get("salvo_em", "")
+        except Exception:
+            pass
+
+    cfg_gh = _ler_config_github_persist()
+    if not cfg_gh["token"]:
+        st.session_state["_persist_cloud_ativo"] = False
+        return
+    st.session_state["_persist_cloud_ativo"] = True
+
+    agora = time.time()
+    ult_ts = float(st.session_state.get("_persist_ultimo_ts_cloud") or 0.0)
+    precisa_cloud = forcar_cloud or (sig != st.session_state.get("_persist_sig_cloud") and (agora - ult_ts) >= 3.0)
+    if not precisa_cloud:
+        return
+
+    st.session_state["_persist_ultimo_ts_cloud"] = agora
+    ok, err_msg = _salvar_dados_github(cfg_gh, pacote)
+    if ok:
+        st.session_state["_persist_sig_cloud"] = sig
+        st.session_state["_persist_ultimo_cloud"] = pacote.get("salvo_em", "")
+        st.session_state["_persist_erro_cloud"] = ""
+    else:
+        st.session_state["_persist_erro_cloud"] = err_msg
+
+
 def inicializar_estado() -> None:
+    primeira_carga = "cfg" not in st.session_state
     if "cfg" not in st.session_state:
         st.session_state["cfg"] = dict(CONFIG_PADRAO)
     if "df_manut" not in st.session_state:
@@ -908,6 +1154,39 @@ def inicializar_estado() -> None:
         st.session_state["df_agenda"] = pd.DataFrame(AGENDA_PADRAO)
     if "wseq" not in st.session_state:
         st.session_state["wseq"] = 1
+
+    if primeira_carga:
+        cfg_gh = _ler_config_github_persist()
+        st.session_state["_persist_cloud_ativo"] = bool(cfg_gh["token"])
+        raw_carregado: Optional[Dict[str, Any]] = None
+        if cfg_gh["token"]:
+            try:
+                raw_carregado = _carregar_dados_github(cfg_gh)
+                if raw_carregado:
+                    st.session_state["_persist_origem_carga"] = "GitHub"
+            except Exception as exc_gh:
+                st.session_state["_persist_erro_cloud"] = str(exc_gh)
+        if raw_carregado is None:
+            try:
+                caminho_loc = _caminho_dados_usuario()
+                if os.path.isfile(caminho_loc):
+                    with open(caminho_loc, "r", encoding="utf-8") as fp:
+                        raw_tmp = json.load(fp)
+                    if isinstance(raw_tmp, dict):
+                        raw_carregado = raw_tmp
+                        st.session_state["_persist_origem_carga"] = "local"
+            except Exception:
+                pass
+        if isinstance(raw_carregado, dict):
+            _aplicar_pacote_estado(raw_carregado)
+            st.session_state["_persist_ultimo_salvo"] = str(raw_carregado.get("salvo_em") or "")
+            if st.session_state.get("_persist_origem_carga") == "GitHub":
+                st.session_state["_persist_ultimo_cloud"] = str(raw_carregado.get("salvo_em") or "")
+        pac_ini = _montar_pacote_dados(st.session_state["cfg"])
+        sig_ini = _assinatura_pacote(pac_ini)
+        st.session_state["_persist_sig_local"] = sig_ini
+        if st.session_state.get("_persist_origem_carga") == "GitHub":
+            st.session_state["_persist_sig_cloud"] = sig_ini
 
 
 def calcular_manutencao(df_raw: pd.DataFrame) -> pd.DataFrame:
@@ -3102,21 +3381,56 @@ def main() -> None:
     # ABA 4 — SALVAR / IMPORTAR / EXPORTAR
     # ==========================================================================
     with aba_dados:
-        st.info(
-            "💡 Como o Streamlit Cloud reinicia a memória depois de um tempo sem uso, "
-            "**baixe o Backup (.json)** sempre que fizer alterações importantes para restaurar em 1 clique quando voltar."
-        )
+        pacote = _montar_pacote_dados(cfg)
+        _salvar_dados_persistidos(pacote, forcar_cloud=False)
+
+        cfg_gh_info = _ler_config_github_persist()
+        erro_cloud = str(st.session_state.get("_persist_erro_cloud") or "")
+        ult_cloud = str(st.session_state.get("_persist_ultimo_cloud") or "")
+        ult_local = str(st.session_state.get("_persist_ultimo_salvo") or "")
+
+        sc1, sc2 = st.columns([3.2, 1.0], vertical_alignment="center")
+        if cfg_gh_info["token"]:
+            if erro_cloud:
+                sc1.warning(
+                    f"⚠️ **Erro ao gravar no GitHub** (`{cfg_gh_info['repo']}` · branch `{cfg_gh_info['branch']}`): {erro_cloud}. "
+                    "Os dados continuam salvos localmente nesta sessão."
+                )
+            else:
+                txt_hr = f" (último save: `{ult_cloud.replace('T', ' ')}`)" if ult_cloud else ""
+                sc1.success(
+                    f"☁️ **Gravação permanente ATIVA!** Tudo que você altera é salvo automaticamente no GitHub "
+                    f"(`{cfg_gh_info['repo']}` · branch `{cfg_gh_info['branch']}` — não reinicia o app){txt_hr}."
+                )
+            if sc2.button("☁️ Salvar agora", use_container_width=True, key="btn_salvar_nuvem_agora"):
+                _salvar_dados_persistidos(_montar_pacote_dados(cfg), forcar_cloud=True)
+                if st.session_state.get("_persist_erro_cloud"):
+                    st.error(f"Falha ao salvar: {st.session_state['_persist_erro_cloud']}")
+                else:
+                    st.toast("Dados gravados na nuvem (GitHub)!", icon="☁️")
+                    st.rerun()
+        else:
+            txt_hr_l = f" · último save local: `{ult_local.replace('T', ' ')}`" if ult_local else ""
+            sc1.info(
+                f"🟡 **Salvamento automático local ativo**{txt_hr_l}. "
+                "Como o Streamlit Cloud reinicia a memória quando hiberna, adicione `GITHUB_TOKEN` nos **Secrets** do Streamlit Cloud "
+                "para gravar **para sempre** automaticamente no branch `dados` do seu GitHub (sem reiniciar o app)."
+            )
+            if sc2.button("💾 Salvar local", use_container_width=True, key="btn_salvar_local_agora"):
+                _salvar_dados_persistidos(_montar_pacote_dados(cfg), forcar_cloud=True)
+                st.toast("Dados salvos localmente!", icon="💾")
+            with st.expander("🔑 Como ativar a gravação permanente no Streamlit Cloud (1 minuto, grátis)"):
+                st.markdown(
+                    "1. No GitHub, vá em **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.\n"
+                    f"2. Selecione apenas o repositório **`{cfg_gh_info['repo']}`** e marque **Repository permissions → Contents: Read and write**.\n"
+                    "3. No Streamlit Cloud (**Manage app → Settings → Secrets**), adicione:\n"
+                    "```toml\n"
+                    'GITHUB_TOKEN = "github_pat_SEU_TOKEN_AQUI"\n'
+                    "```\n"
+                    "Pronto! O site cria automaticamente o branch **`dados`** com o arquivo **`dados_salvos.json`** e passa a salvar tudo para sempre (veículo, preços, consumos, manutenção, agenda, notas, favoritos e histórico)."
+                )
+
         nome_arq = re.sub(r"[^a-zA-Z0-9_-]+", "_", str(cfg["veiculo"])).strip("_") or "meu_carro"
-        dados_end_bkp = _carregar_enderecos_usuario()
-        pacote = {
-            "versao": 2,
-            "salvo_em": datetime.now().isoformat(timespec="seconds"),
-            "cfg": cfg,
-            "manutencao": st.session_state["df_manut"].to_dict(orient="records"),
-            "agenda": st.session_state["df_agenda"].to_dict(orient="records"),
-            "favoritos_enderecos": dados_end_bkp["favoritos"],
-            "historico_enderecos": dados_end_bkp["historico"],
-        }
         bytes_json = json.dumps(pacote, ensure_ascii=False, indent=2).encode("utf-8")
         cfg_excel = {**cfg, "km_viagem": km_v, "pedagios": ped}
         bytes_xlsx = gerar_excel_completo(cfg_excel, df_resumo_export, df_manut_calc, df_agenda_calc)
@@ -3152,20 +3466,11 @@ def main() -> None:
             if st.session_state.get("_ultimo_bkp_carro") != sig:
                 try:
                     raw = json.loads(arq_up.getvalue().decode("utf-8-sig"))
-                    if isinstance(raw.get("cfg"), dict):
-                        st.session_state["cfg"] = {**CONFIG_PADRAO, **raw["cfg"]}
-                    if isinstance(raw.get("manutencao"), list):
-                        st.session_state["df_manut"] = pd.DataFrame(raw["manutencao"])
-                    if isinstance(raw.get("agenda"), list):
-                        st.session_state["df_agenda"] = pd.DataFrame(raw["agenda"])
-                    if isinstance(raw.get("favoritos_enderecos"), list) or isinstance(raw.get("historico_enderecos"), list):
-                        atual_end = _carregar_enderecos_usuario()
-                        novos_fav = raw.get("favoritos_enderecos") if isinstance(raw.get("favoritos_enderecos"), list) else atual_end["favoritos"]
-                        novo_hist = raw.get("historico_enderecos") if isinstance(raw.get("historico_enderecos"), list) else atual_end["historico"]
-                        _salvar_enderecos_usuario(novos_fav, novo_hist)
+                    _aplicar_pacote_estado(raw)
+                    _salvar_dados_persistidos(_montar_pacote_dados(st.session_state["cfg"]), forcar_cloud=True)
                     st.session_state["wseq"] += 1
                     st.session_state["_ultimo_bkp_carro"] = sig
-                    st.toast("Backup restaurado com sucesso!", icon="✅")
+                    st.toast("Backup restaurado e salvo!", icon="✅")
                     st.rerun()
                 except Exception as exc:
                     st.error(f"Erro ao ler o backup: {exc}")
@@ -3174,6 +3479,7 @@ def main() -> None:
             st.session_state["cfg"] = dict(CONFIG_PADRAO)
             st.session_state["df_manut"] = pd.DataFrame(MANUTENCAO_PADRAO)
             st.session_state["df_agenda"] = pd.DataFrame(AGENDA_PADRAO)
+            _salvar_dados_persistidos(_montar_pacote_dados(st.session_state["cfg"]), forcar_cloud=True)
             st.session_state["wseq"] += 1
             st.session_state.pop("_ultimo_bkp_carro", None)
             st.toast("Dados restaurados para o padrão da planilha!", icon="↺")
