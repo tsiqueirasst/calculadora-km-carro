@@ -1,4 +1,5 @@
 import html
+import inspect
 import io
 import json
 import math
@@ -251,12 +252,85 @@ CSS_GLOBAL = """
     html body:not(#_cg) div[data-testid="stNumberInputContainer"],
     html body:not(#_cg) div[data-testid="stTextInput"] div[data-baseweb="input"],
     html body:not(#_cg) div[data-testid="stNumberInput"] div[data-baseweb="input"],
-    html body:not(#_cg) div[data-testid="stTextArea"] div[data-baseweb="textarea"] {
+    html body:not(#_cg) div[data-testid="stTextArea"] div[data-baseweb="textarea"],
+    html body:not(#_cg) div[data-testid="stSelectbox"] div[data-baseweb="select"] > div {
         background: rgba(11, 29, 58, 0.72) !important;
         background-color: rgba(11, 29, 58, 0.72) !important;
         border: 1px solid rgba(56, 189, 248, 0.44) !important;
         border-radius: 8px !important;
         box-shadow: inset 0 1px 2px rgba(2, 6, 23, 0.35) !important;
+    }
+    html body:not(#_cg) div[data-testid="stCheckbox"] label,
+    html body:not(#_cg) div[data-testid="stCheckbox"] label p {
+        background: transparent !important;
+        color: #E2E8F0 !important;
+    }
+    /* Indicador vertical da rota (origem -> paradas -> destino) */
+    .cg-route-node {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 44px;
+        position: relative;
+        margin-top: 22px;
+    }
+    .cg-route-dot-orig {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        border: 2.5px solid #F8FAFC;
+        background: transparent;
+        box-sizing: border-box;
+        z-index: 2;
+    }
+    .cg-route-dot-mid {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        border: 2px solid #FBBF24;
+        background: rgba(251, 191, 36, 0.25);
+        box-sizing: border-box;
+        z-index: 2;
+    }
+    .cg-route-dot-dest {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: #EF4444;
+        border: 2px solid #FECACA;
+        box-sizing: border-box;
+        box-shadow: 0 0 8px rgba(239, 68, 68, 0.55);
+        z-index: 2;
+    }
+    .cg-route-line-down {
+        position: absolute;
+        top: 30px;
+        bottom: -36px;
+        width: 0;
+        border-left: 2px dotted rgba(148, 163, 184, 0.72);
+        z-index: 1;
+    }
+    .cg-route-line-up {
+        position: absolute;
+        top: -28px;
+        bottom: 29px;
+        width: 0;
+        border-left: 2px dotted rgba(148, 163, 184, 0.72);
+        z-index: 1;
+    }
+    div[class*="st-key-btn_add_destino_rota"] button {
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        color: #E2E8F0 !important;
+        font-weight: 700 !important;
+        padding: 4px 10px !important;
+        width: auto !important;
+    }
+    div[class*="st-key-btn_add_destino_rota"] button:hover {
+        color: #38BDF8 !important;
+        background: rgba(56, 189, 248, 0.10) !important;
     }
     html body:not(#_cg) div[data-testid="stTextInputRootElement"] div[data-baseweb="input"],
     html body:not(#_cg) div[data-testid="stNumberInputContainer"] div[data-baseweb="input"],
@@ -662,6 +736,13 @@ def _parse_rotas_google_resp(data: Dict[str, Any], sem_pedagio: bool = False) ->
             desc = f"Sem pedágio · {desc}"
         poly_enc = str(((r.get("polyline") or {}).get("encodedPolyline")) or "")
         coords = _decodificar_polyline(poly_enc)
+        legs = r.get("legs") or []
+        paradas_coords: List[Tuple[float, float]] = []
+        if len(legs) > 1:
+            for lg in legs[:-1]:
+                ll = ((lg.get("endLocation") or {}).get("latLng")) or {}
+                if ll.get("latitude") is not None and ll.get("longitude") is not None:
+                    paradas_coords.append((float(ll["latitude"]), float(ll["longitude"])))
         ep_list = (((r.get("travelAdvisory") or {}).get("tollInfo") or {}).get("estimatedPrice")) or []
         pedagio_val = 0.0
         moeda_aviso = ""
@@ -672,6 +753,8 @@ def _parse_rotas_google_resp(data: Dict[str, Any], sem_pedagio: bool = False) ->
             pedagio_val += u + nanos
             if cur != "BRL":
                 moeda_aviso = cur
+        if paradas_coords:
+            desc = f"{desc} ({len(paradas_coords)} parada(s))"
         rotas.append(
             {
                 "nome": desc,
@@ -680,6 +763,7 @@ def _parse_rotas_google_resp(data: Dict[str, Any], sem_pedagio: bool = False) ->
                 "pedagio": 0.0 if sem_pedagio else round(pedagio_val, 2),
                 "moeda_aviso": moeda_aviso,
                 "coords": coords,
+                "paradas_coords": paradas_coords,
                 "fonte": "Google Routes API",
             }
         )
@@ -692,8 +776,10 @@ def _chamar_google_routes(
     destino: str,
     avoid_tolls: bool = False,
     toll_pass_enum: str = "",
+    intermediates: Optional[List[str]] = None,
 ) -> List[Dict[str, Any]]:
     url = "https://routes.googleapis.com/directions/v2:computeRoutes"
+    inter_limpos = [p.strip() for p in (intermediates or []) if p and p.strip()]
     route_modifiers: Dict[str, Any] = {
         "avoidTolls": bool(avoid_tolls),
         "vehicleInfo": {"emissionType": "GASOLINE"},
@@ -705,19 +791,21 @@ def _chamar_google_routes(
         "destination": {"address": destino},
         "travelMode": "DRIVE",
         "routingPreference": "TRAFFIC_AWARE",
-        "computeAlternativeRoutes": True,
+        "computeAlternativeRoutes": not bool(inter_limpos),
         "languageCode": "pt-BR",
         "units": "METRIC",
         "extraComputations": ["TOLLS"],
         "routeModifiers": route_modifiers,
     }
+    if inter_limpos:
+        payload["intermediates"] = [{"address": p} for p in inter_limpos]
     req = urllib.request.Request(
         url,
         data=json.dumps(payload).encode("utf-8"),
         headers={
             "Content-Type": "application/json",
             "X-Goog-Api-Key": api_key,
-            "X-Goog-FieldMask": "routes.description,routes.duration,routes.distanceMeters,routes.polyline.encodedPolyline,routes.travelAdvisory.tollInfo",
+            "X-Goog-FieldMask": "routes.description,routes.duration,routes.distanceMeters,routes.polyline.encodedPolyline,routes.travelAdvisory.tollInfo,routes.legs.endLocation",
         },
         method="POST",
     )
@@ -741,11 +829,26 @@ def buscar_rotas_google(
     destino: str,
     comparar_sem_pedagio: bool = True,
     toll_pass_enum: str = "",
+    intermediates: Optional[List[str]] = None,
 ) -> List[Dict[str, Any]]:
-    rotas = _chamar_google_routes(api_key, origem, destino, avoid_tolls=False, toll_pass_enum=toll_pass_enum)
+    rotas = _chamar_google_routes(
+        api_key,
+        origem,
+        destino,
+        avoid_tolls=False,
+        toll_pass_enum=toll_pass_enum,
+        intermediates=intermediates,
+    )
     if comparar_sem_pedagio and any((r.get("pedagio") or 0.0) > 0 for r in rotas):
         try:
-            rotas_sp = _chamar_google_routes(api_key, origem, destino, avoid_tolls=True, toll_pass_enum="")
+            rotas_sp = _chamar_google_routes(
+                api_key,
+                origem,
+                destino,
+                avoid_tolls=True,
+                toll_pass_enum="",
+                intermediates=intermediates,
+            )
             vistas = {(round(r["km"], 1), r["nome"].lower()) for r in rotas}
             for rs in rotas_sp:
                 sig = (round(rs["km"], 1), rs["nome"].replace("Sem pedágio · ", "").lower())
@@ -773,27 +876,34 @@ def _geocodificar_nominatim(endereco: str) -> Optional[Tuple[float, float, str]]
     return None
 
 
-def buscar_rotas_osrm(origem: str, destino: str) -> List[Dict[str, Any]]:
-    p_orig = _geocodificar_nominatim(origem)
-    if not p_orig:
-        raise RuntimeError(f"Não foi possível localizar o endereço de origem: '{origem}'.")
-    p_dest = _geocodificar_nominatim(destino)
-    if not p_dest:
-        raise RuntimeError(f"Não foi possível localizar o endereço de destino: '{destino}'.")
+def buscar_rotas_osrm(
+    origem: str,
+    destino: str,
+    intermediates: Optional[List[str]] = None,
+) -> List[Dict[str, Any]]:
+    inter_limpos = [p.strip() for p in (intermediates or []) if p and p.strip()]
+    nomes_pts = [origem] + inter_limpos + [destino]
+    pts_geo: List[Tuple[float, float, str]] = []
+    for idx_p, end_p in enumerate(nomes_pts):
+        pg = _geocodificar_nominatim(end_p)
+        if not pg:
+            raise RuntimeError(f"Não foi possível localizar o ponto {idx_p + 1}: '{end_p}'.")
+        pts_geo.append(pg)
 
-    lat1, lon1, _ = p_orig
-    lat2, lon2, _ = p_dest
+    coords_url = ";".join(f"{lon},{lat}" for lat, lon, _ in pts_geo)
+    usa_alt = "true" if len(pts_geo) == 2 else "false"
     url = (
         f"https://router.project-osrm.org/route/v1/driving/"
-        f"{lon1},{lat1};{lon2},{lat2}?alternatives=true&overview=full&geometries=geojson&steps=false"
+        f"{coords_url}?alternatives={usa_alt}&overview=full&geometries=geojson&steps=false"
     )
     req = urllib.request.Request(url, headers={"User-Agent": "CalculadoraKmCarroStreamlit/1.0"})
     with urllib.request.urlopen(req, timeout=12.0) as resp:
         data = json.loads(resp.read().decode("utf-8"))
 
     if data.get("code") != "Ok" or not data.get("routes"):
-        raise RuntimeError("Nenhuma rota encontrada entre esses dois pontos.")
+        raise RuntimeError("Nenhuma rota encontrada entre esses pontos.")
 
+    paradas_coords = [(lat, lon) for lat, lon, _ in pts_geo[1:-1]]
     rotas: List[Dict[str, Any]] = []
     for idx, r in enumerate(data["routes"][:4]):
         dist_km = float(r.get("distance") or 0.0) / 1000.0
@@ -802,6 +912,8 @@ def buscar_rotas_osrm(origem: str, destino: str) -> List[Dict[str, Any]]:
         coords = [(float(pt[1]), float(pt[0])) for pt in geom if len(pt) >= 2]
         resumo = str(r.get("legs", [{}])[0].get("summary") or "").strip() if r.get("legs") else ""
         nome = f"Rota {idx + 1} · via {resumo}" if resumo else f"Rota {idx + 1}"
+        if paradas_coords:
+            nome = f"{nome} ({len(paradas_coords)} parada(s))"
         rotas.append(
             {
                 "nome": nome,
@@ -810,6 +922,7 @@ def buscar_rotas_osrm(origem: str, destino: str) -> List[Dict[str, Any]]:
                 "pedagio": None,
                 "moeda_aviso": "",
                 "coords": coords,
+                "paradas_coords": paradas_coords,
                 "fonte": "OSRM (gratuito)",
             }
         )
@@ -1026,14 +1139,27 @@ def construir_mapa_rotas(
                 hovertemplate="<b>Origem</b><extra></extra>",
             )
         )
+        paradas_sel = rotas[idx_sel].get("paradas_coords") or []
+        if paradas_sel:
+            fig.add_trace(
+                scatter_cls(
+                    lat=[p[0] for p in paradas_sel],
+                    lon=[p[1] for p in paradas_sel],
+                    mode="markers",
+                    name="Paradas",
+                    marker=dict(size=12, color="#FBBF24"),
+                    text=[f"Parada {idx_p + 1}" for idx_p in range(len(paradas_sel))],
+                    hovertemplate="<b>%{text}</b><extra></extra>",
+                )
+            )
         fig.add_trace(
             scatter_cls(
                 lat=[c_sel[-1][0]],
                 lon=[c_sel[-1][1]],
                 mode="markers",
-                name="Destino",
+                name="Destino final",
                 marker=dict(size=14, color="#EF4444"),
-                hovertemplate="<b>Destino</b><extra></extra>",
+                hovertemplate="<b>Destino final</b><extra></extra>",
             )
         )
 
@@ -1213,71 +1339,165 @@ def main() -> None:
                 chave_g_at = key_tmp.strip()
 
             swap_seq = int(st.session_state.get("_rota_swap_seq") or 0)
-            rt_c1, rt_n1, rt_sw, rt_c2, rt_n2 = st.columns([3.85, 0.85, 0.6, 3.85, 0.85], vertical_alignment="bottom")
-            if SEARCHBOX_DISPONIVEL and st_searchbox is not None:
-                with rt_c1:
-                    orig_sel = st_searchbox(
-                        buscar_sugestoes_endereco,
-                        label="📍 Origem (cidade ou endereço)",
-                        placeholder="Ex: Rua João Velasco de Andrade, Uberlândia...",
-                        default=st.session_state.get("rota_origem") or None,
-                        debounce=300,
-                        key=f"sb_rota_origem_{swap_seq}",
-                    )
-                with rt_c2:
-                    dest_sel = st_searchbox(
-                        buscar_sugestoes_endereco,
-                        label="🏁 Destino (cidade ou endereço)",
-                        placeholder="Ex: Araçatuba, SP...",
-                        default=st.session_state.get("rota_destino") or None,
-                        debounce=300,
-                        key=f"sb_rota_destino_{swap_seq}",
-                    )
-                origem_in = str(orig_sel or st.session_state.get("rota_origem") or "")
-                destino_in = str(dest_sel or st.session_state.get("rota_destino") or "")
-            else:
-                origem_in = rt_c1.text_input(
-                    "📍 Origem (endereço ou cidade)",
-                    value=str(st.session_state.get("rota_origem") or ""),
-                    placeholder="Ex: Uberlândia, MG",
-                    key=f"inp_rota_origem_{swap_seq}",
+            extras_raw = st.session_state.get("rota_extras")
+            if not isinstance(extras_raw, list):
+                extras_raw = []
+                st.session_state["rota_extras"] = extras_raw
+
+            sb_style_kw: Dict[str, Any] = {}
+            if SEARCHBOX_DISPONIVEL and st_searchbox is not None and "style_overrides" in inspect.signature(st_searchbox).parameters:
+                sb_style_kw["style_overrides"] = {
+                    "searchbox": {
+                        "control": {
+                            "backgroundColor": "rgba(11, 29, 58, 0.72)",
+                            "border": "1px solid rgba(56, 189, 248, 0.44)",
+                            "borderRadius": "8px",
+                        },
+                        "menu": {
+                            "backgroundColor": "#0B1D3A",
+                            "border": "1px solid rgba(56, 189, 248, 0.44)",
+                            "borderRadius": "8px",
+                        },
+                        "menuList": {"backgroundColor": "#0B1D3A"},
+                        "singleValue": {"color": "#F8FAFC"},
+                        "input": {"color": "#F8FAFC"},
+                        "placeholder": {"color": "#7D95B2"},
+                        "option": {
+                            "color": "#E2E8F0",
+                            "backgroundColor": "#0B1D3A",
+                            "highlightColor": "#38BDF8",
+                        },
+                    }
+                }
+
+            def _campo_endereco(col_obj: Any, lbl: str, ph: str, val_at: str, k_base: str) -> str:
+                if SEARCHBOX_DISPONIVEL and st_searchbox is not None:
+                    with col_obj:
+                        sel_v = st_searchbox(
+                            buscar_sugestoes_endereco,
+                            label=lbl,
+                            placeholder=ph,
+                            default=val_at or None,
+                            debounce=300,
+                            key=f"sb_{k_base}",
+                            **sb_style_kw,
+                        )
+                    return str(sel_v or val_at or "")
+                return col_obj.text_input(lbl, value=val_at, placeholder=ph, key=f"inp_{k_base}")
+
+            col_inputs, col_swap_side = st.columns([9.3, 0.7], vertical_alignment="center")
+            extras_novos: List[Dict[str, str]] = []
+            idx_rem_extra: Optional[int] = None
+            with col_inputs:
+                # Linha 1: Origem
+                o_ico, o_end, o_num, o_act = st.columns([0.42, 7.68, 1.35, 0.55], vertical_alignment="top")
+                o_ico.markdown('<div class="cg-route-node"><div class="cg-route-dot-orig"></div><div class="cg-route-line-down"></div></div>', unsafe_allow_html=True)
+                origem_in = _campo_endereco(
+                    o_end,
+                    "Origem (cidade ou endereço)",
+                    "Ex: Rua João Velasco de Andrade, Uberlândia...",
+                    str(st.session_state.get("rota_origem") or ""),
+                    f"rota_origem_{swap_seq}",
                 )
-                destino_in = rt_c2.text_input(
-                    "🏁 Destino (endereço ou cidade)",
-                    value=str(st.session_state.get("rota_destino") or ""),
-                    placeholder="Ex: Araçatuba, SP",
-                    key=f"inp_rota_destino_{swap_seq}",
+                num_orig = o_num.text_input(
+                    "Nº",
+                    value=str(st.session_state.get("rota_num_origem") or ""),
+                    placeholder="Ex: 450",
+                    key=f"inp_rota_num_orig_{swap_seq}",
+                    help="Opcional: número da casa/prédio na origem.",
                 )
-            num_orig = rt_n1.text_input(
-                "Nº",
-                value=str(st.session_state.get("rota_num_origem") or ""),
-                placeholder="Ex: 450",
-                key=f"inp_rota_num_orig_{swap_seq}",
-                help="Opcional: número da casa/prédio na origem.",
-            )
-            num_dest = rt_n2.text_input(
-                "Nº",
-                value=str(st.session_state.get("rota_num_destino") or ""),
-                placeholder="Ex: 120",
-                key=f"inp_rota_num_dest_{swap_seq}",
-                help="Opcional: número da casa/prédio no destino.",
-            )
+                o_act.write("")
+
+                # Linha 2: Destino 1
+                tem_extras = len(extras_raw) > 0
+                d_ico, d_end, d_num, d_act = st.columns([0.42, 7.68, 1.35, 0.55], vertical_alignment="top")
+                dot_cls_d1 = "cg-route-dot-mid" if tem_extras else "cg-route-dot-dest"
+                line_down_d1 = '<div class="cg-route-line-down"></div>' if tem_extras else ""
+                d_ico.markdown(f'<div class="cg-route-node"><div class="cg-route-line-up"></div><div class="{dot_cls_d1}"></div>{line_down_d1}</div>', unsafe_allow_html=True)
+                destino_in = _campo_endereco(
+                    d_end,
+                    "Destino 1 (parada)" if tem_extras else "Destino (cidade ou endereço)",
+                    "Ex: Araçatuba, SP...",
+                    str(st.session_state.get("rota_destino") or ""),
+                    f"rota_destino_{swap_seq}",
+                )
+                num_dest = d_num.text_input(
+                    "Nº",
+                    value=str(st.session_state.get("rota_num_destino") or ""),
+                    placeholder="Ex: 120",
+                    key=f"inp_rota_num_dest_{swap_seq}",
+                    help="Opcional: número da casa/prédio no destino.",
+                )
+                d_act.write("")
+
+                # Linhas extras: outros destinos / paradas
+                for i_ex, ex_item in enumerate(extras_raw):
+                    eh_ultimo = i_ex == len(extras_raw) - 1
+                    ex_ico, ex_end, ex_num, ex_act = st.columns([0.42, 7.68, 1.35, 0.55], vertical_alignment="top")
+                    dot_cls_ex = "cg-route-dot-dest" if eh_ultimo else "cg-route-dot-mid"
+                    line_down_ex = "" if eh_ultimo else '<div class="cg-route-line-down"></div>'
+                    ex_ico.markdown(f'<div class="cg-route-node"><div class="cg-route-line-up"></div><div class="{dot_cls_ex}"></div>{line_down_ex}</div>', unsafe_allow_html=True)
+                    lbl_ex = f"Destino final ({i_ex + 2})" if eh_ultimo else f"Destino {i_ex + 2} (parada)"
+                    end_ex = _campo_endereco(
+                        ex_end,
+                        lbl_ex,
+                        "Ex: São José do Rio Preto, SP...",
+                        str((ex_item or {}).get("end") or ""),
+                        f"rota_ex_{i_ex}_{swap_seq}",
+                    )
+                    num_ex = ex_num.text_input(
+                        "Nº",
+                        value=str((ex_item or {}).get("num") or ""),
+                        placeholder="Ex: 80",
+                        key=f"inp_rota_ex_num_{i_ex}_{swap_seq}",
+                        help="Opcional: número da casa/prédio neste destino.",
+                    )
+                    ex_act.markdown('<div style="height:26px;"></div>', unsafe_allow_html=True)
+                    if ex_act.button("🗑️", key=f"btn_rem_ex_{i_ex}_{swap_seq}", help="Remover este destino"):
+                        idx_rem_extra = i_ex
+                    extras_novos.append({"end": end_ex, "num": num_ex.strip()})
+
+            if idx_rem_extra is not None:
+                extras_novos.pop(idx_rem_extra)
+                st.session_state["rota_extras"] = extras_novos
+                st.session_state["_rota_swap_seq"] = swap_seq + 1
+                st.rerun()
+
             st.session_state["rota_origem"] = origem_in
             st.session_state["rota_destino"] = destino_in
             st.session_state["rota_num_origem"] = num_orig.strip()
             st.session_state["rota_num_destino"] = num_dest.strip()
-            if rt_sw.button("⇄", use_container_width=True, key="btn_swap_rota", help="Inverter Origem e Destino"):
-                st.session_state["rota_origem"], st.session_state["rota_destino"] = destino_in, origem_in
-                st.session_state["rota_num_origem"], st.session_state["rota_num_destino"] = num_dest.strip(), num_orig.strip()
+            st.session_state["rota_extras"] = extras_novos
+
+            if col_swap_side.button("⇅", use_container_width=True, key="btn_swap_rota", help="Inverter ordem dos endereços (Origem ↔ Destino final)"):
+                todos_pts = [(origem_in, num_orig.strip()), (destino_in, num_dest.strip())] + [(e["end"], e["num"]) for e in extras_novos]
+                todos_rev = list(reversed(todos_pts))
+                st.session_state["rota_origem"], st.session_state["rota_num_origem"] = todos_rev[0]
+                st.session_state["rota_destino"], st.session_state["rota_num_destino"] = todos_rev[1]
+                st.session_state["rota_extras"] = [{"end": e, "num": n} for e, n in todos_rev[2:]]
                 st.session_state["_rota_swap_seq"] = swap_seq + 1
                 st.rerun()
 
-            origem_completa = _combinar_endereco_com_numero(origem_in, num_orig)
-            destino_completa = _combinar_endereco_com_numero(destino_in, num_dest)
-            if (num_orig.strip() or num_dest.strip()) and (origem_completa or destino_completa):
-                st.caption(f"📌 Endereços completos: **{origem_completa or '—'}** → **{destino_completa or '—'}**")
+            if len(extras_novos) < 8:
+                if st.button("⊕ Adicionar destino", key="btn_add_destino_rota"):
+                    extras_novos.append({"end": "", "num": ""})
+                    st.session_state["rota_extras"] = extras_novos
+                    st.session_state["_rota_swap_seq"] = swap_seq + 1
+                    st.rerun()
 
-            op_c1, op_c2, op_c3, op_c4 = st.columns([1.4, 1.15, 1.35, 1.3], vertical_alignment="bottom")
+            origem_completa = _combinar_endereco_com_numero(origem_in, num_orig)
+            destinos_completos = [
+                _combinar_endereco_com_numero(e_end, e_num)
+                for e_end, e_num in [(destino_in, num_dest)] + [(e["end"], e["num"]) for e in extras_novos]
+                if str(e_end or "").strip()
+            ]
+            destino_final = destinos_completos[-1] if destinos_completos else ""
+            paradas_inter = destinos_completos[:-1] if len(destinos_completos) > 1 else []
+            if (num_orig.strip() or num_dest.strip() or paradas_inter) and (origem_completa or destino_final):
+                rota_txt_preview = " → ".join([p for p in [origem_completa] + destinos_completos if p])
+                st.caption(f"📌 Trajeto completo: **{rota_txt_preview}**")
+
+            op_c1, op_c2, op_c3, op_c4 = st.columns([2.1, 1.15, 1.25, 1.45], vertical_alignment="bottom")
             tag_lbl = op_c1.selectbox(
                 "Tag de pedágio (Google)",
                 options=list(TOLL_PASS_OPCOES.keys()),
@@ -1290,18 +1510,19 @@ def main() -> None:
             comp_sem_ped = op_c3.checkbox("Incluir sem pedágio", value=True, key="chk_rota_sem_ped", disabled=not bool(chave_g_at))
             btn_buscar_rota = op_c4.button("🔍 Buscar Rotas", type="primary", use_container_width=True, key="btn_buscar_rotas")
 
-            if origem_completa and destino_completa:
+            if origem_completa and destino_final:
+                wp_param = f"&waypoints={urllib.parse.quote('|'.join(paradas_inter))}" if paradas_inter else ""
                 url_gm = (
                     "https://www.google.com/maps/dir/?api=1"
                     f"&origin={urllib.parse.quote_plus(origem_completa)}"
-                    f"&destination={urllib.parse.quote_plus(destino_completa)}"
-                    "&travelmode=driving"
+                    f"&destination={urllib.parse.quote_plus(destino_final)}"
+                    f"{wp_param}&travelmode=driving"
                 )
                 st.link_button("🗺️ Abrir esta rota no Google Maps ↗", url_gm)
 
             if btn_buscar_rota:
-                if not origem_completa or not destino_completa:
-                    st.warning("Informe a origem e o destino antes de buscar as rotas.")
+                if not origem_completa or not destino_final:
+                    st.warning("Informe a origem e pelo menos um destino antes de buscar as rotas.")
                 else:
                     rotas_res: List[Dict[str, Any]] = []
                     aviso_fb = ""
@@ -1311,15 +1532,16 @@ def main() -> None:
                                 rotas_res = buscar_rotas_google(
                                     chave_g_at,
                                     origem_completa,
-                                    destino_completa,
+                                    destino_final,
                                     comparar_sem_pedagio=comp_sem_ped,
                                     toll_pass_enum=TOLL_PASS_OPCOES.get(tag_lbl, ""),
+                                    intermediates=paradas_inter,
                                 )
                             except Exception as exc_g:
                                 aviso_fb = f"⚠️ Falha no Google Routes API ({exc_g}). Usando OSRM gratuito como reserva (sem pedágio automático)."
                         if not rotas_res:
                             try:
-                                rotas_res = buscar_rotas_osrm(origem_completa, destino_completa)
+                                rotas_res = buscar_rotas_osrm(origem_completa, destino_final, intermediates=paradas_inter)
                             except Exception as exc_o:
                                 st.error(f"Não foi possível buscar rotas: {exc_o}")
                     if aviso_fb:
