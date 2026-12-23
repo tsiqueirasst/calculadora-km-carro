@@ -254,7 +254,9 @@ CSS_GLOBAL = """
         display: none !important;
     }
     /* Inputs e labels */
-    div[data-testid="stWidgetLabel"] p,
+    [data-testid="stWidgetLabel"],
+    [data-testid="stWidgetLabel"] p,
+    [data-testid="stWidgetLabel"] span,
     .cg-sb-label {
         font-weight: 700 !important;
         color: #E2E8F0 !important;
@@ -271,10 +273,11 @@ CSS_GLOBAL = """
     html body:not(#_cg) div[data-testid="stTextInput"] div[data-baseweb="input"],
     html body:not(#_cg) div[data-testid="stNumberInput"] div[data-baseweb="input"],
     html body:not(#_cg) div[data-testid="stTextArea"] div[data-baseweb="textarea"],
-    html body:not(#_cg) div[data-testid="stSelectbox"] [data-baseweb="select"] > div,
-    html body:not(#_cg) div[data-testid="stSelectbox"] [data-baseweb="select"] > div:first-child,
-    html body:not(#_cg) .stSelectbox [data-baseweb="select"] > div,
-    html body:not(#_cg) div[data-testid="stSelectbox"] > div > div[role="combobox"] {
+    html body:not(#_cg) [data-testid="stSelectbox"] .react-aria-ComboBox > div,
+    html body:not(#_cg) [data-testid="stSelectbox"] .react-aria-Group,
+    html body:not(#_cg) [data-testid="stSelectbox"] [data-baseweb="select"] > div,
+    html body:not(#_cg) .stSelectbox .react-aria-ComboBox > div,
+    html body:not(#_cg) .stSelectbox [data-baseweb="select"] > div {
         background: rgba(11, 29, 58, 0.72) !important;
         background-color: rgba(11, 29, 58, 0.72) !important;
         border: 1px solid rgba(56, 189, 248, 0.44) !important;
@@ -282,19 +285,29 @@ CSS_GLOBAL = """
         box-shadow: inset 0 1px 2px rgba(2, 6, 23, 0.35) !important;
         color: #F8FAFC !important;
     }
-    html body:not(#_cg) div[data-testid="stSelectbox"] [data-baseweb="select"] > div:hover,
+    html body:not(#_cg) [data-testid="stSelectbox"] .react-aria-ComboBox > div:hover,
+    html body:not(#_cg) [data-testid="stSelectbox"] .react-aria-Group:hover,
+    html body:not(#_cg) [data-testid="stSelectbox"] [data-baseweb="select"] > div:hover,
+    html body:not(#_cg) .stSelectbox .react-aria-ComboBox > div:hover,
     html body:not(#_cg) .stSelectbox [data-baseweb="select"] > div:hover {
         border-color: rgba(56, 189, 248, 0.68) !important;
     }
-    html body:not(#_cg) div[data-testid="stSelectbox"] [data-baseweb="select"] > div:focus-within,
-    html body:not(#_cg) .stSelectbox [data-baseweb="select"] > div:focus-within {
+    html body:not(#_cg) [data-testid="stSelectbox"] .react-aria-ComboBox > div:focus-within,
+    html body:not(#_cg) [data-testid="stSelectbox"] .react-aria-Group[data-focus-within],
+    html body:not(#_cg) [data-testid="stSelectbox"] .react-aria-Group:focus-within,
+    html body:not(#_cg) [data-testid="stSelectbox"] [data-baseweb="select"] > div:focus-within,
+    html body:not(#_cg) .stSelectbox .react-aria-ComboBox > div:focus-within {
         border-color: #38BDF8 !important;
         box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.24) !important;
     }
-    html body:not(#_cg) div[data-testid="stSelectbox"] [data-baseweb="select"],
-    html body:not(#_cg) div[data-testid="stSelectbox"] [data-baseweb="select"] > div div,
-    html body:not(#_cg) div[data-testid="stSelectbox"] [data-baseweb="select"] > div span,
-    html body:not(#_cg) div[data-testid="stSelectbox"] [data-baseweb="select"] input,
+    html body:not(#_cg) [data-testid="stSelectbox"] .react-aria-ComboBox > div input,
+    html body:not(#_cg) [data-testid="stSelectbox"] .react-aria-ComboBox > div button,
+    html body:not(#_cg) [data-testid="stSelectbox"] .react-aria-ComboBox > div span,
+    html body:not(#_cg) [data-testid="stSelectbox"] .react-aria-ComboBox > div div,
+    html body:not(#_cg) [data-testid="stSelectbox"] [data-baseweb="select"],
+    html body:not(#_cg) [data-testid="stSelectbox"] [data-baseweb="select"] > div div,
+    html body:not(#_cg) [data-testid="stSelectbox"] [data-baseweb="select"] > div span,
+    html body:not(#_cg) [data-testid="stSelectbox"] [data-baseweb="select"] input,
     html body:not(#_cg) .stSelectbox [data-baseweb="select"] {
         background: transparent !important;
         background-color: transparent !important;
@@ -302,23 +315,28 @@ CSS_GLOBAL = """
         box-shadow: none !important;
         color: #F8FAFC !important;
     }
-    html body:not(#_cg) div[data-testid="stSelectbox"] [data-baseweb="select"] svg,
-    html body:not(#_cg) .stSelectbox [data-baseweb="select"] svg {
+    html body:not(#_cg) [data-testid="stSelectbox"] svg,
+    html body:not(#_cg) .stSelectbox svg {
         color: #7DD3FC !important;
-        fill: #7DD3FC !important;
+        fill: currentColor !important;
     }
-    html body:not(#_cg) div[data-baseweb="popover"],
-    html body:not(#_cg) div[data-baseweb="popover"] > div,
+    html body:not(#_cg) .react-aria-Popover,
+    html body:not(#_cg) .react-aria-ListBox,
+    html body:not(#_cg) [data-baseweb="popover"],
+    html body:not(#_cg) [data-baseweb="popover"] > div,
     html body:not(#_cg) ul[data-testid="stSelectboxVirtualDropdown"],
-    html body:not(#_cg) div[role="listbox"] ul {
+    html body:not(#_cg) [role="listbox"] {
         background: #0B1D3A !important;
         background-color: #0B1D3A !important;
         border-color: rgba(56, 189, 248, 0.44) !important;
+        border-radius: 8px !important;
         color: #E2E8F0 !important;
     }
-    html body:not(#_cg) ul[data-testid="stSelectboxVirtualDropdown"] li[role="option"]:hover,
-    html body:not(#_cg) ul[data-testid="stSelectboxVirtualDropdown"] li[role="option"][aria-selected="true"],
-    html body:not(#_cg) div[role="listbox"] li[role="option"]:hover {
+    html body:not(#_cg) .react-aria-ListBoxItem[data-hovered],
+    html body:not(#_cg) .react-aria-ListBoxItem[data-focused],
+    html body:not(#_cg) .react-aria-ListBoxItem[data-selected],
+    html body:not(#_cg) [role="option"]:hover,
+    html body:not(#_cg) [role="option"][aria-selected="true"] {
         background: rgba(56, 189, 248, 0.22) !important;
         color: #FFFFFF !important;
     }
