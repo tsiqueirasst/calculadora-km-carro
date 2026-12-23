@@ -1906,77 +1906,7 @@ def _render_ordenador_colunas(
     prefix: str,
     tipos: Optional[Dict[str, str]] = None,
 ) -> None:
-    df_cur = st.session_state.get(df_key)
-    if not isinstance(df_cur, pd.DataFrame) or len(df_cur) < 2:
-        return
-    cols_disp = [str(c) for c in df_cur.columns]
-    if not cols_disp:
-        return
-    tipos_map = tipos or {}
-    state_key = f"_sort_state_{prefix}"
-    cur_sort = st.session_state.get(state_key)
-    cur_col = cur_sort[0] if isinstance(cur_sort, tuple) and len(cur_sort) == 2 else ""
-    cur_asc = bool(cur_sort[1]) if isinstance(cur_sort, tuple) and len(cur_sort) == 2 else True
-
-    st.caption("↕️ **Ordenar linhas clicando na coluna** (clique de novo para inverter menor ↔ maior):")
-    n_cols = len(cols_disp)
-    btn_cols = st.columns(n_cols)
-    for i_c, nome_col in enumerate(cols_disp):
-        seta = (" ▲" if cur_asc else " ▼") if cur_col == nome_col else ""
-        lbl_btn = f"{nome_col}{seta}"
-        if btn_cols[i_c].button(lbl_btn, use_container_width=True, key=f"btn_sort_{prefix}_{i_c}"):
-            nova_asc = (not cur_asc) if cur_col == nome_col else True
-            tipo_c = tipos_map.get(nome_col, "")
-            if not tipo_c:
-                if nome_col == "Preço (R$)":
-                    tipo_c = "brl"
-                elif "Data" in nome_col:
-                    tipo_c = "date"
-                elif pd.api.types.is_numeric_dtype(df_cur[nome_col]):
-                    tipo_c = "num"
-                else:
-                    tipo_c = "text"
-
-            def _key_sort(idx_row: int) -> Tuple[int, Any]:
-                val = df_cur.iloc[idx_row][nome_col]
-                if tipo_c == "brl":
-                    v_b = _parse_brl(val)
-                    vazio = val is None or (isinstance(val, float) and math.isnan(val)) or str(val).strip() == ""
-                    return (1, 0.0) if vazio else (0, v_b if nova_asc else -v_b)
-                if tipo_c == "num":
-                    try:
-                        if val is None or (isinstance(val, float) and math.isnan(val)):
-                            return (1, 0.0)
-                        v_n = float(val)
-                        return (0, v_n if nova_asc else -v_n)
-                    except Exception:
-                        return (1, 0.0)
-                if tipo_c == "date":
-                    dt_v = _parse_data_br(val)
-                    if dt_v is None:
-                        return (1, 0)
-                    ord_d = dt_v.toordinal()
-                    return (0, ord_d if nova_asc else -ord_d)
-                txt_v = _norm_busca(val)
-                if not txt_v:
-                    return (1, "")
-                return (0, txt_v)
-
-            indices = list(range(len(df_cur)))
-            if tipo_c == "text":
-                # Para texto, preserva vazios sempre no final mesmo quando decrescente
-                preenchidos = [i for i in indices if _norm_busca(df_cur.iloc[i][nome_col])]
-                vazios = [i for i in indices if not _norm_busca(df_cur.iloc[i][nome_col])]
-                preenchidos.sort(key=lambda i: _norm_busca(df_cur.iloc[i][nome_col]), reverse=not nova_asc)
-                ordem = preenchidos + vazios
-            else:
-                indices.sort(key=_key_sort)
-                ordem = indices
-
-            st.session_state[df_key] = df_cur.iloc[ordem].reset_index(drop=True)
-            st.session_state[state_key] = (nome_col, nova_asc)
-            st.session_state[col_seq_key] = int(st.session_state.get(col_seq_key) or 0) + 1
-            st.rerun()
+    pass
 
 
 def inicializar_estado() -> None:
@@ -4209,18 +4139,6 @@ def main() -> None:
             chave_ed_m = f"ed_manut_{wseq}_{manut_col_seq}"
             num_rows_m = "dynamic"
 
-        _render_ordenador_colunas(
-            "df_manut",
-            "_manut_col_seq",
-            "manut",
-            tipos={
-                "Item": "text",
-                "Preço (R$)": "brl",
-                "Intervalo (km)": "num",
-                "Tempo": "text",
-                "Observação": "text",
-            },
-        )
 
         col_cfg_manut_base: Dict[str, Any] = {
             "Item": st.column_config.TextColumn("Item de manutenção", width=_col_w(280, "large")),
@@ -4553,29 +4471,62 @@ def main() -> None:
                 unsafe_allow_html=True,
             )
 
-        # Tabela completa ordenada por urgência (com ordenação por clique no cabeçalho e ajuste de largura)
-        linhas_ag_html: List[str] = []
+        # Monta registros para as duas tabelas lado a lado
+        linhas_tempo_html: List[str] = []
+        linhas_km_html: List[str] = []
         ag_export_rows: List[Dict[str, Any]] = []
-        for reg in registros_ag:
+
+        # Ordenação inicial: Tempo por dias restantes; Km por km restante
+        regs_tempo = sorted(
+            registros_ag,
+            key=lambda r: (
+                0 if (r["dias_faltam"] is not None and r["dias_faltam"] < 0) else (1 if r["dias_faltam"] is not None else 2),
+                r["dias_faltam"] if r["dias_faltam"] is not None else float("inf"),
+                _norm_busca(r["item_s"]),
+            ),
+        )
+        regs_km = sorted(
+            registros_ag,
+            key=lambda r: (
+                0 if (r["falta_km"] is not None and r["falta_km"] < 0) else (1 if r["falta_km"] is not None else 2),
+                r["falta_km"] if r["falta_km"] is not None else float("inf"),
+                _norm_busca(r["item_s"]),
+            ),
+        )
+
+        for reg in regs_tempo:
             sv_item = html.escape(_norm_busca(reg["item_s"]))
             sv_acada = str(reg["meses_val"]) if reg["meses_val"] is not None else ""
             sv_ult_dt = html.escape(reg["ult_dt_iso"])
             sv_prox_dt = html.escape(reg["prox_dt_iso"])
             sv_dias = str(reg["dias_faltam"]) if reg["dias_faltam"] is not None else ""
+            linhas_tempo_html.append(
+                f"<tr>"
+                f'<td data-sort-val="{sv_item}"><strong>{html.escape(reg["item_s"])}</strong></td>'
+                f'<td class="cg-center" data-sort-val="{sv_acada}">{html.escape(reg["cada_txt"])}</td>'
+                f'<td class="cg-center" data-sort-val="{sv_ult_dt}">{html.escape(reg["ult_dt_txt"])}</td>'
+                f'<td class="cg-center" data-sort-val="{sv_prox_dt}">{html.escape(reg["prox_dt_txt"])}</td>'
+                f'<td class="cg-center" data-sort-val="{sv_dias}">{reg["tempo_badge_html"]}</td>'
+                f"</tr>"
+            )
+
+        for reg in regs_km:
+            sv_item = html.escape(_norm_busca(reg["item_s"]))
             sv_km_ult = str(reg["km_ult_val"]) if reg["km_ult_val"] is not None else ""
             sv_prox_km = str(reg["prox_val"]) if reg["prox_val"] is not None else ""
             sv_status_km = str(reg["falta_km"]) if reg["falta_km"] is not None else ""
+            obs_cell = f'<td data-sort-val="{html.escape(_norm_busca(reg["obs_s"]))}">{html.escape(reg["obs_s"]) if reg["obs_s"] else "—"}</td>' if tem_obs_ag else ""
+            linhas_km_html.append(
+                f"<tr>"
+                f'<td data-sort-val="{sv_item}"><strong>{html.escape(reg["item_s"])}</strong></td>'
+                f'<td class="cg-center" data-sort-val="{sv_km_ult}">{html.escape(reg["km_ult_txt"])}</td>'
+                f'<td class="cg-center" data-sort-val="{sv_prox_km}">{html.escape(reg["prox_km_txt"])}</td>'
+                f'<td class="cg-center" data-sort-val="{sv_status_km}">{reg["badge_geral"]}</td>'
+                f'{obs_cell}'
+                f"</tr>"
+            )
 
-            row_tds = [
-                f'<td data-sort-val="{sv_item}"><strong>{html.escape(reg["item_s"])}</strong></td>',
-                f'<td class="cg-center" data-sort-val="{sv_acada}">{html.escape(reg["cada_txt"])}</td>',
-                f'<td class="cg-center" data-sort-val="{sv_ult_dt}">{html.escape(reg["ult_dt_txt"])}</td>',
-                f'<td class="cg-center" data-sort-val="{sv_prox_dt}">{html.escape(reg["prox_dt_txt"])}</td>',
-                f'<td class="cg-center" data-sort-val="{sv_dias}">{reg["tempo_badge_html"]}</td>',
-                f'<td class="cg-center" data-sort-val="{sv_km_ult}">{html.escape(reg["km_ult_txt"])}</td>',
-                f'<td class="cg-center" data-sort-val="{sv_prox_km}">{html.escape(reg["prox_km_txt"])}</td>',
-                f'<td class="cg-center" data-sort-val="{sv_status_km}">{reg["badge_geral"]}</td>',
-            ]
+        for reg in registros_ag:
             row_exp: Dict[str, Any] = {
                 "Item": reg["item_s"],
                 "A cada": reg["cada_txt"],
@@ -4587,52 +4538,56 @@ def main() -> None:
                 "Status Geral": reg["status_txt"],
             }
             if tem_obs_ag:
-                sv_obs = html.escape(_norm_busca(reg["obs_s"]))
-                row_tds.append(f'<td data-sort-val="{sv_obs}">{html.escape(reg["obs_s"]) if reg["obs_s"] else "—"}</td>')
                 row_exp["Data / Observação"] = reg["obs_s"]
             for ce in cols_ag_extras_prev:
-                val_ce = reg["extras_vals"].get(ce)
-                txt_ce = "—" if val_ce is None else (_texto_limpo_celula(val_ce) or "—")
-                sv_ce = "" if val_ce is None else html.escape(str(val_ce))
-                row_exp[ce] = val_ce
-                row_tds.append(f'<td data-sort-val="{sv_ce}">{html.escape(txt_ce)}</td>')
-            linhas_ag_html.append(f"<tr>{''.join(row_tds)}</tr>")
+                row_exp[ce] = reg["extras_vals"].get(ce)
             ag_export_rows.append(row_exp)
         df_agenda_calc = pd.DataFrame(ag_export_rows)
 
-        hdr_ths = [
+        hdr_tempo = [
             '<th data-sort-type="text">Item</th>',
             '<th data-sort-type="num">A cada</th>',
             '<th data-sort-type="text">Última Troca</th>',
             '<th data-sort-type="text">Próx. Data</th>',
             '<th data-sort-type="num">Tempo Restante</th>',
+        ]
+        hdr_km = [
+            '<th data-sort-type="text">Item</th>',
             '<th data-sort-type="num">Km na Troca</th>',
             '<th data-sort-type="num">Próx. Troca (km)</th>',
             f'<th data-sort-type="num">Status Geral (vs {fmt_num(km_atual, 0)} km)</th>',
         ]
         if tem_obs_ag:
-            hdr_ths.append('<th data-sort-type="text">Data / Observação</th>')
-        for ce in cols_ag_extras_prev:
-            hdr_ths.append(f'<th data-sort-type="text">{html.escape(str(ce))}</th>')
+            hdr_km.append('<th data-sort-type="text">Data / Observação</th>')
 
-        st.caption("💡 Clique no título de qualquer coluna para ordenar (▲/▼) ou arraste a borda direita do título para ajustar a largura (duplo clique reseta).")
-        st.markdown(
-            f"""
-            <div class="cg-tbl-card">
-                <table class="cg-tbl" data-cg-interactive="1" data-cg-tbl-id="agenda_status">
-                    <thead>
-                        <tr>
-                            {"".join(hdr_ths)}
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {"".join(linhas_ag_html)}
-                    </tbody>
-                </table>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+        st.caption("💡 Clique no título de qualquer coluna para ordenar (▲/▼) ou arraste a borda direita do cabeçalho para ajustar a largura.")
+        col_t1, col_t2 = st.columns(2, gap="medium")
+        with col_t1:
+            st.markdown(
+                f"""
+                <div style="font-weight:700;font-size:0.92rem;color:#7DD3FC;margin-bottom:4px;">⏱️ Troca por Tempo (Data e Meses)</div>
+                <div class="cg-tbl-card">
+                    <table class="cg-tbl" data-cg-interactive="1" data-cg-tbl-id="agenda_tempo">
+                        <thead><tr>{"".join(hdr_tempo)}</tr></thead>
+                        <tbody>{"".join(linhas_tempo_html)}</tbody>
+                    </table>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+        with col_t2:
+            st.markdown(
+                f"""
+                <div style="font-weight:700;font-size:0.92rem;color:#38BDF8;margin-bottom:4px;">🧭 Troca por Quilometragem (Km)</div>
+                <div class="cg-tbl-card">
+                    <table class="cg-tbl" data-cg-interactive="1" data-cg-tbl-id="agenda_km">
+                        <thead><tr>{"".join(hdr_km)}</tr></thead>
+                        <tbody>{"".join(linhas_km_html)}</tbody>
+                    </table>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
 
         st.markdown("##### ✏️ Editar itens, datas, prazo (meses), km e colunas da Agenda")
         ab_sp, ab_sync, ab_add, ab_rem = st.columns([2.55, 1.25, 0.78, 0.78], vertical_alignment="center")
@@ -4714,19 +4669,6 @@ def main() -> None:
             chave_ed_a = f"ed_agenda_{wseq}_{ag_col_seq}"
             num_rows_a = "dynamic"
 
-        _render_ordenador_colunas(
-            "df_agenda",
-            "_agenda_col_seq",
-            "agenda",
-            tipos={
-                "Item": "text",
-                "Última Troca (Data)": "date",
-                "Km da Última Troca": "num",
-                "Trocar a cada (meses)": "num",
-                "Próxima Troca (km)": "num",
-                "Data / Observação": "text",
-            },
-        )
 
         col_cfg_ag_base: Dict[str, Any] = {
             "Item": st.column_config.TextColumn("Item", width=_col_w(280, "large")),
