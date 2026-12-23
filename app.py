@@ -1290,6 +1290,53 @@ def _callback_desfazer_global() -> None:
 
 
 def inicializar_estado() -> None:
+def _texto_limpo_celula(v: Any) -> str:
+    if v is None:
+        return ""
+    if isinstance(v, float) and math.isnan(v):
+        return ""
+    s = str(v).strip()
+    return "" if s.lower() == "none" else s
+
+
+def _completar_manutencao_padrao(df_raw: pd.DataFrame) -> Tuple[pd.DataFrame, int]:
+    df = df_raw.copy() if isinstance(df_raw, pd.DataFrame) else pd.DataFrame(MANUTENCAO_PADRAO)
+    mapa_padrao = {str(x["Item"]).strip().lower(): x for x in MANUTENCAO_PADRAO}
+    if "Item" not in df.columns:
+        return pd.DataFrame(MANUTENCAO_PADRAO), len(MANUTENCAO_PADRAO)
+    if "Tempo" not in df.columns:
+        pos_t = (
+            list(df.columns).index("Intervalo (km)") + 1
+            if "Intervalo (km)" in df.columns
+            else len(df.columns)
+        )
+        df.insert(pos_t, "Tempo", "")
+    if "Observação" not in df.columns:
+        df["Observação"] = ""
+
+    df["Tempo"] = df["Tempo"].apply(_texto_limpo_celula)
+    df["Observação"] = df["Observação"].apply(_texto_limpo_celula)
+
+    for idx_r in df.index:
+        chave_it = _texto_limpo_celula(df.at[idx_r, "Item"]).lower()
+        if chave_it in mapa_padrao:
+            ref_it = mapa_padrao[chave_it]
+            if not df.at[idx_r, "Tempo"]:
+                df.at[idx_r, "Tempo"] = str(ref_it.get("Tempo") or "")
+            if not df.at[idx_r, "Observação"]:
+                df.at[idx_r, "Observação"] = str(ref_it.get("Observação") or "")
+
+    existentes = {_texto_limpo_celula(x).lower() for x in df["Item"].tolist()}
+    novas_linhas = [dict(x) for x in MANUTENCAO_PADRAO if str(x["Item"]).strip().lower() not in existentes]
+    if novas_linhas:
+        df_novas = pd.DataFrame(novas_linhas)
+        for col_extra in df.columns:
+            if col_extra not in df_novas.columns:
+                df_novas[col_extra] = ""
+        df = pd.concat([df, df_novas[df.columns]], ignore_index=True)
+    return df, len(novas_linhas)
+
+
     primeira_carga = "cfg" not in st.session_state
     if "cfg" not in st.session_state:
         st.session_state["cfg"] = dict(CONFIG_PADRAO)
@@ -1327,11 +1374,23 @@ def inicializar_estado() -> None:
             st.session_state["_persist_ultimo_salvo"] = str(raw_carregado.get("salvo_em") or "")
             if st.session_state.get("_persist_origem_carga") == "GitHub":
                 st.session_state["_persist_ultimo_cloud"] = str(raw_carregado.get("salvo_em") or "")
+
+        migrou_manut = False
+        if not bool(st.session_state["cfg"].get("_manut_v2_migrado")):
+            df_mig, qtd_add = _completar_manutencao_padrao(st.session_state["df_manut"])
+            st.session_state["df_manut"] = df_mig
+            st.session_state["cfg"]["_manut_v2_migrado"] = True
+            migrou_manut = qtd_add > 0 or True
+
         pac_ini = _montar_pacote_dados(st.session_state["cfg"])
         sig_ini = _assinatura_pacote(pac_ini)
-        st.session_state["_persist_sig_local"] = sig_ini
-        if st.session_state.get("_persist_origem_carga") == "GitHub":
-            st.session_state["_persist_sig_cloud"] = sig_ini
+        if migrou_manut:
+            st.session_state["_persist_sig_local"] = ""
+            st.session_state["_persist_sig_cloud"] = ""
+        else:
+            st.session_state["_persist_sig_local"] = sig_ini
+            if st.session_state.get("_persist_origem_carga") == "GitHub":
+                st.session_state["_persist_sig_cloud"] = sig_ini
 
 
 def _parse_brl(val: Any) -> float:
@@ -3413,31 +3472,10 @@ def main() -> None:
             unsafe_allow_html=True,
         )
         if mb_comp.button("📋 Completar lista", use_container_width=True, key="btn_manut_completar", help="Adiciona a coluna Tempo e todos os itens de manutenção recomendados que ainda não estiverem na sua lista, sem sobrescrever suas edições."):
-            mapa_padrao = {str(x["Item"]).strip().lower(): x for x in MANUTENCAO_PADRAO}
-            if "Tempo" not in df_manut_base.columns:
-                pos_t = list(df_manut_base.columns).index("Intervalo (km)") + 1 if "Intervalo (km)" in df_manut_base.columns else len(df_manut_base.columns)
-                df_manut_base.insert(pos_t, "Tempo", "")
-            if "Observação" not in df_manut_base.columns:
-                df_manut_base["Observação"] = ""
-            for idx_r in df_manut_base.index:
-                chave_it = str(df_manut_base.at[idx_r, "Item"] or "").strip().lower()
-                if chave_it in mapa_padrao:
-                    ref_it = mapa_padrao[chave_it]
-                    if not str(df_manut_base.at[idx_r, "Tempo"] or "").strip():
-                        df_manut_base.at[idx_r, "Tempo"] = ref_it.get("Tempo", "")
-                    if not str(df_manut_base.at[idx_r, "Observação"] or "").strip():
-                        df_manut_base.at[idx_r, "Observação"] = ref_it.get("Observação", "")
-            existentes = {str(x or "").strip().lower() for x in df_manut_base["Item"].tolist()}
-            novas_linhas = [dict(x) for x in MANUTENCAO_PADRAO if str(x["Item"]).strip().lower() not in existentes]
-            if novas_linhas:
-                df_novas = pd.DataFrame(novas_linhas)
-                for col_extra in df_manut_base.columns:
-                    if col_extra not in df_novas.columns:
-                        df_novas[col_extra] = ""
-                df_manut_base = pd.concat([df_manut_base, df_novas[df_manut_base.columns]], ignore_index=True)
+            df_manut_base, qtd_novas = _completar_manutencao_padrao(df_manut_base)
             st.session_state["df_manut"] = df_manut_base
             st.session_state["_manut_col_seq"] = manut_col_seq + 1
-            st.toast(f"Lista atualizada! (+{len(novas_linhas)} item(ns) novo(s))", icon="📋")
+            st.toast(f"Lista atualizada! (+{qtd_novas} item(ns) novo(s))", icon="📋")
             st.rerun()
 
         with mb_add.popover("➕ Coluna", use_container_width=True):
@@ -3471,6 +3509,9 @@ def main() -> None:
 
         # Prepara exibição de Preço (R$) no formato brasileiro exato (ex.: R$ 1.300,00)
         df_manut_view = df_manut_base.copy()
+        for col_txt in ("Tempo", "Observação"):
+            if col_txt in df_manut_view.columns:
+                df_manut_view[col_txt] = df_manut_view[col_txt].apply(_texto_limpo_celula)
         if "Preço (R$)" in df_manut_view.columns:
             def _fmt_celula_brl(v: Any) -> str:
                 if v is None or (isinstance(v, float) and math.isnan(v)) or str(v).strip() == "":
