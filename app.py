@@ -69,35 +69,46 @@ CSS_GLOBAL = """
         border-color: rgba(52, 211, 153, 0.55);
         color: #6EE7B7;
     }
-    .cg-kpi-grid {
+    .cg-kpi-row-3 {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 12px;
-        margin: 10px 0 14px 0;
+        margin: 10px 0 12px 0;
+    }
+    .cg-kpi-row-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        margin: 0 0 14px 0;
     }
     .cg-kpi-card {
-        background: linear-gradient(180deg, rgba(11, 24, 52, 0.95), rgba(7, 15, 34, 0.98));
-        border: 1px solid rgba(59, 130, 246, 0.34);
-        border-radius: 13px;
-        padding: 14px 16px;
-        box-shadow: 0 6px 20px rgba(2, 6, 23, 0.38), inset 0 1px 0 rgba(147, 197, 253, 0.08);
+        background: linear-gradient(180deg, rgba(11, 26, 56, 0.92), rgba(7, 17, 38, 0.96));
+        border: 1px solid rgba(56, 189, 248, 0.34);
+        border-radius: 12px;
+        padding: 15px 16px;
+        text-align: center;
+        box-shadow: 0 6px 20px rgba(2, 6, 23, 0.36), inset 0 1px 0 rgba(147, 197, 253, 0.08);
     }
     .cg-kpi-card.win {
-        border-color: rgba(52, 211, 153, 0.55);
-        background: linear-gradient(180deg, rgba(11, 44, 42, 0.90), rgba(7, 22, 30, 0.96));
+        border-color: rgba(52, 211, 153, 0.56);
+        background: linear-gradient(180deg, rgba(10, 46, 42, 0.90), rgba(7, 25, 31, 0.96));
     }
     .cg-kpi-label {
         font-size: 0.78rem;
-        color: #94A3B8;
-        font-weight: 600;
+        color: #93C5FD;
+        font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.03em;
+        letter-spacing: 0.04em;
+    }
+    .cg-kpi-card.win .cg-kpi-label {
+        color: #86EFAC;
     }
     .cg-kpi-value {
-        font-size: 1.48rem;
+        font-size: 1.56rem;
         font-weight: 800;
         color: #F8FAFC;
-        margin-top: 4px;
+        margin-top: 5px;
+        line-height: 1.2;
         font-variant-numeric: tabular-nums;
     }
     .cg-kpi-value.green {
@@ -105,29 +116,68 @@ CSS_GLOBAL = """
     }
     .cg-kpi-sub {
         font-size: 0.80rem;
+        color: #7DD3FC;
+        margin-top: 4px;
+    }
+    .cg-kpi-card.win .cg-kpi-sub {
+        color: #6EE7B7;
+    }
+    /* Cards do Simulador de Trajeto Misto */
+    .cg-misto-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin: 12px 0 4px 0;
+    }
+    .cg-misto-card {
+        background: linear-gradient(180deg, rgba(13, 33, 66, 0.82), rgba(9, 22, 46, 0.92));
+        border: 1px solid rgba(56, 189, 248, 0.36);
+        border-radius: 12px;
+        padding: 15px 14px;
+        text-align: center;
+        box-shadow: 0 4px 16px rgba(2, 6, 23, 0.30), inset 0 1px 0 rgba(147, 197, 253, 0.08);
+    }
+    .cg-misto-card.win {
+        background: linear-gradient(180deg, rgba(10, 48, 42, 0.88), rgba(7, 28, 32, 0.94));
+        border-color: rgba(52, 211, 153, 0.56);
+    }
+    .cg-misto-label {
+        font-size: 0.84rem;
         color: #93C5FD;
-        margin-top: 3px;
+        font-weight: 600;
+    }
+    .cg-misto-card.win .cg-misto-label {
+        color: #86EFAC;
+    }
+    .cg-misto-val {
+        font-size: 1.56rem;
+        font-weight: 800;
+        color: #F8FAFC;
+        margin-top: 4px;
+        font-variant-numeric: tabular-nums;
+    }
+    .cg-misto-card.win .cg-misto-val {
+        color: #4ADE80;
     }
     /* Expanders */
     div[data-testid="stExpander"] {
-        border: 1px solid rgba(59, 130, 246, 0.42) !important;
-        border-radius: 14px !important;
-        background:
-            radial-gradient(ellipse 72% 46% at 28% 38%, rgba(30, 64, 175, 0.20), transparent 70%),
-            linear-gradient(180deg, rgba(11, 22, 48, 0.96), rgba(7, 13, 30, 0.98)) !important;
-        box-shadow: 0 10px 30px rgba(2, 6, 23, 0.50), inset 0 1px 0 rgba(147, 197, 253, 0.10);
+        border: 1px solid rgba(56, 189, 248, 0.36) !important;
+        border-radius: 13px !important;
+        background: linear-gradient(180deg, rgba(8, 25, 52, 0.95), rgba(6, 18, 38, 0.97)) !important;
+        box-shadow: 0 8px 24px rgba(2, 6, 23, 0.42), inset 0 1px 0 rgba(147, 197, 253, 0.08);
     }
     div[data-testid="stExpander"] > details > summary {
-        background: linear-gradient(180deg, rgba(15, 33, 74, 0.92), rgba(10, 22, 50, 0.95)) !important;
-        border-radius: 13px !important;
-        padding: 0.68rem 1rem !important;
+        background: transparent !important;
+        border-radius: 12px !important;
+        padding: 0.72rem 1rem !important;
     }
     div[data-testid="stExpander"] > details[open] > summary {
-        border-radius: 13px 13px 0 0 !important;
-        border-bottom: 1px solid rgba(59, 130, 246, 0.26) !important;
+        border-radius: 12px 12px 0 0 !important;
+        border-bottom: 1px solid rgba(56, 189, 248, 0.24) !important;
+        margin-bottom: 4px !important;
     }
     div[data-testid="stExpander"] > details > summary p {
-        font-weight: 600 !important;
+        font-weight: 700 !important;
         color: #F8FAFC !important;
     }
     /* Abas em formato pílula */
@@ -165,13 +215,20 @@ CSS_GLOBAL = """
     div[data-testid="stWidgetLabel"] p {
         font-weight: 600 !important;
         color: #E2E8F0 !important;
+        font-size: 0.88rem !important;
     }
     div[data-testid="stTextInput"] div[data-baseweb="input"],
     div[data-testid="stNumberInput"] div[data-baseweb="input"],
     div[data-testid="stTextArea"] div[data-baseweb="textarea"] {
-        background: linear-gradient(180deg, rgba(19, 31, 60, 0.80), rgba(12, 22, 46, 0.90)) !important;
-        border: 1px solid rgba(96, 165, 250, 0.30) !important;
-        border-radius: 10px !important;
+        background: rgba(11, 29, 58, 0.56) !important;
+        border: 1px solid rgba(56, 189, 248, 0.36) !important;
+        border-radius: 8px !important;
+    }
+    div[data-testid="stTextInput"] div[data-baseweb="input"]:focus-within,
+    div[data-testid="stNumberInput"] div[data-baseweb="input"]:focus-within,
+    div[data-testid="stTextArea"] div[data-baseweb="textarea"]:focus-within {
+        border-color: #38BDF8 !important;
+        box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22) !important;
     }
     div[data-testid="stTextInput"] input,
     div[data-testid="stNumberInput"] input,
@@ -179,52 +236,98 @@ CSS_GLOBAL = """
         background: transparent !important;
         color: #F8FAFC !important;
     }
-    /* Tabelas HTML estilizadas dark-blue */
+    div[data-testid="stNumberInput"] button[data-testid="stNumberInputStepDown"],
+    div[data-testid="stNumberInput"] button[data-testid="stNumberInputStepUp"] {
+        background: transparent !important;
+        color: #93C5FD !important;
+        border: none !important;
+    }
+    div[data-testid="stNumberInput"] button[data-testid="stNumberInputStepDown"]:hover,
+    div[data-testid="stNumberInput"] button[data-testid="stNumberInputStepUp"]:hover {
+        color: #FFFFFF !important;
+        background: rgba(56, 189, 248, 0.16) !important;
+    }
+    /* Slider com contorno branco na bolinha */
+    div[data-testid="stSlider"] [role="slider"] {
+        border: 2px solid #FFFFFF !important;
+        box-shadow: 0 0 0 2px rgba(244, 63, 94, 0.32) !important;
+    }
+    /* Pílulas do filtro de barras dos gráficos */
+    div[class*="st-key-rad_filtro_barras_"] div[data-testid="stRadio"] > div {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 8px !important;
+    }
+    div[class*="st-key-rad_filtro_barras_"] label:has(input[type="radio"]) {
+        background: rgba(11, 28, 54, 0.80) !important;
+        border: 1px solid rgba(96, 165, 250, 0.30) !important;
+        border-radius: 999px !important;
+        padding: 5px 14px !important;
+        margin: 0 !important;
+        transition: all 0.15s ease !important;
+    }
+    div[class*="st-key-rad_filtro_barras_"] label:has(input[type="radio"]:checked) {
+        background: linear-gradient(90deg, #0EA5E9 0%, #2563EB 100%) !important;
+        border-color: rgba(125, 211, 252, 0.85) !important;
+        box-shadow: 0 0 12px rgba(56, 189, 248, 0.32) !important;
+    }
+    div[class*="st-key-rad_filtro_barras_"] label:has(input[type="radio"]) p {
+        color: #CBD5E1 !important;
+        font-size: 0.84rem !important;
+        font-weight: 600 !important;
+        margin: 0 !important;
+    }
+    div[class*="st-key-rad_filtro_barras_"] label:has(input[type="radio"]:checked) p {
+        color: #FFFFFF !important;
+    }
+    /* Tabelas HTML estilizadas (grade estilo Excel dark-blue) */
     .cg-tbl-card {
-        border: 1px solid rgba(59, 130, 246, 0.36);
-        border-radius: 12px;
-        background: linear-gradient(180deg, rgba(10, 21, 46, 0.94), rgba(7, 14, 32, 0.97));
-        box-shadow: 0 8px 26px rgba(2, 6, 23, 0.45);
+        border: 1.5px solid #93C5FD;
+        border-radius: 6px;
+        background: rgba(9, 20, 44, 0.96);
+        box-shadow: 0 8px 26px rgba(2, 6, 23, 0.48);
         overflow-x: auto;
-        margin: 8px 0 14px 0;
+        margin: 8px 0 16px 0;
     }
     table.cg-tbl {
         width: 100%;
-        border-collapse: separate;
-        border-spacing: 0;
+        border-collapse: collapse;
         font-size: 0.89rem;
         color: #E2E8F0;
     }
     table.cg-tbl thead th {
-        background: linear-gradient(180deg, rgba(16, 33, 72, 0.98), rgba(11, 24, 54, 0.98));
-        border-bottom: 1px solid rgba(59, 130, 246, 0.30);
-        color: #CBD5E1;
+        background: linear-gradient(180deg, #1b4372 0%, #143359 100%);
+        border: 1px solid rgba(147, 197, 253, 0.35);
+        color: #E2E8F0;
         font-weight: 700;
-        padding: 11px 14px;
+        padding: 11px 13px;
         white-space: nowrap;
         text-align: center;
     }
     table.cg-tbl thead th.cg-grp-sm {
-        background: linear-gradient(180deg, rgba(120, 53, 15, 0.82), rgba(88, 38, 12, 0.86));
+        background: linear-gradient(180deg, #85400c 0%, #682f09 100%);
         color: #FDE68A;
     }
     table.cg-tbl thead th.cg-grp-cm {
-        background: linear-gradient(180deg, rgba(14, 62, 112, 0.92), rgba(11, 44, 82, 0.95));
+        background: linear-gradient(180deg, #16558f 0%, #103f6c 100%);
         color: #BAE6FD;
     }
     table.cg-tbl tbody td {
-        padding: 10px 14px;
-        border-bottom: 1px solid rgba(59, 130, 246, 0.14);
+        padding: 10px 13px;
+        border: 1px solid rgba(147, 197, 253, 0.24);
         white-space: nowrap;
     }
+    table.cg-tbl tbody tr:nth-child(odd) {
+        background: rgba(9, 21, 46, 0.92);
+    }
     table.cg-tbl tbody tr:nth-child(even) {
-        background: rgba(14, 27, 58, 0.72);
+        background: rgba(15, 31, 64, 0.78);
     }
     table.cg-tbl tbody tr:hover {
-        background: rgba(30, 58, 138, 0.32);
+        background: rgba(30, 64, 138, 0.36);
     }
     table.cg-tbl td.cg-num {
-        text-align: right;
+        text-align: center;
         font-variant-numeric: tabular-nums;
     }
     table.cg-tbl td.cg-win {
@@ -285,6 +388,11 @@ CSS_GLOBAL = """
         }
         .cg-header-card {
             padding: 14px 16px;
+        }
+        .cg-kpi-row-3,
+        .cg-kpi-row-2,
+        .cg-misto-grid {
+            grid-template-columns: 1fr !important;
         }
     }
 </style>
@@ -487,19 +595,25 @@ def main() -> None:
     # ==========================================================================
     with aba_calc:
         with st.expander("⚙️ Parâmetros do Carro, Combustível e Viagem", expanded=True):
-            c_v1, c_v2, c_v3, c_v4 = st.columns([2.2, 1.1, 1.0, 1.0])
-            cfg["veiculo"] = c_v1.text_input("Veículo", value=str(cfg["veiculo"]), key=f"inp_veiculo_{wseq}")
-            cfg["km_atual"] = c_v2.number_input("Km atual do carro", min_value=0.0, value=float(cfg["km_atual"]), step=500.0, format="%.0f", key=f"inp_km_at_{wseq}")
-            cfg["preco_gasolina"] = c_v3.number_input("Gasolina (R$/L)", min_value=0.01, value=float(cfg["preco_gasolina"]), step=0.05, format="%.2f", key=f"inp_pgas_{wseq}")
-            cfg["preco_etanol"] = c_v4.number_input("Etanol (R$/L)", min_value=0.01, value=float(cfg["preco_etanol"]), step=0.05, format="%.2f", key=f"inp_peta_{wseq}")
+            r1_c1, r1_c2 = st.columns(2)
+            cfg["veiculo"] = r1_c1.text_input("Veículo", value=str(cfg["veiculo"]), key=f"inp_veiculo_{wseq}")
+            cfg["km_atual"] = r1_c2.number_input("Km atual do carro", min_value=0.0, value=float(cfg["km_atual"]), step=500.0, format="%.0f", key=f"inp_km_at_{wseq}")
 
-            p1, p2, p3, p4, p5, p6 = st.columns(6)
-            cfg["consumo_cidade_gas"] = p1.number_input("Cidade Gas. (km/L)", min_value=0.1, value=float(cfg["consumo_cidade_gas"]), step=0.1, format="%.1f", key=f"inp_ccg_{wseq}")
-            cfg["consumo_cidade_eta"] = p2.number_input("Cidade Eta. (km/L)", min_value=0.1, value=float(cfg["consumo_cidade_eta"]), step=0.1, format="%.1f", key=f"inp_cce_{wseq}")
-            cfg["consumo_rodovia_gas"] = p3.number_input("Rodovia Gas. (km/L)", min_value=0.1, value=float(cfg["consumo_rodovia_gas"]), step=0.1, format="%.1f", key=f"inp_crg_{wseq}")
-            cfg["consumo_rodovia_eta"] = p4.number_input("Rodovia Eta. (km/L)", min_value=0.1, value=float(cfg["consumo_rodovia_eta"]), step=0.1, format="%.1f", key=f"inp_cre_{wseq}")
-            cfg["km_viagem"] = p5.number_input("Km da viagem", min_value=0.0, value=float(cfg["km_viagem"]), step=10.0, format="%.0f", key=f"inp_kmv_{wseq}")
-            cfg["pedagios"] = p6.number_input("Pedágios (R$)", min_value=0.0, value=float(cfg["pedagios"]), step=1.0, format="%.2f", key=f"inp_ped_{wseq}")
+            r2_c1, r2_c2 = st.columns(2)
+            cfg["consumo_cidade_gas"] = r2_c1.number_input("Cidade Gas. (km/L)", min_value=0.1, value=float(cfg["consumo_cidade_gas"]), step=0.1, format="%.1f", key=f"inp_ccg_{wseq}")
+            cfg["consumo_cidade_eta"] = r2_c2.number_input("Cidade Eta. (km/L)", min_value=0.1, value=float(cfg["consumo_cidade_eta"]), step=0.1, format="%.1f", key=f"inp_cce_{wseq}")
+
+            r3_c1, r3_c2 = st.columns(2)
+            cfg["consumo_rodovia_gas"] = r3_c1.number_input("Rodovia Gas. (km/L)", min_value=0.1, value=float(cfg["consumo_rodovia_gas"]), step=0.1, format="%.1f", key=f"inp_crg_{wseq}")
+            cfg["consumo_rodovia_eta"] = r3_c2.number_input("Rodovia Eta. (km/L)", min_value=0.1, value=float(cfg["consumo_rodovia_eta"]), step=0.1, format="%.1f", key=f"inp_cre_{wseq}")
+
+            r4_c1, r4_c2 = st.columns(2)
+            cfg["preco_gasolina"] = r4_c1.number_input("Gasolina (R$/L)", min_value=0.01, value=float(cfg["preco_gasolina"]), step=0.05, format="%.2f", key=f"inp_pgas_{wseq}")
+            cfg["preco_etanol"] = r4_c2.number_input("Etanol (R$/L)", min_value=0.01, value=float(cfg["preco_etanol"]), step=0.05, format="%.2f", key=f"inp_peta_{wseq}")
+
+            r5_c1, r5_c2 = st.columns(2)
+            cfg["km_viagem"] = r5_c1.number_input("Km da viagem", min_value=0.0, value=float(cfg["km_viagem"]), step=10.0, format="%.0f", key=f"inp_kmv_{wseq}")
+            cfg["pedagios"] = r5_c2.number_input("Pedágios (R$)", min_value=0.0, value=float(cfg["pedagios"]), step=1.0, format="%.2f", key=f"inp_ped_{wseq}")
 
         # Recalcula com os valores editados
         km_cid_gas = _safe_div(cfg["preco_gasolina"], cfg["consumo_cidade_gas"])
@@ -532,20 +646,10 @@ def main() -> None:
         vencedor_cid = "Etanol" if km_cid_eta < km_cid_gas else "Gasolina"
         vencedor_rod = "Etanol" if km_rod_eta < km_rod_gas else "Gasolina"
 
-        # Cards KPI principais
+        # Cards KPI principais (2 linhas: 3 verdes em cima + 2 azuis embaixo)
         st.markdown(
             f"""
-            <div class="cg-kpi-grid">
-                <div class="cg-kpi-card {'win' if pct_etanol_gas < breakeven_cid else ''}">
-                    <div class="cg-kpi-label">% Etanol / Gasolina</div>
-                    <div class="cg-kpi-value {'green' if pct_etanol_gas < breakeven_rod else ''}">{fmt_num(pct_etanol_gas, 2)}%</div>
-                    <div class="cg-kpi-sub">Ideal p/ seu carro: &lt;{fmt_num(breakeven_cid, 1)}% cid. · &lt;{fmt_num(breakeven_rod, 1)}% rod.</div>
-                </div>
-                <div class="cg-kpi-card">
-                    <div class="cg-kpi-label">Manutenção por Km</div>
-                    <div class="cg-kpi-value">{fmt_brl(custo_manut_km, 4)}</div>
-                    <div class="cg-kpi-sub">{fmt_brl(custo_manut_km * 1000, 2)} a cada 1.000 km</div>
-                </div>
+            <div class="cg-kpi-row-3">
                 <div class="cg-kpi-card win">
                     <div class="cg-kpi-label">Mais barato (Cidade)</div>
                     <div class="cg-kpi-value green">{vencedor_cid} · {fmt_brl(min(km_cid_gas, km_cid_eta), 2)}/km</div>
@@ -555,6 +659,18 @@ def main() -> None:
                     <div class="cg-kpi-label">Mais barato (Rodovia)</div>
                     <div class="cg-kpi-value green">{vencedor_rod} · {fmt_brl(min(km_rod_gas, km_rod_eta), 2)}/km</div>
                     <div class="cg-kpi-sub">C/ manut.: {fmt_brl(min(km_rod_gas_cm, km_rod_eta_cm), 2)}/km</div>
+                </div>
+                <div class="cg-kpi-card {'win' if (pct_etanol_gas < breakeven_cid or pct_etanol_gas < breakeven_rod) else ''}">
+                    <div class="cg-kpi-label">% Etanol / Gasolina</div>
+                    <div class="cg-kpi-value {'green' if (pct_etanol_gas < breakeven_cid or pct_etanol_gas < breakeven_rod) else ''}">{fmt_num(pct_etanol_gas, 2)}%</div>
+                    <div class="cg-kpi-sub">Ideal p/ seu carro: &lt;{fmt_num(breakeven_cid, 1)}% cid. · &lt;{fmt_num(breakeven_rod, 1)}% rod.</div>
+                </div>
+            </div>
+            <div class="cg-kpi-row-2">
+                <div class="cg-kpi-card">
+                    <div class="cg-kpi-label">Manutenção por Km</div>
+                    <div class="cg-kpi-value">{fmt_brl(custo_manut_km, 4)}</div>
+                    <div class="cg-kpi-sub">{fmt_brl(custo_manut_km * 1000, 2)} a cada 1.000 km</div>
                 </div>
                 <div class="cg-kpi-card">
                     <div class="cg-kpi-label">Manutenção na viagem</div>
@@ -613,22 +729,57 @@ def main() -> None:
             unsafe_allow_html=True,
         )
 
+        # Filtro rápido para exibir todas ou somente 1 barra nos gráficos
+        op_barras = [
+            "Todas",
+            "Cidade Gasolina",
+            "Cidade Etanol",
+            "Rodovia Gasolina",
+            "Rodovia Etanol",
+        ]
+        sel_barra = st.radio(
+            "📊 Barras exibidas nos gráficos:",
+            options=op_barras,
+            index=0,
+            horizontal=True,
+            key=f"rad_filtro_barras_{wseq}",
+        )
+
+        cats_all = ["Cidade<br>Gasolina", "Cidade<br>Etanol", "Rodovia<br>Gasolina", "Rodovia<br>Etanol"]
+        labels_all = ["Cidade Gasolina", "Cidade Etanol", "Rodovia Gasolina", "Rodovia Etanol"]
+        vals_comb_all = [km_cid_gas, km_cid_eta, km_rod_gas, km_rod_eta]
+        cores_comb_all = ["#38BDF8", "#4ADE80", "#38BDF8", "#4ADE80"]
+        vals_man_all = [custo_manut_km] * 4
+        vals_sm_v_all = [km_v * km_cid_gas, km_v * km_cid_eta, km_v * km_rod_gas, km_v * km_rod_eta]
+        vals_ped_v_all = [ped] * 4
+        vals_man_v_all = [dif_manut_viagem] * 4
+
+        idxs_vis = list(range(4)) if sel_barra == "Todas" else [labels_all.index(sel_barra)]
+        cats_g = [cats_all[i] for i in idxs_vis]
+        vals_comb = [vals_comb_all[i] for i in idxs_vis]
+        cores_comb = [cores_comb_all[i] for i in idxs_vis]
+        vals_man = [vals_man_all[i] for i in idxs_vis]
+        vals_sm_v = [vals_sm_v_all[i] for i in idxs_vis]
+        vals_ped_v = [vals_ped_v_all[i] for i in idxs_vis]
+        vals_man_v = [vals_man_v_all[i] for i in idxs_vis]
+        totais_v = [a + b + c for a, b, c in zip(vals_sm_v, vals_ped_v, vals_man_v)]
+        bargap_g = 0.62 if len(idxs_vis) == 1 else 0.24
+
         # Gráficos lado a lado
         g1, g2 = st.columns(2)
-        cats_g = ["Cidade<br>Gasolina", "Cidade<br>Etanol", "Rodovia<br>Gasolina", "Rodovia<br>Etanol"]
 
         with g1:
             fig_km = go.Figure()
-            vals_comb = [km_cid_gas, km_cid_eta, km_rod_gas, km_rod_eta]
-            vals_man = [custo_manut_km] * 4
             fig_km.add_trace(
                 go.Bar(
                     name="Combustível (R$/km)",
                     x=cats_g,
                     y=vals_comb,
-                    marker_color=["#38BDF8", "#4ADE80", "#38BDF8", "#4ADE80"],
+                    marker_color=cores_comb,
                     text=[fmt_brl(v, 2) for v in vals_comb],
                     textposition="inside",
+                    insidetextanchor="middle",
+                    textfont=dict(color="#0F172A", size=12),
                 )
             )
             fig_km.add_trace(
@@ -639,30 +790,64 @@ def main() -> None:
                     marker_color="#F59E0B",
                     text=[fmt_brl(v, 2) for v in vals_man],
                     textposition="inside",
+                    insidetextanchor="middle",
+                    textfont=dict(color="#0F172A", size=12),
                 )
             )
+            tot_km_max = max([a + b for a, b in zip(vals_comb, vals_man)], default=1.0)
             fig_km.update_layout(
                 barmode="stack",
+                bargap=bargap_g,
                 template="plotly_dark",
                 paper_bgcolor="rgba(10, 21, 46, 0.72)",
                 plot_bgcolor="rgba(15, 23, 42, 0.35)",
                 title="Preço por Km — Combustível + Manutenção",
                 yaxis_title="R$ / km",
+                yaxis=dict(range=[0, max(0.2, tot_km_max * 1.14)]),
                 legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
                 margin=dict(l=20, r=20, t=72, b=36),
-                height=390,
+                height=410,
             )
             st.plotly_chart(fig_km, use_container_width=True, config={"displaylogo": False})
 
         with g2:
             fig_v = go.Figure()
-            vals_sm_v = [km_v * km_cid_gas, km_v * km_cid_eta, km_v * km_rod_gas, km_v * km_rod_eta]
-            vals_ped_v = [ped] * 4
-            vals_man_v = [dif_manut_viagem] * 4
-            fig_v.add_trace(go.Bar(name="Combustível", x=cats_g, y=vals_sm_v, marker_color="#38BDF8"))
-            fig_v.add_trace(go.Bar(name="Pedágios", x=cats_g, y=vals_ped_v, marker_color="#A78BFA"))
-            fig_v.add_trace(go.Bar(name="Manutenção", x=cats_g, y=vals_man_v, marker_color="#F59E0B"))
-            totais_v = [a + b + c for a, b, c in zip(vals_sm_v, vals_ped_v, vals_man_v)]
+            fig_v.add_trace(
+                go.Bar(
+                    name="Combustível",
+                    x=cats_g,
+                    y=vals_sm_v,
+                    marker_color="#38BDF8",
+                    text=[fmt_brl(v, 2) if v > 0 else "" for v in vals_sm_v],
+                    textposition="inside",
+                    insidetextanchor="middle",
+                    textfont=dict(color="#0F172A", size=12),
+                )
+            )
+            fig_v.add_trace(
+                go.Bar(
+                    name="Pedágios",
+                    x=cats_g,
+                    y=vals_ped_v,
+                    marker_color="#A78BFA",
+                    text=[fmt_brl(v, 2) if v > 0 else "" for v in vals_ped_v],
+                    textposition="inside",
+                    insidetextanchor="middle",
+                    textfont=dict(color="#0F172A", size=11),
+                )
+            )
+            fig_v.add_trace(
+                go.Bar(
+                    name="Manutenção",
+                    x=cats_g,
+                    y=vals_man_v,
+                    marker_color="#F59E0B",
+                    text=[fmt_brl(v, 2) if v > 0 else "" for v in vals_man_v],
+                    textposition="inside",
+                    insidetextanchor="middle",
+                    textfont=dict(color="#0F172A", size=12),
+                )
+            )
             fig_v.add_trace(
                 go.Scatter(
                     x=cats_g,
@@ -675,16 +860,19 @@ def main() -> None:
                     textfont=dict(color="#F8FAFC", size=12),
                 )
             )
+            tot_v_max = max(totais_v, default=1.0)
             fig_v.update_layout(
                 barmode="stack",
+                bargap=bargap_g,
                 template="plotly_dark",
                 paper_bgcolor="rgba(10, 21, 46, 0.72)",
                 plot_bgcolor="rgba(15, 23, 42, 0.35)",
                 title=f"Custo Total da Viagem ({fmt_num(km_v, 0)} km)",
                 yaxis_title="R$",
+                yaxis=dict(range=[0, max(10.0, tot_v_max * 1.15)]),
                 legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
                 margin=dict(l=20, r=20, t=72, b=36),
-                height=390,
+                height=410,
             )
             st.plotly_chart(fig_v, use_container_width=True, config={"displaylogo": False})
 
@@ -697,11 +885,27 @@ def main() -> None:
             tot_misto_gas = km_c * km_cid_gas_cm + km_r * km_rod_gas_cm + ped
             tot_misto_eta = km_c * km_cid_eta_cm + km_r * km_rod_eta_cm + ped
             econ = abs(tot_misto_gas - tot_misto_eta)
-            melhor_misto = "Etanol" if tot_misto_eta < tot_misto_gas else "Gasolina"
-            mc1, mc2, mc3 = st.columns(3)
-            mc1.metric(f"Gasolina ({pct_cid}% cid. / {pct_rod}% rod.)", fmt_brl(tot_misto_gas, 2))
-            mc2.metric(f"Etanol ({pct_cid}% cid. / {pct_rod}% rod.)", fmt_brl(tot_misto_eta, 2))
-            mc3.metric("Economia escolhendo " + melhor_misto, fmt_brl(econ, 2))
+            eta_vence = tot_misto_eta < tot_misto_gas
+            melhor_misto = "Etanol" if eta_vence else "Gasolina"
+            st.markdown(
+                f"""
+                <div class="cg-misto-grid">
+                    <div class="cg-misto-card {'win' if not eta_vence else ''}">
+                        <div class="cg-misto-label">Gasolina ({pct_cid}% cid. / {pct_rod}% rod.)</div>
+                        <div class="cg-misto-val">{fmt_brl(tot_misto_gas, 2)}</div>
+                    </div>
+                    <div class="cg-misto-card {'win' if eta_vence else ''}">
+                        <div class="cg-misto-label">Etanol ({pct_cid}% cid. / {pct_rod}% rod.)</div>
+                        <div class="cg-misto-val">{fmt_brl(tot_misto_eta, 2)}</div>
+                    </div>
+                    <div class="cg-misto-card win">
+                        <div class="cg-misto-label">Economia escolhendo {melhor_misto}</div>
+                        <div class="cg-misto-val">{fmt_brl(econ, 2)}</div>
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
 
         df_resumo_export = pd.DataFrame(
             [
