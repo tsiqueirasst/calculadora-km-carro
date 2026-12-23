@@ -325,28 +325,33 @@ CSS_GLOBAL = """
         background: rgba(9, 20, 44, 0.96);
         box-shadow: 0 8px 26px rgba(2, 6, 23, 0.48);
         overflow-x: auto;
+        overflow-y: hidden;
+        padding: 0;
         margin: 8px 0 16px 0;
+        box-sizing: border-box;
     }
     table.cg-tbl {
         width: 100%;
         border-collapse: collapse;
+        border-spacing: 0;
+        border: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
         font-size: 0.89rem;
+        line-height: 1.3;
         color: #E2E8F0;
     }
     table.cg-tbl thead th {
         background: linear-gradient(180deg, #1d4f82 0%, #143a62 100%);
-        border: 1px solid rgba(147, 197, 253, 0.38);
         border-top: none;
+        border-left: none;
+        border-right: 2px solid #7DD3FC;
         border-bottom: 2px solid #7DD3FC;
         color: #F8FAFC;
         font-weight: 700;
         padding: 11px 13px;
         white-space: nowrap;
         text-align: center;
-    }
-    table.cg-tbl thead th:first-child,
-    table.cg-tbl tbody td:first-child {
-        border-left: none;
     }
     table.cg-tbl thead th:last-child,
     table.cg-tbl tbody td:last-child {
@@ -362,7 +367,10 @@ CSS_GLOBAL = """
     }
     table.cg-tbl tbody td {
         padding: 10px 13px;
-        border: 1px solid rgba(147, 197, 253, 0.28);
+        border-top: none;
+        border-left: none;
+        border-right: 2px solid #7DD3FC;
+        border-bottom: 1px solid rgba(147, 197, 253, 0.28);
         white-space: nowrap;
     }
     table.cg-tbl tbody tr:last-child td {
