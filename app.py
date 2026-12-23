@@ -14,6 +14,7 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+import streamlit.components.v1 as components
 
 try:
     from streamlit_searchbox import st_searchbox
@@ -242,23 +243,128 @@ CSS_GLOBAL = """
         box-shadow: 0 4px 16px rgba(2, 6, 23, 0.28), inset 0 1px 0 rgba(186, 230, 253, 0.10) !important;
         box-sizing: border-box !important;
     }
-    /* Inputs */
-    div[data-testid="stWidgetLabel"] p {
+    /* Esconde iframes auxiliares de altura 0 */
+    div[data-testid="stElementContainer"]:has(> iframe[height="0"]),
+    div[data-testid="stElementContainer"]:has(iframe[height="0"]) {
+        height: 0 !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+        display: none !important;
+    }
+    /* Inputs e labels */
+    div[data-testid="stWidgetLabel"] p,
+    .cg-sb-label {
         font-weight: 700 !important;
         color: #E2E8F0 !important;
         font-size: 0.88rem !important;
+        line-height: 1.4 !important;
+        background: transparent !important;
+    }
+    .cg-sb-label {
+        margin: 0 0 6px 0 !important;
+        padding: 0 !important;
     }
     html body:not(#_cg) div[data-testid="stTextInputRootElement"],
     html body:not(#_cg) div[data-testid="stNumberInputContainer"],
     html body:not(#_cg) div[data-testid="stTextInput"] div[data-baseweb="input"],
     html body:not(#_cg) div[data-testid="stNumberInput"] div[data-baseweb="input"],
     html body:not(#_cg) div[data-testid="stTextArea"] div[data-baseweb="textarea"],
-    html body:not(#_cg) div[data-testid="stSelectbox"] div[data-baseweb="select"] > div {
+    html body:not(#_cg) div[data-testid="stSelectbox"] [data-baseweb="select"] > div,
+    html body:not(#_cg) div[data-testid="stSelectbox"] [data-baseweb="select"] > div:first-child,
+    html body:not(#_cg) .stSelectbox [data-baseweb="select"] > div,
+    html body:not(#_cg) div[data-testid="stSelectbox"] > div > div[role="combobox"] {
         background: rgba(11, 29, 58, 0.72) !important;
         background-color: rgba(11, 29, 58, 0.72) !important;
         border: 1px solid rgba(56, 189, 248, 0.44) !important;
         border-radius: 8px !important;
         box-shadow: inset 0 1px 2px rgba(2, 6, 23, 0.35) !important;
+        color: #F8FAFC !important;
+    }
+    html body:not(#_cg) div[data-testid="stSelectbox"] [data-baseweb="select"] > div:hover,
+    html body:not(#_cg) .stSelectbox [data-baseweb="select"] > div:hover {
+        border-color: rgba(56, 189, 248, 0.68) !important;
+    }
+    html body:not(#_cg) div[data-testid="stSelectbox"] [data-baseweb="select"] > div:focus-within,
+    html body:not(#_cg) .stSelectbox [data-baseweb="select"] > div:focus-within {
+        border-color: #38BDF8 !important;
+        box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.24) !important;
+    }
+    html body:not(#_cg) div[data-testid="stSelectbox"] [data-baseweb="select"],
+    html body:not(#_cg) div[data-testid="stSelectbox"] [data-baseweb="select"] > div div,
+    html body:not(#_cg) div[data-testid="stSelectbox"] [data-baseweb="select"] > div span,
+    html body:not(#_cg) div[data-testid="stSelectbox"] [data-baseweb="select"] input,
+    html body:not(#_cg) .stSelectbox [data-baseweb="select"] {
+        background: transparent !important;
+        background-color: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        color: #F8FAFC !important;
+    }
+    html body:not(#_cg) div[data-testid="stSelectbox"] [data-baseweb="select"] svg,
+    html body:not(#_cg) .stSelectbox [data-baseweb="select"] svg {
+        color: #7DD3FC !important;
+        fill: #7DD3FC !important;
+    }
+    html body:not(#_cg) div[data-baseweb="popover"],
+    html body:not(#_cg) div[data-baseweb="popover"] > div,
+    html body:not(#_cg) ul[data-testid="stSelectboxVirtualDropdown"],
+    html body:not(#_cg) div[role="listbox"] ul {
+        background: #0B1D3A !important;
+        background-color: #0B1D3A !important;
+        border-color: rgba(56, 189, 248, 0.44) !important;
+        color: #E2E8F0 !important;
+    }
+    html body:not(#_cg) ul[data-testid="stSelectboxVirtualDropdown"] li[role="option"]:hover,
+    html body:not(#_cg) ul[data-testid="stSelectboxVirtualDropdown"] li[role="option"][aria-selected="true"],
+    html body:not(#_cg) div[role="listbox"] li[role="option"]:hover {
+        background: rgba(56, 189, 248, 0.22) !important;
+        color: #FFFFFF !important;
+    }
+    /* Botão "Abrir esta rota no Google Maps" no estilo do botão Limpar */
+    html body:not(#_cg) div[data-testid="stLinkButton"] a {
+        background: linear-gradient(180deg, rgba(24, 42, 84, 0.82), rgba(14, 26, 56, 0.90)) !important;
+        border: 1px solid rgba(96, 165, 250, 0.35) !important;
+        border-radius: 9px !important;
+        color: #E2E8F0 !important;
+        font-weight: 600 !important;
+        min-height: 38px !important;
+        text-decoration: none !important;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 8px rgba(2, 6, 23, 0.28) !important;
+        transition: border-color 0.15s ease, background 0.15s ease !important;
+    }
+    html body:not(#_cg) div[data-testid="stLinkButton"] a:hover {
+        border-color: rgba(56, 189, 248, 0.60) !important;
+        background: linear-gradient(180deg, rgba(30, 58, 120, 0.88), rgba(17, 34, 74, 0.94)) !important;
+        color: #FFFFFF !important;
+    }
+    html body:not(#_cg) div[data-testid="stLinkButton"] a p {
+        color: inherit !important;
+        font-weight: 600 !important;
+        margin: 0 !important;
+    }
+    /* Cursor do mapa: seta normal no mapa e mãozinha (pointer) sobre rotas selecionáveis */
+    html body:not(#_cg) div[class*="st-key-mapa_rotas_interativo"] .js-plotly-plot,
+    html body:not(#_cg) div[class*="st-key-mapa_rotas_interativo"] .plot-container,
+    html body:not(#_cg) div[class*="st-key-mapa_rotas_interativo"] .maplibregl-canvas-container,
+    html body:not(#_cg) div[class*="st-key-mapa_rotas_interativo"] .maplibregl-canvas,
+    html body:not(#_cg) div[class*="st-key-mapa_rotas_interativo"] .mapboxgl-canvas-container,
+    html body:not(#_cg) div[class*="st-key-mapa_rotas_interativo"] .mapboxgl-canvas,
+    html body:not(#_cg) div[class*="st-key-mapa_rotas_interativo"] .nsewdrag,
+    html body:not(#_cg) div[class*="st-key-mapa_rotas_interativo"] .draglayer {
+        cursor: default !important;
+    }
+    html body:not(#_cg) div[class*="st-key-mapa_rotas_interativo"].cg-route-hover .js-plotly-plot,
+    html body:not(#_cg) div[class*="st-key-mapa_rotas_interativo"].cg-route-hover .plot-container,
+    html body:not(#_cg) div[class*="st-key-mapa_rotas_interativo"].cg-route-hover .maplibregl-canvas-container,
+    html body:not(#_cg) div[class*="st-key-mapa_rotas_interativo"].cg-route-hover .maplibregl-canvas,
+    html body:not(#_cg) div[class*="st-key-mapa_rotas_interativo"].cg-route-hover .mapboxgl-canvas-container,
+    html body:not(#_cg) div[class*="st-key-mapa_rotas_interativo"].cg-route-hover .mapboxgl-canvas,
+    html body:not(#_cg) div[class*="st-key-mapa_rotas_interativo"].cg-route-hover .nsewdrag,
+    html body:not(#_cg) div[class*="st-key-mapa_rotas_interativo"].cg-route-hover .draglayer,
+    html body:not(#_cg) div[class*="st-key-mapa_rotas_interativo"].cg-route-hover canvas {
+        cursor: pointer !important;
     }
     html body:not(#_cg) div[data-testid="stCheckbox"] label,
     html body:not(#_cg) div[data-testid="stCheckbox"] label p {
@@ -1373,9 +1479,10 @@ def main() -> None:
             def _campo_endereco(col_obj: Any, lbl: str, ph: str, val_at: str, k_base: str) -> str:
                 if SEARCHBOX_DISPONIVEL and st_searchbox is not None:
                     with col_obj:
+                        st.markdown(f'<div class="cg-sb-label">{html.escape(lbl)}</div>', unsafe_allow_html=True)
                         sel_v = st_searchbox(
                             buscar_sugestoes_endereco,
-                            label=lbl,
+                            label=None,
                             placeholder=ph,
                             default=val_at or None,
                             debounce=300,
@@ -1518,7 +1625,8 @@ def main() -> None:
                     f"&destination={urllib.parse.quote_plus(destino_final)}"
                     f"{wp_param}&travelmode=driving"
                 )
-                st.link_button("🗺️ Abrir esta rota no Google Maps ↗", url_gm)
+                _, _, _, col_gm_btn = st.columns([2.1, 1.15, 1.25, 1.45])
+                col_gm_btn.link_button("🗺️ Abrir no Google Maps ↗", url_gm, use_container_width=True)
 
             if btn_buscar_rota:
                 if not origem_completa or not destino_final:
@@ -1653,6 +1761,52 @@ def main() -> None:
                     selection_mode="points",
                     key="mapa_rotas_interativo",
                     config={"displaylogo": False, "scrollZoom": True},
+                )
+                components.html(
+                    """
+                    <script>
+                    (function () {
+                      try {
+                        var pDoc = window.parent && window.parent.document;
+                        if (!pDoc) return;
+                        function ligarCursorMapa() {
+                          var wrap = pDoc.querySelector('div[class*="st-key-mapa_rotas_interativo"]');
+                          if (!wrap) return false;
+                          var gd = wrap.querySelector('.js-plotly-plot');
+                          if (!gd || typeof gd.on !== 'function') return false;
+                          if (gd.dataset.cgCursorHooked === '1') return true;
+                          gd.dataset.cgCursorHooked = '1';
+                          gd.on('plotly_hover', function (ev) {
+                            var pt = ev && ev.points && ev.points[0];
+                            var temRota = pt && pt.data && Array.isArray(pt.data.customdata) && pt.data.customdata.length > 0;
+                            if (temRota) {
+                              wrap.classList.add('cg-route-hover');
+                            } else {
+                              wrap.classList.remove('cg-route-hover');
+                            }
+                          });
+                          gd.on('plotly_unhover', function () {
+                            wrap.classList.remove('cg-route-hover');
+                          });
+                          wrap.addEventListener('mouseleave', function () {
+                            wrap.classList.remove('cg-route-hover');
+                          });
+                          return true;
+                        }
+                        if (!ligarCursorMapa()) {
+                          var tent = 0;
+                          var timer = window.setInterval(function () {
+                            tent++;
+                            if (ligarCursorMapa() || tent > 30) {
+                              window.clearInterval(timer);
+                            }
+                          }, 250);
+                        }
+                      } catch (_) {}
+                    })();
+                    </script>
+                    """,
+                    height=0,
                 )
                 pts_sel = []
                 if ev_mapa is not None:
