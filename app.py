@@ -3,6 +3,7 @@ import inspect
 import io
 import json
 import math
+import os
 import re
 import urllib.error
 import urllib.parse
@@ -783,6 +784,53 @@ TOLL_PASS_OPCOES: Dict[str, str] = {
     "Taggy": "BR_TAGGY",
 }
 
+GOOGLE_ROUTES_COTA_MENSAL = 1000
+
+
+def _caminho_cota_google() -> str:
+    try:
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+    except Exception:
+        base_dir = "."
+    return os.path.join(base_dir, ".cg_google_routes_quota.json")
+
+
+def _ler_uso_cota_google() -> int:
+    mes_at = datetime.now().strftime("%Y-%m")
+    mem = st.session_state.get("_google_routes_quota_mem")
+    if isinstance(mem, dict) and mem.get("mes") == mes_at:
+        return max(0, int(mem.get("usadas") or 0))
+    try:
+        caminho = _caminho_cota_google()
+        if os.path.isfile(caminho):
+            with open(caminho, "r", encoding="utf-8") as fp:
+                dados = json.load(fp)
+            if isinstance(dados, dict) and dados.get("mes") == mes_at:
+                usadas = max(0, int(dados.get("usadas") or 0))
+                st.session_state["_google_routes_quota_mem"] = {"mes": mes_at, "usadas": usadas}
+                return usadas
+    except Exception:
+        pass
+    st.session_state["_google_routes_quota_mem"] = {"mes": mes_at, "usadas": 0}
+    return 0
+
+
+def _definir_uso_cota_google(usadas: int) -> None:
+    mes_at = datetime.now().strftime("%Y-%m")
+    val = max(0, int(usadas))
+    reg = {"mes": mes_at, "usadas": val}
+    st.session_state["_google_routes_quota_mem"] = reg
+    try:
+        with open(_caminho_cota_google(), "w", encoding="utf-8") as fp:
+            json.dump(reg, fp)
+    except Exception:
+        pass
+
+
+def _incrementar_uso_cota_google(qtd: int = 1) -> None:
+    atual = _ler_uso_cota_google()
+    _definir_uso_cota_google(atual + max(1, int(qtd)))
+
 
 def ler_chave_google_routes() -> str:
     chave_sess = str(st.session_state.get("_google_api_key_temp") or "").strip()
@@ -936,6 +984,7 @@ def _chamar_google_routes(
     try:
         with urllib.request.urlopen(req, timeout=15.0) as resp:
             raw = json.loads(resp.read().decode("utf-8"))
+        _incrementar_uso_cota_google(1)
     except urllib.error.HTTPError as exc:
         detalhe = ""
         try:
@@ -1448,9 +1497,8 @@ def main() -> None:
 
         chave_g_at = ler_chave_google_routes()
         with st.expander("🧭 Rota por Endereço / Cidade (Km + Pedágios Automáticos + Mapa)", expanded=bool(st.session_state.get("rotas_encontradas"))):
-            if chave_g_at:
-                st.caption("🟢 **Google Routes API ativa:** distância, tempo, rotas alternativas e **pedágios estimados em R$** serão buscados automaticamente.")
-            else:
+            ph_quota_top = st.empty()
+            if not chave_g_at:
                 st.caption("🟡 **Modo gratuito OSRM ativo** (puxa rotas, km, tempo e mapa sem chave). Para puxar **pedágios automáticos em R$**, configure `GOOGLE_MAPS_API_KEY` nos Secrets do Streamlit ou cole temporariamente abaixo.")
                 key_tmp = st.text_input(
                     "🔑 Chave Google Routes API (opcional — fica só nesta sessão)",
@@ -1510,105 +1558,108 @@ def main() -> None:
                     return str(sel_v or val_at or "")
                 return col_obj.text_input(lbl, value=val_at, placeholder=ph, key=f"inp_{k_base}")
 
-            col_inputs, col_swap_side = st.columns([9.3, 0.7], vertical_alignment="center")
-            extras_novos: List[Dict[str, str]] = []
-            idx_rem_extra: Optional[int] = None
-            with col_inputs:
-                # Linha 1: Origem
-                o_ico, o_end, o_num, o_act = st.columns([0.42, 7.68, 1.35, 0.55], vertical_alignment="top")
-                o_ico.markdown('<div class="cg-route-node"><div class="cg-route-dot-orig"></div><div class="cg-route-line-down"></div></div>', unsafe_allow_html=True)
-                origem_in = _campo_endereco(
-                    o_end,
-                    "Origem (cidade ou endereço)",
-                    "Ex: Rua João Velasco de Andrade, Uberlândia...",
-                    str(st.session_state.get("rota_origem") or ""),
-                    f"rota_origem_{swap_seq}",
-                )
-                num_orig = o_num.text_input(
-                    "Nº",
-                    value=str(st.session_state.get("rota_num_origem") or ""),
-                    placeholder="Ex: 450",
-                    key=f"inp_rota_num_orig_{swap_seq}",
-                    help="Opcional: número da casa/prédio na origem.",
-                )
-                o_act.write("")
-
-                # Linha 2: Destino 1
-                tem_extras = len(extras_raw) > 0
-                d_ico, d_end, d_num, d_act = st.columns([0.42, 7.68, 1.35, 0.55], vertical_alignment="top")
-                dot_cls_d1 = "cg-route-dot-mid" if tem_extras else "cg-route-dot-dest"
-                line_down_d1 = '<div class="cg-route-line-down"></div>' if tem_extras else ""
-                d_ico.markdown(f'<div class="cg-route-node"><div class="cg-route-line-up"></div><div class="{dot_cls_d1}"></div>{line_down_d1}</div>', unsafe_allow_html=True)
-                destino_in = _campo_endereco(
-                    d_end,
-                    "Destino 1 (parada)" if tem_extras else "Destino (cidade ou endereço)",
-                    "Ex: Araçatuba, SP...",
-                    str(st.session_state.get("rota_destino") or ""),
-                    f"rota_destino_{swap_seq}",
-                )
-                num_dest = d_num.text_input(
-                    "Nº",
-                    value=str(st.session_state.get("rota_num_destino") or ""),
-                    placeholder="Ex: 120",
-                    key=f"inp_rota_num_dest_{swap_seq}",
-                    help="Opcional: número da casa/prédio no destino.",
-                )
-                d_act.write("")
-
-                # Linhas extras: outros destinos / paradas
-                for i_ex, ex_item in enumerate(extras_raw):
-                    eh_ultimo = i_ex == len(extras_raw) - 1
-                    ex_ico, ex_end, ex_num, ex_act = st.columns([0.42, 7.68, 1.35, 0.55], vertical_alignment="top")
-                    dot_cls_ex = "cg-route-dot-dest" if eh_ultimo else "cg-route-dot-mid"
-                    line_down_ex = "" if eh_ultimo else '<div class="cg-route-line-down"></div>'
-                    ex_ico.markdown(f'<div class="cg-route-node"><div class="cg-route-line-up"></div><div class="{dot_cls_ex}"></div>{line_down_ex}</div>', unsafe_allow_html=True)
-                    lbl_ex = f"Destino final ({i_ex + 2})" if eh_ultimo else f"Destino {i_ex + 2} (parada)"
-                    end_ex = _campo_endereco(
-                        ex_end,
-                        lbl_ex,
-                        "Ex: São José do Rio Preto, SP...",
-                        str((ex_item or {}).get("end") or ""),
-                        f"rota_ex_{i_ex}_{swap_seq}",
+            # Caixa 1: Origem, Destino(s), Nº e Adicionar destino
+            with st.container():
+                st.markdown('<span class="cg-pbox-host" style="display:none;"></span>', unsafe_allow_html=True)
+                col_inputs, col_swap_side = st.columns([9.3, 0.7], vertical_alignment="center")
+                extras_novos: List[Dict[str, str]] = []
+                idx_rem_extra: Optional[int] = None
+                with col_inputs:
+                    # Linha 1: Origem
+                    o_ico, o_end, o_num, o_act = st.columns([0.42, 7.68, 1.35, 0.55], vertical_alignment="top")
+                    o_ico.markdown('<div class="cg-route-node"><div class="cg-route-dot-orig"></div><div class="cg-route-line-down"></div></div>', unsafe_allow_html=True)
+                    origem_in = _campo_endereco(
+                        o_end,
+                        "Origem (cidade ou endereço)",
+                        "Ex: Rua João Velasco de Andrade, Uberlândia...",
+                        str(st.session_state.get("rota_origem") or ""),
+                        f"rota_origem_{swap_seq}",
                     )
-                    num_ex = ex_num.text_input(
+                    num_orig = o_num.text_input(
                         "Nº",
-                        value=str((ex_item or {}).get("num") or ""),
-                        placeholder="Ex: 80",
-                        key=f"inp_rota_ex_num_{i_ex}_{swap_seq}",
-                        help="Opcional: número da casa/prédio neste destino.",
+                        value=str(st.session_state.get("rota_num_origem") or ""),
+                        placeholder="Ex: 450",
+                        key=f"inp_rota_num_orig_{swap_seq}",
+                        help="Opcional: número da casa/prédio na origem.",
                     )
-                    ex_act.markdown('<div style="height:26px;"></div>', unsafe_allow_html=True)
-                    if ex_act.button("🗑️", key=f"btn_rem_ex_{i_ex}_{swap_seq}", help="Remover este destino"):
-                        idx_rem_extra = i_ex
-                    extras_novos.append({"end": end_ex, "num": num_ex.strip()})
+                    o_act.write("")
 
-            if idx_rem_extra is not None:
-                extras_novos.pop(idx_rem_extra)
-                st.session_state["rota_extras"] = extras_novos
-                st.session_state["_rota_swap_seq"] = swap_seq + 1
-                st.rerun()
+                    # Linha 2: Destino 1
+                    tem_extras = len(extras_raw) > 0
+                    d_ico, d_end, d_num, d_act = st.columns([0.42, 7.68, 1.35, 0.55], vertical_alignment="top")
+                    dot_cls_d1 = "cg-route-dot-mid" if tem_extras else "cg-route-dot-dest"
+                    line_down_d1 = '<div class="cg-route-line-down"></div>' if tem_extras else ""
+                    d_ico.markdown(f'<div class="cg-route-node"><div class="cg-route-line-up"></div><div class="{dot_cls_d1}"></div>{line_down_d1}</div>', unsafe_allow_html=True)
+                    destino_in = _campo_endereco(
+                        d_end,
+                        "Destino 1 (parada)" if tem_extras else "Destino (cidade ou endereço)",
+                        "Ex: Araçatuba, SP...",
+                        str(st.session_state.get("rota_destino") or ""),
+                        f"rota_destino_{swap_seq}",
+                    )
+                    num_dest = d_num.text_input(
+                        "Nº",
+                        value=str(st.session_state.get("rota_num_destino") or ""),
+                        placeholder="Ex: 120",
+                        key=f"inp_rota_num_dest_{swap_seq}",
+                        help="Opcional: número da casa/prédio no destino.",
+                    )
+                    d_act.write("")
 
-            st.session_state["rota_origem"] = origem_in
-            st.session_state["rota_destino"] = destino_in
-            st.session_state["rota_num_origem"] = num_orig.strip()
-            st.session_state["rota_num_destino"] = num_dest.strip()
-            st.session_state["rota_extras"] = extras_novos
+                    # Linhas extras: outros destinos / paradas
+                    for i_ex, ex_item in enumerate(extras_raw):
+                        eh_ultimo = i_ex == len(extras_raw) - 1
+                        ex_ico, ex_end, ex_num, ex_act = st.columns([0.42, 7.68, 1.35, 0.55], vertical_alignment="top")
+                        dot_cls_ex = "cg-route-dot-dest" if eh_ultimo else "cg-route-dot-mid"
+                        line_down_ex = "" if eh_ultimo else '<div class="cg-route-line-down"></div>'
+                        ex_ico.markdown(f'<div class="cg-route-node"><div class="cg-route-line-up"></div><div class="{dot_cls_ex}"></div>{line_down_ex}</div>', unsafe_allow_html=True)
+                        lbl_ex = f"Destino final ({i_ex + 2})" if eh_ultimo else f"Destino {i_ex + 2} (parada)"
+                        end_ex = _campo_endereco(
+                            ex_end,
+                            lbl_ex,
+                            "Ex: São José do Rio Preto, SP...",
+                            str((ex_item or {}).get("end") or ""),
+                            f"rota_ex_{i_ex}_{swap_seq}",
+                        )
+                        num_ex = ex_num.text_input(
+                            "Nº",
+                            value=str((ex_item or {}).get("num") or ""),
+                            placeholder="Ex: 80",
+                            key=f"inp_rota_ex_num_{i_ex}_{swap_seq}",
+                            help="Opcional: número da casa/prédio neste destino.",
+                        )
+                        ex_act.markdown('<div style="height:26px;"></div>', unsafe_allow_html=True)
+                        if ex_act.button("🗑️", key=f"btn_rem_ex_{i_ex}_{swap_seq}", help="Remover este destino"):
+                            idx_rem_extra = i_ex
+                        extras_novos.append({"end": end_ex, "num": num_ex.strip()})
 
-            if col_swap_side.button("⇅", use_container_width=True, key="btn_swap_rota", help="Inverter ordem dos endereços (Origem ↔ Destino final)"):
-                todos_pts = [(origem_in, num_orig.strip()), (destino_in, num_dest.strip())] + [(e["end"], e["num"]) for e in extras_novos]
-                todos_rev = list(reversed(todos_pts))
-                st.session_state["rota_origem"], st.session_state["rota_num_origem"] = todos_rev[0]
-                st.session_state["rota_destino"], st.session_state["rota_num_destino"] = todos_rev[1]
-                st.session_state["rota_extras"] = [{"end": e, "num": n} for e, n in todos_rev[2:]]
-                st.session_state["_rota_swap_seq"] = swap_seq + 1
-                st.rerun()
-
-            if len(extras_novos) < 8:
-                if st.button("⊕ Adicionar destino", key="btn_add_destino_rota"):
-                    extras_novos.append({"end": "", "num": ""})
+                if idx_rem_extra is not None:
+                    extras_novos.pop(idx_rem_extra)
                     st.session_state["rota_extras"] = extras_novos
                     st.session_state["_rota_swap_seq"] = swap_seq + 1
                     st.rerun()
+
+                st.session_state["rota_origem"] = origem_in
+                st.session_state["rota_destino"] = destino_in
+                st.session_state["rota_num_origem"] = num_orig.strip()
+                st.session_state["rota_num_destino"] = num_dest.strip()
+                st.session_state["rota_extras"] = extras_novos
+
+                if col_swap_side.button("⇅", use_container_width=True, key="btn_swap_rota", help="Inverter ordem dos endereços (Origem ↔ Destino final)"):
+                    todos_pts = [(origem_in, num_orig.strip()), (destino_in, num_dest.strip())] + [(e["end"], e["num"]) for e in extras_novos]
+                    todos_rev = list(reversed(todos_pts))
+                    st.session_state["rota_origem"], st.session_state["rota_num_origem"] = todos_rev[0]
+                    st.session_state["rota_destino"], st.session_state["rota_num_destino"] = todos_rev[1]
+                    st.session_state["rota_extras"] = [{"end": e, "num": n} for e, n in todos_rev[2:]]
+                    st.session_state["_rota_swap_seq"] = swap_seq + 1
+                    st.rerun()
+
+                if len(extras_novos) < 8:
+                    if st.button("⊕ Adicionar destino", key="btn_add_destino_rota"):
+                        extras_novos.append({"end": "", "num": ""})
+                        st.session_state["rota_extras"] = extras_novos
+                        st.session_state["_rota_swap_seq"] = swap_seq + 1
+                        st.rerun()
 
             origem_completa = _combinar_endereco_com_numero(origem_in, num_orig)
             destinos_completos = [
@@ -1618,33 +1669,33 @@ def main() -> None:
             ]
             destino_final = destinos_completos[-1] if destinos_completos else ""
             paradas_inter = destinos_completos[:-1] if len(destinos_completos) > 1 else []
-            if (num_orig.strip() or num_dest.strip() or paradas_inter) and (origem_completa or destino_final):
-                rota_txt_preview = " → ".join([p for p in [origem_completa] + destinos_completos if p])
-                st.caption(f"📌 Trajeto completo: **{rota_txt_preview}**")
 
-            op_c1, op_c2, op_c3, op_c4 = st.columns([2.1, 1.15, 1.25, 1.45], vertical_alignment="bottom")
-            tag_lbl = op_c1.selectbox(
-                "Tag de pedágio (Google)",
-                options=list(TOLL_PASS_OPCOES.keys()),
-                index=0,
-                key="sel_rota_tag",
-                disabled=not bool(chave_g_at),
-            )
-            ida_volta = op_c2.checkbox("🔁 Ida e volta (×2)", value=bool(st.session_state.get("rota_ida_volta", False)), key="chk_rota_iv")
-            st.session_state["rota_ida_volta"] = ida_volta
-            comp_sem_ped = op_c3.checkbox("Incluir sem pedágio", value=True, key="chk_rota_sem_ped", disabled=not bool(chave_g_at))
-            btn_buscar_rota = op_c4.button("🔍 Buscar Rotas", type="primary", use_container_width=True, key="btn_buscar_rotas")
-
-            if origem_completa and destino_final:
-                wp_param = f"&waypoints={urllib.parse.quote('|'.join(paradas_inter))}" if paradas_inter else ""
-                url_gm = (
-                    "https://www.google.com/maps/dir/?api=1"
-                    f"&origin={urllib.parse.quote_plus(origem_completa)}"
-                    f"&destination={urllib.parse.quote_plus(destino_final)}"
-                    f"{wp_param}&travelmode=driving"
+            # Caixa 2: Tag de pedágio, opções, Buscar Rotas e Abrir no Google Maps
+            with st.container():
+                st.markdown('<span class="cg-pbox-host" style="display:none;"></span>', unsafe_allow_html=True)
+                op_c1, op_c2, op_c3, op_c4 = st.columns([2.1, 1.15, 1.25, 1.45], vertical_alignment="bottom")
+                tag_lbl = op_c1.selectbox(
+                    "Tag de pedágio (Google)",
+                    options=list(TOLL_PASS_OPCOES.keys()),
+                    index=0,
+                    key="sel_rota_tag",
+                    disabled=not bool(chave_g_at),
                 )
-                _, _, _, col_gm_btn = st.columns([2.1, 1.15, 1.25, 1.45])
-                col_gm_btn.link_button("🗺️ Abrir no Google Maps ↗", url_gm, use_container_width=True)
+                ida_volta = op_c2.checkbox("🔁 Ida e volta (×2)", value=bool(st.session_state.get("rota_ida_volta", False)), key="chk_rota_iv")
+                st.session_state["rota_ida_volta"] = ida_volta
+                comp_sem_ped = op_c3.checkbox("Incluir sem pedágio", value=True, key="chk_rota_sem_ped", disabled=not bool(chave_g_at))
+                btn_buscar_rota = op_c4.button("🔍 Buscar Rotas", type="primary", use_container_width=True, key="btn_buscar_rotas")
+
+                if origem_completa and destino_final:
+                    wp_param = f"&waypoints={urllib.parse.quote('|'.join(paradas_inter))}" if paradas_inter else ""
+                    url_gm = (
+                        "https://www.google.com/maps/dir/?api=1"
+                        f"&origin={urllib.parse.quote_plus(origem_completa)}"
+                        f"&destination={urllib.parse.quote_plus(destino_final)}"
+                        f"{wp_param}&travelmode=driving"
+                    )
+                    _, _, _, col_gm_btn = st.columns([2.1, 1.15, 1.25, 1.45])
+                    col_gm_btn.link_button("🗺️ Abrir no Google Maps ↗", url_gm, use_container_width=True)
 
             if btn_buscar_rota:
                 if not origem_completa or not destino_final:
@@ -1677,6 +1728,43 @@ def main() -> None:
                         st.session_state["rota_idx_sel"] = 0
                         st.toast(f"{len(rotas_res)} rota(s) encontrada(s)!", icon="🧭")
 
+            # Atualiza status + cota mensal gratuita no topo do expander
+            if chave_g_at:
+                usadas_mes = _ler_uso_cota_google()
+                restantes_mes = max(0, GOOGLE_ROUTES_COTA_MENSAL - usadas_mes)
+                mes_lbl = datetime.now().strftime("%m/%Y")
+                cor_cota_cls = "cg-pill-ok" if restantes_mes > 200 else ("cg-pill-warn" if restantes_mes > 0 else "cg-pill-bad")
+                with ph_quota_top.container():
+                    qt_c1, qt_c2 = st.columns([3.8, 0.55], vertical_alignment="center")
+                    qt_c1.markdown(
+                        f'<div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">'
+                        f'<span style="font-size:0.86rem;color:#CBD5E1;">🟢 <strong>Google Routes API ativa:</strong> distância, tempo, alternativas e pedágios em R$.</span>'
+                        f'<span class="cg-pill {cor_cota_cls}">🆓 {fmt_num(restantes_mes, 0)} / {fmt_num(GOOGLE_ROUTES_COTA_MENSAL, 0)} chamadas grátis restantes ({mes_lbl})</span>'
+                        f'</div>',
+                        unsafe_allow_html=True,
+                    )
+                    with qt_c2.popover("⚙️ Cota", use_container_width=True):
+                        st.caption(
+                            "O Google libera **1.000 chamadas/mês grátis** na Routes API (com pedágios). "
+                            "Cada busca usa **1 chamada** (ou **2** se *Incluir sem pedágio* estiver marcado e houver pedágio)."
+                        )
+                        novo_usadas = st.number_input(
+                            f"Chamadas já usadas em {mes_lbl}",
+                            min_value=0,
+                            max_value=100000,
+                            value=int(usadas_mes),
+                            step=1,
+                            key="inp_ajuste_cota_google",
+                        )
+                        if st.button("Salvar ajuste", type="primary", use_container_width=True, key="btn_salvar_cota_google"):
+                            _definir_uso_cota_google(int(novo_usadas))
+                            st.rerun()
+                        st.link_button(
+                            "Ver métricas reais no Google Cloud ↗",
+                            "https://console.cloud.google.com/apis/api/routes.googleapis.com/metrics",
+                            use_container_width=True,
+                        )
+
             rotas_salvas: List[Dict[str, Any]] = st.session_state.get("rotas_encontradas") or []
             if rotas_salvas:
                 fator_iv = 2.0 if ida_volta else 1.0
@@ -1706,71 +1794,73 @@ def main() -> None:
                 elif st.session_state.get("sel_rota_escolhida") not in op_r_idxs:
                     st.session_state["sel_rota_escolhida"] = idx_sel_r
 
-                sr_c1, sr_c2, sr_c3 = st.columns([3.0, 1.1, 0.7], vertical_alignment="bottom")
-                novo_idx_r = sr_c1.selectbox(
-                    "Escolha o caminho (ou clique direto na linha do mapa):",
-                    options=op_r_idxs,
-                    format_func=_label_rota,
-                    key="sel_rota_escolhida",
-                )
-                st.session_state["rota_idx_sel"] = novo_idx_r
-                rota_esc = rotas_salvas[novo_idx_r]
-                if sr_c2.button("✅ Usar esta rota", type="primary", use_container_width=True, key="btn_aplicar_rota"):
-                    km_aplicar = round(float(rota_esc["km"]) * fator_iv, 1)
-                    cfg["km_viagem"] = km_aplicar
-                    if rota_esc.get("pedagio") is not None:
-                        cfg["pedagios"] = round(float(rota_esc["pedagio"]) * fator_iv, 2)
-                        msg_r = f"Rota aplicada: {fmt_num(km_aplicar, 1)} km e pedágios de {fmt_brl(cfg['pedagios'], 2)}!"
-                    else:
-                        msg_r = f"Distância aplicada: {fmt_num(km_aplicar, 1)} km (informe o pedágio manualmente)."
-                    st.session_state["wseq"] += 1
-                    st.toast(msg_r, icon="✅")
-                    st.rerun()
-                if sr_c3.button("Limpar", use_container_width=True, key="btn_limpar_rotas"):
-                    st.session_state.pop("rotas_encontradas", None)
-                    st.session_state.pop("rota_idx_sel", None)
-                    st.session_state.pop("sel_rota_escolhida", None)
-                    st.session_state.pop("_sync_sel_rota_idx", None)
-                    st.session_state.pop("_ultimo_click_mapa_sig", None)
-                    st.rerun()
+                # Caixa 3: Seletor do caminho, ações e cards de resumo
+                with st.container():
+                    st.markdown('<span class="cg-pbox-host" style="display:none;"></span>', unsafe_allow_html=True)
+                    sr_c1, sr_c2, sr_c3 = st.columns([3.0, 1.1, 0.7], vertical_alignment="bottom")
+                    novo_idx_r = sr_c1.selectbox(
+                        "Escolha o caminho (ou clique direto na linha do mapa):",
+                        options=op_r_idxs,
+                        format_func=_label_rota,
+                        key="sel_rota_escolhida",
+                    )
+                    st.session_state["rota_idx_sel"] = novo_idx_r
+                    rota_esc = rotas_salvas[novo_idx_r]
+                    if sr_c2.button("✅ Usar esta rota", type="primary", use_container_width=True, key="btn_aplicar_rota"):
+                        km_aplicar = round(float(rota_esc["km"]) * fator_iv, 1)
+                        cfg["km_viagem"] = km_aplicar
+                        if rota_esc.get("pedagio") is not None:
+                            cfg["pedagios"] = round(float(rota_esc["pedagio"]) * fator_iv, 2)
+                            msg_r = f"Rota aplicada: {fmt_num(km_aplicar, 1)} km e pedágios de {fmt_brl(cfg['pedagios'], 2)}!"
+                        else:
+                            msg_r = f"Distância aplicada: {fmt_num(km_aplicar, 1)} km (informe o pedágio manualmente)."
+                        st.session_state["wseq"] += 1
+                        st.toast(msg_r, icon="✅")
+                        st.rerun()
+                    if sr_c3.button("Limpar", use_container_width=True, key="btn_limpar_rotas"):
+                        st.session_state.pop("rotas_encontradas", None)
+                        st.session_state.pop("rota_idx_sel", None)
+                        st.session_state.pop("sel_rota_escolhida", None)
+                        st.session_state.pop("_sync_sel_rota_idx", None)
+                        st.session_state.pop("_ultimo_click_mapa_sig", None)
+                        st.rerun()
 
-                # Resumo completo da rota selecionada
-                km_esc_tot = float(rota_esc["km"]) * fator_iv
-                dur_esc_tot = _fmt_duracao(float(rota_esc["duracao_s"]) * fator_iv)
-                ped_esc_raw = rota_esc.get("pedagio")
-                ped_esc_tot = float(ped_esc_raw) * fator_iv if ped_esc_raw is not None else 0.0
-                ped_esc_lbl = fmt_brl(ped_esc_tot, 2) if ped_esc_raw is not None else "Manual"
-                ped_esc_sub = ("Sem pedágio" if ped_esc_tot == 0 else "Estimado automático") if ped_esc_raw is not None else "Modo gratuito OSRM"
-                custo_rod_gas_esc = km_esc_tot * (_safe_div(cfg["preco_gasolina"], cfg["consumo_rodovia_gas"]) + custo_manut_km) + ped_esc_tot
-                custo_rod_eta_esc = km_esc_tot * (_safe_div(cfg["preco_etanol"], cfg["consumo_rodovia_eta"]) + custo_manut_km) + ped_esc_tot
-                eta_melhor_r = custo_rod_eta_esc < custo_rod_gas_esc
-                st.markdown(
-                    f"""
-                    <div class="cg-kpi-row-3" style="margin-top:8px;margin-bottom:8px;">
-                        <div class="cg-kpi-card">
-                            <div class="cg-kpi-label">📏 Distância {'(ida+volta)' if ida_volta else '(ida)'}</div>
-                            <div class="cg-kpi-value">{fmt_num(km_esc_tot, 1)} km</div>
-                            <div class="cg-kpi-sub">⏱️ {dur_esc_tot} · {html.escape(rota_esc['nome'])}</div>
+                    km_esc_tot = float(rota_esc["km"]) * fator_iv
+                    dur_esc_tot = _fmt_duracao(float(rota_esc["duracao_s"]) * fator_iv)
+                    ped_esc_raw = rota_esc.get("pedagio")
+                    ped_esc_tot = float(ped_esc_raw) * fator_iv if ped_esc_raw is not None else 0.0
+                    ped_esc_lbl = fmt_brl(ped_esc_tot, 2) if ped_esc_raw is not None else "Manual"
+                    ped_esc_sub = ("Sem pedágio" if ped_esc_tot == 0 else "Estimado automático") if ped_esc_raw is not None else "Modo gratuito OSRM"
+                    custo_rod_gas_esc = km_esc_tot * (_safe_div(cfg["preco_gasolina"], cfg["consumo_rodovia_gas"]) + custo_manut_km) + ped_esc_tot
+                    custo_rod_eta_esc = km_esc_tot * (_safe_div(cfg["preco_etanol"], cfg["consumo_rodovia_eta"]) + custo_manut_km) + ped_esc_tot
+                    eta_melhor_r = custo_rod_eta_esc < custo_rod_gas_esc
+                    st.markdown(
+                        f"""
+                        <div class="cg-kpi-row-3" style="margin-top:8px;margin-bottom:8px;">
+                            <div class="cg-kpi-card">
+                                <div class="cg-kpi-label">📏 Distância {'(ida+volta)' if ida_volta else '(ida)'}</div>
+                                <div class="cg-kpi-value">{fmt_num(km_esc_tot, 1)} km</div>
+                                <div class="cg-kpi-sub">⏱️ {dur_esc_tot} · {html.escape(rota_esc['nome'])}</div>
+                            </div>
+                            <div class="cg-kpi-card">
+                                <div class="cg-kpi-label">🪙 Pedágio</div>
+                                <div class="cg-kpi-value">{ped_esc_lbl}</div>
+                                <div class="cg-kpi-sub">{ped_esc_sub}</div>
+                            </div>
+                            <div class="cg-kpi-card win">
+                                <div class="cg-kpi-label">💰 Custo Rodovia (c/ manut. + ped.)</div>
+                                <div class="cg-kpi-value green">{'Etanol' if eta_melhor_r else 'Gasolina'} · {fmt_brl(min(custo_rod_eta_esc, custo_rod_gas_esc), 2)}</div>
+                                <div class="cg-kpi-sub">Gas.: {fmt_brl(custo_rod_gas_esc, 2)} · Eta.: {fmt_brl(custo_rod_eta_esc, 2)}</div>
+                            </div>
                         </div>
-                        <div class="cg-kpi-card">
-                            <div class="cg-kpi-label">🪙 Pedágio</div>
-                            <div class="cg-kpi-value">{ped_esc_lbl}</div>
-                            <div class="cg-kpi-sub">{ped_esc_sub}</div>
-                        </div>
-                        <div class="cg-kpi-card win">
-                            <div class="cg-kpi-label">💰 Custo Rodovia (c/ manut. + ped.)</div>
-                            <div class="cg-kpi-value green">{'Etanol' if eta_melhor_r else 'Gasolina'} · {fmt_brl(min(custo_rod_eta_esc, custo_rod_gas_esc), 2)}</div>
-                            <div class="cg-kpi-sub">Gas.: {fmt_brl(custo_rod_gas_esc, 2)} · Eta.: {fmt_brl(custo_rod_eta_esc, 2)}</div>
-                        </div>
-                    </div>
-                    """,
-                    unsafe_allow_html=True,
-                )
+                        """,
+                        unsafe_allow_html=True,
+                    )
+                    st.caption(
+                        f"Fonte: **{rota_esc.get('fonte', '')}** · Clique em qualquer rota no mapa para selecioná-la e ver os valores acima."
+                        + (f" · Moeda retornada: {rota_esc['moeda_aviso']}" if rota_esc.get("moeda_aviso") else "")
+                    )
 
-                st.caption(
-                    f"Fonte: **{rota_esc.get('fonte', '')}** · Clique em qualquer rota no mapa para selecioná-la e ver os valores acima."
-                    + (f" · Moeda retornada: {rota_esc['moeda_aviso']}" if rota_esc.get("moeda_aviso") else "")
-                )
                 fig_mapa = construir_mapa_rotas(rotas_salvas, novo_idx_r, fator_iv=fator_iv)
                 ev_mapa = st.plotly_chart(
                     fig_mapa,
