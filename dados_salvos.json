@@ -1,6 +1,6 @@
 {
   "versao": 2,
-  "salvo_em": "2026-12-23T06:57:28",
+  "salvo_em": "2026-12-23T06:57:34",
   "cfg": {
     "veiculo": "FORD FOCUS HATCH 1.6 2013",
     "km_atual": 226000.0,
@@ -67,12 +67,6 @@
     {
       "Item": "Fluído do radiador",
       "Preço (R$)": 30.0,
-      "Intervalo (km)": 40000.0,
-      "Observação": ""
-    },
-    {
-      "Item": "Fluído da Transmissão / Direção Hidráulica",
-      "Preço (R$)": 150.0,
       "Intervalo (km)": 40000.0,
       "Observação": ""
     },
