@@ -1,6 +1,6 @@
 {
   "versao": 2,
-  "salvo_em": "2026-12-23T06:57:34",
+  "salvo_em": "2026-12-23T07:00:04",
   "cfg": {
     "veiculo": "FORD FOCUS HATCH 1.6 2013",
     "km_atual": 226000.0,
@@ -86,12 +86,6 @@
       "Item": "Discos de freio / sensor de combustível (bóia)",
       "Preço (R$)": 750.0,
       "Intervalo (km)": 60000.0,
-      "Observação": ""
-    },
-    {
-      "Item": "Óleo do câmbio",
-      "Preço (R$)": 350.0,
-      "Intervalo (km)": 80000.0,
       "Observação": ""
     }
   ],
