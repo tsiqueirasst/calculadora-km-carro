@@ -1159,6 +1159,108 @@ def _salvar_dados_persistidos(pacote: Dict[str, Any], forcar_cloud: bool = False
         st.session_state["_persist_erro_cloud"] = err_msg
 
 
+MAX_UNDO_STEPS = 100
+
+
+def _capturar_snapshot_undo() -> Dict[str, Any]:
+    dados_end = _carregar_enderecos_usuario()
+    df_m = st.session_state.get("df_manut")
+    df_a = st.session_state.get("df_agenda")
+    manut_cols = list(df_m.columns) if isinstance(df_m, pd.DataFrame) else []
+    agenda_cols = list(df_a.columns) if isinstance(df_a, pd.DataFrame) else []
+    manut_rows = df_m.to_dict(orient="records") if isinstance(df_m, pd.DataFrame) else []
+    agenda_rows = df_a.to_dict(orient="records") if isinstance(df_a, pd.DataFrame) else []
+
+    return _limpar_para_json(
+        {
+            "cfg": dict(st.session_state.get("cfg") or CONFIG_PADRAO),
+            "manut_cols": manut_cols,
+            "manutencao": manut_rows,
+            "agenda_cols": agenda_cols,
+            "agenda": agenda_rows,
+            "favoritos_enderecos": list(dados_end.get("favoritos") or []),
+            "historico_enderecos": list(dados_end.get("historico") or []),
+            "rota_origem": str(st.session_state.get("rota_origem") or ""),
+            "rota_num_origem": str(st.session_state.get("rota_num_origem") or ""),
+            "rota_destino": str(st.session_state.get("rota_destino") or ""),
+            "rota_num_destino": str(st.session_state.get("rota_num_destino") or ""),
+            "rota_extras": list(st.session_state.get("rota_extras") or []),
+            "rota_ida_volta": bool(st.session_state.get("rota_ida_volta", False)),
+            "rota_pedagio_manual": float(st.session_state.get("rota_pedagio_manual", 0.0)),
+        }
+    )
+
+
+def _assinatura_undo(snap: Dict[str, Any]) -> str:
+    raw = json.dumps(_limpar_para_json(snap), ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def _aplicar_snapshot_undo(snap: Dict[str, Any]) -> None:
+    cfg_rest = {**CONFIG_PADRAO, **(snap.get("cfg") or {})}
+    st.session_state["cfg"] = cfg_rest
+    st.session_state["_sync_modo_viagem"] = str(cfg_rest.get("modo_viagem") or "rota")
+
+    m_cols = snap.get("manut_cols")
+    m_rows = snap.get("manutencao") or []
+    st.session_state["df_manut"] = pd.DataFrame(m_rows, columns=m_cols if isinstance(m_cols, list) and m_cols else None)
+
+    a_cols = snap.get("agenda_cols")
+    a_rows = snap.get("agenda") or []
+    st.session_state["df_agenda"] = pd.DataFrame(a_rows, columns=a_cols if isinstance(a_cols, list) and a_cols else None)
+
+    favs_r = snap.get("favoritos_enderecos") if isinstance(snap.get("favoritos_enderecos"), list) else []
+    hist_r = snap.get("historico_enderecos") if isinstance(snap.get("historico_enderecos"), list) else []
+    _salvar_enderecos_usuario(favs_r, hist_r)
+
+    st.session_state["rota_origem"] = str(snap.get("rota_origem") or "")
+    st.session_state["rota_num_origem"] = str(snap.get("rota_num_origem") or "")
+    st.session_state["rota_destino"] = str(snap.get("rota_destino") or "")
+    st.session_state["rota_num_destino"] = str(snap.get("rota_num_destino") or "")
+    st.session_state["rota_extras"] = list(snap.get("rota_extras") or [])
+    st.session_state["rota_ida_volta"] = bool(snap.get("rota_ida_volta", False))
+    st.session_state["rota_pedagio_manual"] = float(snap.get("rota_pedagio_manual", 0.0))
+
+    st.session_state["wseq"] = int(st.session_state.get("wseq") or 1) + 1
+    st.session_state["_manut_col_seq"] = int(st.session_state.get("_manut_col_seq") or 0) + 1
+    st.session_state["_agenda_col_seq"] = int(st.session_state.get("_agenda_col_seq") or 0) + 1
+    st.session_state["_rota_swap_seq"] = int(st.session_state.get("_rota_swap_seq") or 0) + 1
+    st.session_state["chk_rota_iv"] = bool(snap.get("rota_ida_volta", False))
+    st.session_state["inp_ped_rota_manual"] = float(snap.get("rota_pedagio_manual", 0.0))
+
+    _salvar_dados_persistidos(_montar_pacote_dados(cfg_rest), forcar_cloud=False)
+
+
+def _registrar_snapshot_undo() -> None:
+    snap = _capturar_snapshot_undo()
+    sig = _assinatura_undo(snap)
+    stack = st.session_state.get("_undo_stack")
+    if not isinstance(stack, list) or not stack:
+        st.session_state["_undo_stack"] = [{"sig": sig, "snap": snap}]
+        st.session_state.pop("_undo_ignore_once", None)
+        return
+    if st.session_state.pop("_undo_ignore_once", False):
+        return
+    if stack[-1].get("sig") != sig:
+        stack.append({"sig": sig, "snap": snap})
+        if len(stack) > MAX_UNDO_STEPS:
+            del stack[: len(stack) - MAX_UNDO_STEPS]
+        st.session_state["_undo_stack"] = stack
+
+
+def _callback_desfazer_global() -> None:
+    stack = st.session_state.get("_undo_stack")
+    if not isinstance(stack, list) or len(stack) <= 1:
+        return
+    stack.pop()
+    anterior = stack[-1]["snap"]
+    st.session_state["_undo_stack"] = stack
+    st.session_state["_undo_ignore_once"] = True
+    _aplicar_snapshot_undo(anterior)
+    restantes = max(0, len(stack) - 1)
+    st.toast(f"Desfeito! ({restantes} passo(s) restante(s))", icon="↩️")
+
+
 def inicializar_estado() -> None:
     primeira_carga = "cfg" not in st.session_state
     if "cfg" not in st.session_state:
@@ -1994,6 +2096,8 @@ def main() -> None:
         """,
         unsafe_allow_html=True,
     )
+
+    ph_undo_bar = st.empty()
 
     aba_calc, aba_manut, aba_agenda, aba_dados = st.tabs(
         [
@@ -3614,6 +3718,63 @@ def main() -> None:
             st.session_state.pop("_ultimo_bkp_carro", None)
             st.toast("Dados restaurados para o padrão da planilha!", icon="↺")
             st.rerun()
+
+    # Atualiza histórico de Desfazer e renderiza barra global (botão + Ctrl+Z)
+    _registrar_snapshot_undo()
+    qtd_undo = max(0, len(st.session_state.get("_undo_stack") or []) - 1)
+    with ph_undo_bar.container():
+        u_sp, u_btn = st.columns([4.2, 1.15], vertical_alignment="center")
+        lbl_undo = f"↩️ Desfazer ({qtd_undo}) · Ctrl+Z" if qtd_undo > 0 else "↩️ Desfazer · Ctrl+Z"
+        u_btn.button(
+            lbl_undo,
+            disabled=(qtd_undo == 0),
+            use_container_width=True,
+            key="btn_desfazer_global",
+            on_click=_callback_desfazer_global,
+            help="Volta a última alteração feita no site (atalho: Ctrl+Z ou Cmd+Z).",
+        )
+
+    components.html(
+        """
+        <script>
+        (function () {
+          try {
+            var pWin = window.parent;
+            var pDoc = pWin && pWin.document;
+            if (!pWin || !pDoc) return;
+            if (pWin.__cgUndoKeyHookV1) return;
+            pWin.__cgUndoKeyHookV1 = true;
+
+            var lastTs = 0;
+            pDoc.addEventListener('keydown', function (ev) {
+              var key = (ev.key || '').toLowerCase();
+              var isUndo = (ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey && key === 'z';
+              if (!isUndo) return;
+
+              var ae = pDoc.activeElement;
+              var tag = ae && ae.tagName ? ae.tagName.toLowerCase() : '';
+              if (tag === 'textarea' || (ae && ae.isContentEditable)) return;
+
+              var btn = pDoc.querySelector('div[class*="st-key-btn_desfazer_global"] button');
+              if (!btn || btn.disabled) return;
+
+              var agora = Date.now();
+              if (agora - lastTs < 260) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                return;
+              }
+              lastTs = agora;
+              ev.preventDefault();
+              ev.stopPropagation();
+              btn.click();
+            }, true);
+          } catch (_) {}
+        })();
+        </script>
+        """,
+        height=0,
+    )
 
 
 if __name__ == "__main__":
