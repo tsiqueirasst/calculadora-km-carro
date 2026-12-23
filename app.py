@@ -709,6 +709,72 @@ CSS_GLOBAL = """
         color: #93C5FD;
         padding-top: 6px;
     }
+    /* Barra de rolagem horizontal dupla (topo + rodapé) no padrão da Imagem 5 */
+    .cg-top-scroll {
+        width: 100%;
+        height: 14px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        background: #061126;
+        box-sizing: border-box;
+        scrollbar-width: thin;
+        scrollbar-color: #64748B #0B1933;
+    }
+    .cg-top-scroll-tbl {
+        border: 2px solid #7DD3FC;
+        border-bottom: 1px solid rgba(125, 211, 252, 0.35);
+        border-radius: 2px 2px 0 0;
+        background: rgba(9, 20, 44, 0.96);
+        margin: 8px 0 0 0;
+    }
+    .cg-top-scroll-tbl + .cg-tbl-card {
+        margin-top: 0 !important;
+        border-top: none !important;
+    }
+    .cg-top-scroll-ed {
+        border-bottom: 1px solid rgba(56, 189, 248, 0.22);
+        background: #091630;
+    }
+    .cg-top-scroll-inner {
+        height: 1px;
+        pointer-events: none;
+    }
+    .cg-top-scroll::-webkit-scrollbar,
+    .cg-tbl-card::-webkit-scrollbar,
+    div[data-testid="stDataEditor"] ::-webkit-scrollbar,
+    div[data-testid="stDataFrame"] ::-webkit-scrollbar {
+        height: 10px;
+        width: 10px;
+    }
+    .cg-top-scroll::-webkit-scrollbar-track,
+    .cg-tbl-card::-webkit-scrollbar-track,
+    div[data-testid="stDataEditor"] ::-webkit-scrollbar-track,
+    div[data-testid="stDataFrame"] ::-webkit-scrollbar-track {
+        background: #0B1933;
+    }
+    .cg-top-scroll::-webkit-scrollbar-thumb,
+    .cg-tbl-card::-webkit-scrollbar-thumb,
+    div[data-testid="stDataEditor"] ::-webkit-scrollbar-thumb,
+    div[data-testid="stDataFrame"] ::-webkit-scrollbar-thumb {
+        background: #64748B;
+        border-radius: 999px;
+        border: 2px solid #0B1933;
+    }
+    .cg-top-scroll::-webkit-scrollbar-thumb:hover,
+    .cg-tbl-card::-webkit-scrollbar-thumb:hover,
+    div[data-testid="stDataEditor"] ::-webkit-scrollbar-thumb:hover,
+    div[data-testid="stDataFrame"] ::-webkit-scrollbar-thumb:hover {
+        background: #94A3B8;
+    }
+    div[class*="st-key-inp_reord_"] {
+        height: 0 !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+    }
     /* Tabelas HTML estilizadas (grade estilo Excel dark-blue) */
     .cg-tbl-card {
         border: 2px solid #7DD3FC;
@@ -1584,6 +1650,201 @@ def _completar_colunas_tempo_agenda(df_ag_raw: pd.DataFrame, df_manut_raw: pd.Da
             if ms_obs:
                 df_ag.at[idx_r, "Trocar a cada (meses)"] = int(ms_obs)
     return df_ag
+
+
+def _render_reordenador_linhas(
+    df_key: str,
+    col_seq_key: str,
+    prefix: str,
+    sub_col: str = "",
+) -> None:
+    df_cur = st.session_state.get(df_key)
+    if not isinstance(df_cur, pd.DataFrame) or len(df_cur) < 2:
+        return
+    with st.expander("↕️ Subir ou descer linhas (arraste ⠿ ou clique ▲ ▼)", expanded=False):
+        st.caption("Arraste pela alça **⠿** para qualquer posição ou clique em **▲ / ▼** para subir ou descer 1 linha:")
+        cmd_key = f"inp_reord_{prefix}"
+        cmd_val = st.text_input("cg_reord_cmd", value="", key=cmd_key, label_visibility="collapsed")
+        last_cmd_key = f"_last_reord_cmd_{prefix}"
+        if cmd_val and ":" in cmd_val and cmd_val != st.session_state.get(last_cmd_key):
+            st.session_state[last_cmd_key] = cmd_val
+            partes = cmd_val.split(":")
+            if len(partes) >= 2:
+                try:
+                    f_idx = int(partes[0])
+                    t_idx = int(partes[1])
+                    n_rows = len(df_cur)
+                    if 0 <= f_idx < n_rows and 0 <= t_idx < n_rows and f_idx != t_idx:
+                        ordem = list(range(n_rows))
+                        mov = ordem.pop(f_idx)
+                        ordem.insert(t_idx, mov)
+                        st.session_state[df_key] = df_cur.iloc[ordem].reset_index(drop=True)
+                        st.session_state[col_seq_key] = int(st.session_state.get(col_seq_key) or 0) + 1
+                        st.rerun()
+                except Exception:
+                    pass
+
+        linhas_html: List[str] = []
+        for idx_l in range(len(df_cur)):
+            row_l = df_cur.iloc[idx_l]
+            nome_l = _texto_limpo_celula(row_l.get("Item")) or f"(Linha {idx_l + 1})"
+            det_txt = ""
+            if sub_col and sub_col in df_cur.columns:
+                val_sub = row_l.get(sub_col)
+                if sub_col == "Preço (R$)":
+                    det_txt = fmt_brl(_parse_brl(val_sub), 2)
+                else:
+                    det_txt = _texto_limpo_celula(val_sub)
+            det_span = f'<span class="r-sub">{html.escape(det_txt)}</span>' if det_txt else ""
+            linhas_html.append(
+                f'<div class="r-row" data-idx="{idx_l}" draggable="true">'
+                f'<span class="r-handle" title="Arraste para mover">⠿</span>'
+                f'<span class="r-num">#{idx_l + 1}</span>'
+                f'<span class="r-name">{html.escape(nome_l)}</span>'
+                f'{det_span}'
+                f'<div class="r-btns">'
+                f'<button type="button" class="r-btn" data-act="up" data-idx="{idx_l}" {"disabled" if idx_l == 0 else ""} title="Subir 1 linha">▲</button>'
+                f'<button type="button" class="r-btn" data-act="down" data-idx="{idx_l}" {"disabled" if idx_l == len(df_cur) - 1 else ""} title="Descer 1 linha">▼</button>'
+                f'</div>'
+                f'</div>'
+            )
+
+        altura_box = min(360, max(120, len(df_cur) * 38 + 20))
+        html_lista = f"""
+        <style>
+          * {{ box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }}
+          body {{ margin: 0; padding: 2px; background: transparent; color: #E2E8F0; }}
+          .r-wrap {{
+            max-height: {altura_box - 6}px;
+            overflow-y: auto;
+            border: 1px solid rgba(56, 189, 248, 0.30);
+            border-radius: 10px;
+            background: #061126;
+            padding: 4px;
+          }}
+          .r-wrap::-webkit-scrollbar {{ width: 8px; }}
+          .r-wrap::-webkit-scrollbar-track {{ background: #0B1933; }}
+          .r-wrap::-webkit-scrollbar-thumb {{ background: #64748B; border-radius: 999px; }}
+          .r-row {{
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 10px;
+            margin: 3px 0;
+            border-radius: 8px;
+            background: rgba(13, 30, 61, 0.72);
+            border: 1px solid rgba(56, 189, 248, 0.18);
+            user-select: none;
+            transition: background 0.12s ease, border-color 0.12s ease;
+          }}
+          .r-row:hover {{
+            background: rgba(20, 46, 92, 0.88);
+            border-color: rgba(56, 189, 248, 0.45);
+          }}
+          .r-row.dragging {{ opacity: 0.45; }}
+          .r-row.drop-before {{ border-top: 2px solid #38BDF8; }}
+          .r-row.drop-after {{ border-bottom: 2px solid #38BDF8; }}
+          .r-handle {{ cursor: grab; color: #7DD3FC; font-size: 16px; line-height: 1; padding: 2px 4px; }}
+          .r-handle:active {{ cursor: grabbing; }}
+          .r-num {{ color: #7DD3FC; font-weight: 700; font-size: 12px; min-width: 28px; }}
+          .r-name {{ flex: 1; font-size: 13px; font-weight: 600; color: #F1F5F9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+          .r-sub {{ font-size: 12px; color: #93C5FD; margin-right: 6px; white-space: nowrap; }}
+          .r-btns {{ display: flex; gap: 4px; }}
+          .r-btn {{
+            background: rgba(15, 35, 72, 0.92);
+            color: #BAE6FD;
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            border-radius: 6px;
+            padding: 3px 8px;
+            font-size: 11px;
+            cursor: pointer;
+          }}
+          .r-btn:hover:not(:disabled) {{ background: #0EA5E9; color: #FFFFFF; border-color: #7DD3FC; }}
+          .r-btn:disabled {{ opacity: 0.30; cursor: not-allowed; }}
+        </style>
+        <div class="r-wrap" id="rWrap">{"".join(linhas_html)}</div>
+        <script>
+        (function() {{
+          var wrap = document.getElementById('rWrap');
+          if (!wrap) return;
+          var cmdClass = 'st-key-{cmd_key}';
+
+          function enviar(fromIdx, toIdx) {{
+            try {{
+              var pWin = window.parent;
+              var pDoc = pWin && pWin.document;
+              if (!pDoc) return;
+              var inp = pDoc.querySelector('div[class*="' + cmdClass + '"] input');
+              if (!inp) return;
+              var val = String(fromIdx) + ':' + String(toIdx) + ':' + String(Date.now());
+              var desc = Object.getOwnPropertyDescriptor(pWin.HTMLInputElement.prototype, 'value');
+              if (desc && desc.set) desc.set.call(inp, val); else inp.value = val;
+              inp.dispatchEvent(new pWin.Event('input', {{ bubbles: true }}));
+              inp.dispatchEvent(new pWin.KeyboardEvent('keydown', {{ key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true }}));
+            }} catch (_) {{}}
+          }}
+
+          wrap.addEventListener('click', function(ev) {{
+            var b = ev.target && ev.target.closest ? ev.target.closest('.r-btn') : null;
+            if (!b || b.disabled) return;
+            var idx = parseInt(b.getAttribute('data-idx'), 10);
+            var act = b.getAttribute('data-act');
+            if (isNaN(idx)) return;
+            if (act === 'up' && idx > 0) enviar(idx, idx - 1);
+            if (act === 'down') enviar(idx, idx + 1);
+          }});
+
+          var dragFrom = null;
+          var dropTo = null;
+          function limparDrop() {{
+            wrap.querySelectorAll('.r-row').forEach(function(el) {{
+              el.classList.remove('drop-before', 'drop-after');
+            }});
+          }}
+          wrap.addEventListener('dragstart', function(ev) {{
+            var r = ev.target && ev.target.closest ? ev.target.closest('.r-row') : null;
+            if (!r) return;
+            dragFrom = parseInt(r.getAttribute('data-idx'), 10);
+            r.classList.add('dragging');
+            if (ev.dataTransfer) {{
+              ev.dataTransfer.effectAllowed = 'move';
+              ev.dataTransfer.setData('text/plain', String(dragFrom));
+            }}
+          }});
+          wrap.addEventListener('dragend', function() {{
+            wrap.querySelectorAll('.r-row').forEach(function(el) {{ el.classList.remove('dragging'); }});
+            limparDrop();
+            dragFrom = null;
+            dropTo = null;
+          }});
+          wrap.addEventListener('dragover', function(ev) {{
+            if (dragFrom === null) return;
+            ev.preventDefault();
+            var r = ev.target && ev.target.closest ? ev.target.closest('.r-row') : null;
+            if (!r) return;
+            var idx = parseInt(r.getAttribute('data-idx'), 10);
+            var rect = r.getBoundingClientRect();
+            var depois = (ev.clientY - rect.top) > (rect.height / 2);
+            limparDrop();
+            r.classList.add(depois ? 'drop-after' : 'drop-before');
+            var gap = depois ? idx + 1 : idx;
+            dropTo = gap > dragFrom ? gap - 1 : gap;
+          }});
+          wrap.addEventListener('drop', function(ev) {{
+            if (dragFrom === null) return;
+            ev.preventDefault();
+            var f = dragFrom, t = dropTo;
+            limparDrop();
+            dragFrom = null;
+            dropTo = null;
+            if (t !== null && !isNaN(f) && !isNaN(t) && f !== t) {{
+              enviar(f, t);
+            }}
+          }});
+        }})();
+        </script>
+        """
+        components.html(html_lista, height=altura_box)
 
 
 def inicializar_estado() -> None:
@@ -4474,6 +4735,103 @@ def main() -> None:
               ev.stopPropagation();
               btn.click();
             }, true);
+          } catch (_) {}
+        })();
+        </script>
+        """,
+        height=0,
+    )
+
+    components.html(
+        """
+        <script>
+        (function () {
+          try {
+            var pWin = window.parent;
+            var pDoc = pWin && pWin.document;
+            if (!pWin || !pDoc) return;
+
+            function acharScrollerInterno(root) {
+              if (!root) return null;
+              var dvn = root.querySelector('.dvn-scroller, [class*="dvn-scroller"]');
+              if (dvn) return dvn;
+              var all = root.querySelectorAll('div');
+              for (var i = 0; i < all.length; i++) {
+                var el = all[i];
+                if (el.classList && el.classList.contains('cg-top-scroll')) continue;
+                if (el.scrollWidth > el.clientWidth + 4) {
+                  var cs = pWin.getComputedStyle(el);
+                  if (cs.overflowX === 'auto' || cs.overflowX === 'scroll') return el;
+                }
+              }
+              return null;
+            }
+
+            function sincronizarPar(topBar, scroller, larguraConteudo, larguraVisivel) {
+              var inner = topBar.firstElementChild;
+              if (!inner) {
+                inner = pDoc.createElement('div');
+                inner.className = 'cg-top-scroll-inner';
+                topBar.appendChild(inner);
+              }
+              var precisa = larguraConteudo > larguraVisivel + 2;
+              topBar.style.display = precisa ? 'block' : 'none';
+              if (precisa) {
+                inner.style.width = larguraConteudo + 'px';
+                if (Math.abs(topBar.scrollLeft - scroller.scrollLeft) > 1) {
+                  topBar.scrollLeft = scroller.scrollLeft;
+                }
+              }
+              if (topBar.dataset.cgSyncBound !== '1') {
+                topBar.dataset.cgSyncBound = '1';
+                var lockTop = false, lockBot = false;
+                topBar.addEventListener('scroll', function () {
+                  if (lockTop) { lockTop = false; return; }
+                  lockBot = true;
+                  scroller.scrollLeft = topBar.scrollLeft;
+                }, { passive: true });
+                scroller.addEventListener('scroll', function () {
+                  if (lockBot) { lockBot = false; return; }
+                  lockTop = true;
+                  topBar.scrollLeft = scroller.scrollLeft;
+                }, { passive: true });
+              }
+            }
+
+            function aplicarBarrasDuplas() {
+              // 1) Tabelas HTML (.cg-tbl-card — Imagem 3)
+              pDoc.querySelectorAll('.cg-tbl-card').forEach(function (card) {
+                var prev = card.previousElementSibling;
+                var topBar = (prev && prev.classList.contains('cg-top-scroll-tbl')) ? prev : null;
+                if (!topBar) {
+                  topBar = pDoc.createElement('div');
+                  topBar.className = 'cg-top-scroll cg-top-scroll-tbl';
+                  card.parentNode.insertBefore(topBar, card);
+                }
+                sincronizarPar(topBar, card, card.scrollWidth, card.clientWidth);
+              });
+
+              // 2) Tabelas editáveis / dataframe (stDataEditor e stDataFrame — Imagens 1 e 2)
+              pDoc.querySelectorAll('div[data-testid="stDataEditor"], div[data-testid="stDataFrame"]').forEach(function (ed) {
+                var scroller = acharScrollerInterno(ed);
+                if (!scroller) return;
+                var first = ed.firstElementChild;
+                var topBar = (first && first.classList.contains('cg-top-scroll-ed')) ? first : null;
+                if (!topBar) {
+                  topBar = pDoc.createElement('div');
+                  topBar.className = 'cg-top-scroll cg-top-scroll-ed';
+                  ed.insertBefore(topBar, ed.firstChild);
+                }
+                sincronizarPar(topBar, scroller, scroller.scrollWidth, scroller.clientWidth);
+              });
+            }
+
+            if (!pWin.__cgDualScrollV1) {
+              pWin.__cgDualScrollV1 = true;
+              pWin.setInterval(aplicarBarrasDuplas, 350);
+              pWin.addEventListener('resize', aplicarBarrasDuplas, { passive: true });
+            }
+            aplicarBarrasDuplas();
           } catch (_) {}
         })();
         </script>
