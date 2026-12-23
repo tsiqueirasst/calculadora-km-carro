@@ -923,25 +923,25 @@ MANUTENCAO_PADRAO: List[Dict[str, Any]] = [
 ]
 
 AGENDA_PADRAO: List[Dict[str, Any]] = [
-    {"Item": "Encerar", "Última Troca (Data)": None, "Trocar a cada (meses)": 6, "Próxima Troca (km)": None, "Data / Observação": "a partir de 01/27"},
-    {"Item": "Bateria", "Última Troca (Data)": "2024-03-11", "Trocar a cada (meses)": 30, "Próxima Troca (km)": None, "Data / Observação": "Troquei 11/03/24"},
-    {"Item": "Revisão Completa", "Última Troca (Data)": None, "Trocar a cada (meses)": 12, "Próxima Troca (km)": 250000.0, "Data / Observação": ""},
-    {"Item": "Óleo motor + Filtro do óleo", "Última Troca (Data)": "2026-12-11", "Trocar a cada (meses)": 12, "Próxima Troca (km)": None, "Data / Observação": "Troquei dia 11/12/2026 (xxx km)"},
-    {"Item": "Filtro de ar do motor", "Última Troca (Data)": None, "Trocar a cada (meses)": 12, "Próxima Troca (km)": 234000.0, "Data / Observação": ""},
-    {"Item": "Alinhamento e balanceamento, rodízio de pneu em X", "Última Troca (Data)": None, "Trocar a cada (meses)": 12, "Próxima Troca (km)": 234000.0, "Data / Observação": ""},
-    {"Item": "Filtro do combustível", "Última Troca (Data)": None, "Trocar a cada (meses)": 12, "Próxima Troca (km)": 234000.0, "Data / Observação": ""},
-    {"Item": "Filtro do ar condicionado", "Última Troca (Data)": None, "Trocar a cada (meses)": 12, "Próxima Troca (km)": 234000.0, "Data / Observação": ""},
-    {"Item": "Fluído de freio", "Última Troca (Data)": None, "Trocar a cada (meses)": 24, "Próxima Troca (km)": 234000.0, "Data / Observação": ""},
-    {"Item": "Pastilha de freio / Limpeza do freio", "Última Troca (Data)": None, "Trocar a cada (meses)": 24, "Próxima Troca (km)": 234000.0, "Data / Observação": ""},
-    {"Item": "Discos de freio", "Última Troca (Data)": None, "Trocar a cada (meses)": 48, "Próxima Troca (km)": 234000.0, "Data / Observação": ""},
-    {"Item": "Pneu", "Última Troca (Data)": None, "Trocar a cada (meses)": 60, "Próxima Troca (km)": 250000.0, "Data / Observação": ""},
-    {"Item": "Kit Correia dentada", "Última Troca (Data)": None, "Trocar a cada (meses)": 48, "Próxima Troca (km)": 250000.0, "Data / Observação": ""},
-    {"Item": "Fluído do radiador", "Última Troca (Data)": None, "Trocar a cada (meses)": 24, "Próxima Troca (km)": 250000.0, "Data / Observação": "Completando a 250.000 km"},
-    {"Item": "Fluído da Transmissão / Direção Hidráulica", "Última Troca (Data)": None, "Trocar a cada (meses)": 36, "Próxima Troca (km)": 250000.0, "Data / Observação": "Completando a 250.000 km"},
-    {"Item": "Correia do alternador", "Última Troca (Data)": None, "Trocar a cada (meses)": 48, "Próxima Troca (km)": 250000.0, "Data / Observação": ""},
-    {"Item": "Velas de ignição", "Última Troca (Data)": None, "Trocar a cada (meses)": 36, "Próxima Troca (km)": 250000.0, "Data / Observação": ""},
-    {"Item": "Óleo do câmbio", "Última Troca (Data)": None, "Trocar a cada (meses)": 48, "Próxima Troca (km)": 250000.0, "Data / Observação": ""},
-    {"Item": "Bomba d'água", "Última Troca (Data)": None, "Trocar a cada (meses)": 60, "Próxima Troca (km)": 250000.0, "Data / Observação": ""},
+    {"Item": "Encerar", "Última Troca (Data)": None, "Km da Última Troca": None, "Trocar a cada (meses)": 6, "Próxima Troca (km)": None, "Data / Observação": "a partir de 01/27"},
+    {"Item": "Bateria", "Última Troca (Data)": "2024-03-11", "Km da Última Troca": None, "Trocar a cada (meses)": 30, "Próxima Troca (km)": None, "Data / Observação": "Troquei 11/03/24"},
+    {"Item": "Revisão Completa", "Última Troca (Data)": None, "Km da Última Troca": None, "Trocar a cada (meses)": 12, "Próxima Troca (km)": 250000.0, "Data / Observação": ""},
+    {"Item": "Óleo motor + Filtro do óleo", "Última Troca (Data)": "2026-12-11", "Km da Última Troca": None, "Trocar a cada (meses)": 12, "Próxima Troca (km)": None, "Data / Observação": "Troquei dia 11/12/2026 (xxx km)"},
+    {"Item": "Filtro de ar do motor", "Última Troca (Data)": None, "Km da Última Troca": None, "Trocar a cada (meses)": 12, "Próxima Troca (km)": 234000.0, "Data / Observação": ""},
+    {"Item": "Alinhamento e balanceamento, rodízio de pneu em X", "Última Troca (Data)": None, "Km da Última Troca": None, "Trocar a cada (meses)": 12, "Próxima Troca (km)": 234000.0, "Data / Observação": ""},
+    {"Item": "Filtro do combustível", "Última Troca (Data)": None, "Km da Última Troca": None, "Trocar a cada (meses)": 12, "Próxima Troca (km)": 234000.0, "Data / Observação": ""},
+    {"Item": "Filtro do ar condicionado", "Última Troca (Data)": None, "Km da Última Troca": None, "Trocar a cada (meses)": 12, "Próxima Troca (km)": 234000.0, "Data / Observação": ""},
+    {"Item": "Fluído de freio", "Última Troca (Data)": None, "Km da Última Troca": None, "Trocar a cada (meses)": 24, "Próxima Troca (km)": 234000.0, "Data / Observação": ""},
+    {"Item": "Pastilha de freio / Limpeza do freio", "Última Troca (Data)": None, "Km da Última Troca": None, "Trocar a cada (meses)": 24, "Próxima Troca (km)": 234000.0, "Data / Observação": ""},
+    {"Item": "Discos de freio", "Última Troca (Data)": None, "Km da Última Troca": None, "Trocar a cada (meses)": 48, "Próxima Troca (km)": 234000.0, "Data / Observação": ""},
+    {"Item": "Pneu", "Última Troca (Data)": None, "Km da Última Troca": None, "Trocar a cada (meses)": 60, "Próxima Troca (km)": 250000.0, "Data / Observação": ""},
+    {"Item": "Kit Correia dentada", "Última Troca (Data)": None, "Km da Última Troca": None, "Trocar a cada (meses)": 48, "Próxima Troca (km)": 250000.0, "Data / Observação": ""},
+    {"Item": "Fluído do radiador", "Última Troca (Data)": None, "Km da Última Troca": None, "Trocar a cada (meses)": 24, "Próxima Troca (km)": 250000.0, "Data / Observação": "Completando a 250.000 km"},
+    {"Item": "Fluído da Transmissão / Direção Hidráulica", "Última Troca (Data)": None, "Km da Última Troca": None, "Trocar a cada (meses)": 36, "Próxima Troca (km)": 250000.0, "Data / Observação": "Completando a 250.000 km"},
+    {"Item": "Correia do alternador", "Última Troca (Data)": None, "Km da Última Troca": None, "Trocar a cada (meses)": 48, "Próxima Troca (km)": 250000.0, "Data / Observação": ""},
+    {"Item": "Velas de ignição", "Última Troca (Data)": None, "Km da Última Troca": None, "Trocar a cada (meses)": 36, "Próxima Troca (km)": 250000.0, "Data / Observação": ""},
+    {"Item": "Óleo do câmbio", "Última Troca (Data)": None, "Km da Última Troca": None, "Trocar a cada (meses)": 48, "Próxima Troca (km)": 250000.0, "Data / Observação": ""},
+    {"Item": "Bomba d'água", "Última Troca (Data)": None, "Km da Última Troca": None, "Trocar a cada (meses)": 60, "Próxima Troca (km)": 250000.0, "Data / Observação": ""},
 ]
 
 
@@ -1031,19 +1031,32 @@ def _parse_data_br(val: Any) -> Optional[date]:
     s = str(val).strip()
     if not s or s.lower() in ("none", "nat", "nan", "—", "-"):
         return None
-    m_iso = re.search(r"(\d{4})-(\d{2})-(\d{2})", s)
+    if s.lower() == "hoje":
+        return date.today()
+    m_iso = re.search(r"(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})", s)
     if m_iso:
         try:
             return date(int(m_iso.group(1)), int(m_iso.group(2)), int(m_iso.group(3)))
         except Exception:
             pass
-    m_br = re.search(r"(\d{1,2})/(\d{1,2})/(\d{2,4})", s)
+    m_br = re.search(r"(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{2,4})", s)
     if m_br:
         try:
             d_i, m_i, y_i = int(m_br.group(1)), int(m_br.group(2)), int(m_br.group(3))
             if y_i < 100:
                 y_i += 2000
             return date(y_i, m_i, d_i)
+        except Exception:
+            pass
+    so_dig = re.sub(r"\D", "", s)
+    if len(so_dig) == 8:
+        try:
+            return date(int(so_dig[4:8]), int(so_dig[2:4]), int(so_dig[0:2]))
+        except Exception:
+            pass
+    elif len(so_dig) == 6:
+        try:
+            return date(2000 + int(so_dig[4:6]), int(so_dig[2:4]), int(so_dig[0:2]))
         except Exception:
             pass
     return None
@@ -1506,6 +1519,7 @@ def _sincronizar_agenda_com_manutencao(
             nova_linha: Dict[str, Any] = {
                 "Item": nm,
                 "Última Troca (Data)": None,
+                "Km da Última Troca": None,
                 "Trocar a cada (meses)": meses_sug,
                 "Próxima Troca (km)": None,
                 "Data / Observação": " · ".join(partes_ref) if partes_ref else "Definir km ou data",
@@ -1517,7 +1531,7 @@ def _sincronizar_agenda_com_manutencao(
 
     if novas:
         df_n = pd.DataFrame(novas)
-        for col_req in ("Última Troca (Data)", "Trocar a cada (meses)"):
+        for col_req in ("Última Troca (Data)", "Km da Última Troca", "Trocar a cada (meses)"):
             if col_req not in df_ag.columns:
                 df_ag[col_req] = None
         df_ag = pd.concat([df_ag, df_n[df_ag.columns]], ignore_index=True)
@@ -1532,8 +1546,11 @@ def _completar_colunas_tempo_agenda(df_ag_raw: pd.DataFrame, df_manut_raw: pd.Da
     if "Última Troca (Data)" not in df_ag.columns:
         pos_u = list(df_ag.columns).index("Item") + 1
         df_ag.insert(pos_u, "Última Troca (Data)", None)
+    if "Km da Última Troca" not in df_ag.columns:
+        pos_k = list(df_ag.columns).index("Última Troca (Data)") + 1
+        df_ag.insert(pos_k, "Km da Última Troca", np.nan)
     if "Trocar a cada (meses)" not in df_ag.columns:
-        pos_t = list(df_ag.columns).index("Última Troca (Data)") + 1
+        pos_t = list(df_ag.columns).index("Km da Última Troca") + 1
         df_ag.insert(pos_t, "Trocar a cada (meses)", np.nan)
 
     mapa_meses: Dict[str, Optional[int]] = {}
@@ -1624,12 +1641,13 @@ def inicializar_estado() -> None:
             st.session_state["cfg"]["_agenda_v2_migrado"] = True
             migrou_algo = True
 
-        if not bool(st.session_state["cfg"].get("_agenda_v3_migrado")):
+        if not bool(st.session_state["cfg"].get("_agenda_v3_migrado")) or not bool(st.session_state["cfg"].get("_agenda_v4_migrado")):
             st.session_state["df_agenda"] = _completar_colunas_tempo_agenda(
                 st.session_state["df_agenda"],
                 st.session_state["df_manut"],
             )
             st.session_state["cfg"]["_agenda_v3_migrado"] = True
+            st.session_state["cfg"]["_agenda_v4_migrado"] = True
             migrou_algo = True
 
         pac_ini = _montar_pacote_dados(st.session_state["cfg"])
@@ -3890,16 +3908,29 @@ def main() -> None:
         )
         ag_col_seq = int(st.session_state.get("_agenda_col_seq") or 0)
         df_ag_base = st.session_state["df_agenda"].copy()
-        if "Última Troca (Data)" not in df_ag_base.columns or "Trocar a cada (meses)" not in df_ag_base.columns:
+        if any(c not in df_ag_base.columns for c in ("Última Troca (Data)", "Km da Última Troca", "Trocar a cada (meses)")):
             df_ag_base = _completar_colunas_tempo_agenda(df_ag_base, st.session_state["df_manut"])
             st.session_state["df_agenda"] = df_ag_base
         if "Data / Observação" in df_ag_base.columns:
             df_ag_base["Data / Observação"] = df_ag_base["Data / Observação"].apply(_texto_limpo_celula)
 
-        cols_ag_protegidas = {"Item", "Última Troca (Data)", "Trocar a cada (meses)", "Próxima Troca (km)"}
-        cols_ag_principais = {"Item", "Última Troca (Data)", "Trocar a cada (meses)", "Próxima Troca (km)", "Data / Observação"}
+        cols_ag_protegidas = {"Item", "Última Troca (Data)", "Km da Última Troca", "Trocar a cada (meses)", "Próxima Troca (km)"}
+        cols_ag_principais = {"Item", "Última Troca (Data)", "Km da Última Troca", "Trocar a cada (meses)", "Próxima Troca (km)", "Data / Observação"}
         cols_ag_extras_prev = [c for c in df_ag_base.columns if c not in cols_ag_principais]
         tem_obs_ag = "Data / Observação" in df_ag_base.columns
+
+        # Mapa de intervalos em km da aba Manutenção para calcular automaticamente a próxima troca quando Km da Última Troca for informado
+        mapa_interv_km: Dict[str, float] = {}
+        df_m_ref = st.session_state.get("df_manut")
+        if isinstance(df_m_ref, pd.DataFrame) and "Item" in df_m_ref.columns and "Intervalo (km)" in df_m_ref.columns:
+            for _, rm_ref in df_m_ref.iterrows():
+                ch_ref = _chave_canonica_item(rm_ref.get("Item"))
+                try:
+                    iv_ref = float(rm_ref.get("Intervalo (km)") or 0.0)
+                except Exception:
+                    iv_ref = 0.0
+                if ch_ref and iv_ref > 0:
+                    mapa_interv_km.setdefault(ch_ref, iv_ref)
 
         km_atual = float(cfg["km_atual"])
         registros_ag: List[Dict[str, Any]] = []
@@ -3914,20 +3945,41 @@ def main() -> None:
                 continue
             obs_s = _texto_limpo_celula(r.get("Data / Observação")) if tem_obs_ag else ""
 
-            # 1) Controle por Km
+            # 1) Controle por Km (usa Próxima Troca manual ou calcula Km da Última Troca + Intervalo da Manutenção)
+            km_ult_raw = r.get("Km da Última Troca")
+            km_ult_val: Optional[float] = None
+            if km_ult_raw is not None and not (isinstance(km_ult_raw, float) and np.isnan(km_ult_raw)):
+                try:
+                    ku_f = float(km_ult_raw)
+                    if ku_f > 0:
+                        km_ult_val = ku_f
+                except Exception:
+                    km_ult_val = None
+            km_ult_txt = f"{fmt_num(km_ult_val, 0)} km" if km_ult_val is not None else "—"
+
             prox_raw = r.get("Próxima Troca (km)")
             prox_val: Optional[float] = None
             if prox_raw is not None and not (isinstance(prox_raw, float) and np.isnan(prox_raw)):
                 try:
-                    prox_val = float(prox_raw)
+                    pv_f = float(prox_raw)
+                    if pv_f > 0:
+                        prox_val = pv_f
                 except Exception:
                     prox_val = None
+
+            prox_calc_auto = False
+            if prox_val is None and km_ult_val is not None:
+                iv_km_item = mapa_interv_km.get(_chave_canonica_item(item_s), 0.0)
+                if iv_km_item > 0:
+                    prox_val = km_ult_val + iv_km_item
+                    prox_calc_auto = True
+
             falta_km: Optional[float] = None
             grupo_km: Optional[int] = None
             if prox_val is not None and prox_val > 0:
                 falta_km = prox_val - km_atual
                 grupo_km = 0 if falta_km < 0 else (1 if falta_km <= 5000 else 2)
-                prox_km_txt = f"{fmt_num(prox_val, 0)} km"
+                prox_km_txt = f"{fmt_num(prox_val, 0)} km" + (" (calc.)" if prox_calc_auto else "")
             else:
                 prox_km_txt = "—"
 
@@ -4043,6 +4095,8 @@ def main() -> None:
                     "grupo_ord": grupo_ord,
                     "item_s": item_s,
                     "ult_dt_txt": ult_dt_txt,
+                    "km_ult_val": km_ult_val,
+                    "km_ult_txt": km_ult_txt,
                     "cada_txt": cada_txt,
                     "prox_dt_txt": prox_dt_txt,
                     "tempo_badge_html": tempo_badge_html,
@@ -4098,6 +4152,7 @@ def main() -> None:
             row_tds = [
                 f"<td><strong>{html.escape(reg['item_s'])}</strong></td>",
                 f'<td class="cg-center">{html.escape(reg["ult_dt_txt"])}</td>',
+                f'<td class="cg-center">{html.escape(reg["km_ult_txt"])}</td>',
                 f'<td class="cg-center">{html.escape(reg["cada_txt"])}</td>',
                 f'<td class="cg-center">{html.escape(reg["prox_dt_txt"])}</td>',
                 f'<td class="cg-center">{reg["tempo_badge_html"]}</td>',
@@ -4107,6 +4162,7 @@ def main() -> None:
             row_exp: Dict[str, Any] = {
                 "Item": reg["item_s"],
                 "Última Troca (Data)": reg["ult_dt_txt"],
+                "Km da Última Troca": reg["km_ult_val"],
                 "Trocar a cada": reg["cada_txt"],
                 "Próxima Data": reg["prox_dt_txt"],
                 "Tempo Restante": reg["tempo_status_txt"],
@@ -4128,6 +4184,7 @@ def main() -> None:
         hdr_ths = [
             "<th>Item</th>",
             "<th>Última Troca</th>",
+            "<th>Km na Troca</th>",
             "<th>A cada</th>",
             "<th>Próx. Data</th>",
             "<th>Tempo Restante</th>",
@@ -4187,7 +4244,7 @@ def main() -> None:
                     st.rerun()
         with ab_rem.popover("🗑️ Coluna", use_container_width=True):
             cols_rem_a = [c for c in df_ag_base.columns if c not in cols_ag_protegidas]
-            st.caption("As colunas **Item**, **Última Troca (Data)**, **Trocar a cada (meses)** e **Próxima Troca (km)** ficam protegidas pois alimentam os cálculos automáticos.")
+            st.caption("As colunas **Item**, **Última Troca (Data)**, **Km da Última Troca**, **Trocar a cada (meses)** e **Próxima Troca (km)** ficam protegidas pois alimentam os cálculos automáticos.")
             if cols_rem_a:
                 col_del_a = st.selectbox("Coluna para remover", options=cols_rem_a, key="sel_ag_del_col")
                 if st.button("Remover coluna", type="primary", use_container_width=True, key="btn_ag_del_col"):
@@ -4201,20 +4258,28 @@ def main() -> None:
 
         df_ag_view = df_ag_base.copy()
         if "Última Troca (Data)" in df_ag_view.columns:
-            df_ag_view["Última Troca (Data)"] = pd.Series(
-                [_parse_data_br(v) for v in df_ag_view["Última Troca (Data)"].tolist()],
-                index=df_ag_view.index,
-                dtype="object",
-            )
+            df_ag_view["Última Troca (Data)"] = [
+                (d.strftime("%d/%m/%Y") if (d := _parse_data_br(v)) is not None else "")
+                for v in df_ag_view["Última Troca (Data)"].tolist()
+            ]
+        if "Km da Última Troca" in df_ag_view.columns:
+            df_ag_view["Km da Última Troca"] = pd.to_numeric(df_ag_view["Km da Última Troca"], errors="coerce")
         if "Trocar a cada (meses)" in df_ag_view.columns:
             df_ag_view["Trocar a cada (meses)"] = pd.to_numeric(df_ag_view["Trocar a cada (meses)"], errors="coerce")
 
         col_cfg_ag_base: Dict[str, Any] = {
             "Item": st.column_config.TextColumn("Item", width="large"),
-            "Última Troca (Data)": st.column_config.DateColumn(
+            "Última Troca (Data)": st.column_config.TextColumn(
                 "Última Troca (Data)",
-                format="DD/MM/YYYY",
-                help="Clique na célula para escolher a data em que você fez a troca/serviço.",
+                width="small",
+                help="Digite rápido e aperte Enter ou clique fora: aceita 11/12/2026, 11/12/26, 11122026, 111226 ou hoje.",
+            ),
+            "Km da Última Troca": st.column_config.NumberColumn(
+                "Km da Última Troca",
+                min_value=0.0,
+                step=1000.0,
+                format="%.0f km",
+                help="Quilometragem que o carro estava quando você trocou a peça. Se Próxima Troca (km) estiver vazia, calcula automaticamente somando o intervalo da Manutenção!",
             ),
             "Trocar a cada (meses)": st.column_config.NumberColumn(
                 "Trocar a cada (meses)",
