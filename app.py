@@ -1771,8 +1771,7 @@ def main() -> None:
                 return col_obj.text_input(lbl, value=val_at, placeholder=ph, key=f"inp_{k_base}")
 
             # Caixa 1: Favoritos/Histórico rápido + Origem, Destino(s), Nº e Adicionar destino
-            with st.container():
-                st.markdown('<span class="cg-pbox-host" style="display:none;"></span>', unsafe_allow_html=True)
+            if modo_viagem == "rota":
                 dados_end_usr = _carregar_enderecos_usuario()
                 favs_usr = dados_end_usr["favoritos"]
                 hist_usr = dados_end_usr["historico"]
@@ -2132,6 +2131,12 @@ def main() -> None:
                     """,
                     height=0,
                 )
+            else:
+                origem_in = ""
+                num_orig = ""
+                destino_in = ""
+                num_dest = ""
+                extras_novos = []
 
             origem_completa = _combinar_endereco_com_numero(origem_in, num_orig)
             destinos_completos = [
