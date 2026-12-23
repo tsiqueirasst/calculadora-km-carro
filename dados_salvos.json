@@ -1,0 +1,242 @@
+{
+  "versao": 2,
+  "salvo_em": "2026-12-23T06:53:01",
+  "cfg": {
+    "veiculo": "FORD FOCUS HATCH 1.6 2013",
+    "km_atual": 226000.0,
+    "preco_gasolina": 5.94,
+    "preco_etanol": 3.89,
+    "consumo_cidade_gas": 9.7,
+    "consumo_cidade_eta": 6.5,
+    "consumo_rodovia_gas": 11.7,
+    "consumo_rodovia_eta": 9.2,
+    "km_viagem": 485.0,
+    "pedagios": 40.1,
+    "modo_viagem": "rota",
+    "notas": "bico e vela quando trocar? qual o preço?"
+  },
+  "manutencao": [
+    {
+      "Item": "Óleo motor + Filtro do óleo",
+      "Preço (R$)": 270.0,
+      "Intervalo (km)": 10000.0,
+      "Observação": ""
+    },
+    {
+      "Item": "Filtro de ar do motor",
+      "Preço (R$)": 80.0,
+      "Intervalo (km)": 10000.0,
+      "Observação": ""
+    },
+    {
+      "Item": "Alinhamento e balanceamento",
+      "Preço (R$)": 160.0,
+      "Intervalo (km)": 10000.0,
+      "Observação": "Rodízio de pneu em X"
+    },
+    {
+      "Item": "Filtro de combustível",
+      "Preço (R$)": 30.0,
+      "Intervalo (km)": 10000.0,
+      "Observação": ""
+    },
+    {
+      "Item": "Filtro do ar condicionado",
+      "Preço (R$)": 30.0,
+      "Intervalo (km)": 10000.0,
+      "Observação": ""
+    },
+    {
+      "Item": "Fluído de freio",
+      "Preço (R$)": 80.0,
+      "Intervalo (km)": 20000.0,
+      "Observação": ""
+    },
+    {
+      "Item": "Pastilha de freio / Limpeza do freio",
+      "Preço (R$)": 450.0,
+      "Intervalo (km)": 30000.0,
+      "Observação": "Verificar a cada 10.000 km"
+    },
+    {
+      "Item": "Pneu (4 pneus + mão de obra)",
+      "Preço (R$)": 1492.22,
+      "Intervalo (km)": 40000.0,
+      "Observação": ""
+    },
+    {
+      "Item": "Kit Correia dentada",
+      "Preço (R$)": 352.0,
+      "Intervalo (km)": 40000.0,
+      "Observação": ""
+    },
+    {
+      "Item": "Fluído do radiador",
+      "Preço (R$)": 30.0,
+      "Intervalo (km)": 40000.0,
+      "Observação": ""
+    },
+    {
+      "Item": "Fluído da Transmissão / Direção Hidráulica",
+      "Preço (R$)": 150.0,
+      "Intervalo (km)": 40000.0,
+      "Observação": ""
+    },
+    {
+      "Item": "Correia do alternador",
+      "Preço (R$)": 225.0,
+      "Intervalo (km)": 40000.0,
+      "Observação": ""
+    },
+    {
+      "Item": "Velas de ignição",
+      "Preço (R$)": 300.0,
+      "Intervalo (km)": 40000.0,
+      "Observação": ""
+    },
+    {
+      "Item": "Discos de freio / sensor de combustível (bóia)",
+      "Preço (R$)": 750.0,
+      "Intervalo (km)": 60000.0,
+      "Observação": ""
+    },
+    {
+      "Item": "Óleo do câmbio",
+      "Preço (R$)": 350.0,
+      "Intervalo (km)": 80000.0,
+      "Observação": ""
+    },
+    {
+      "Item": "Bomba d'água",
+      "Preço (R$)": 300.0,
+      "Intervalo (km)": 75000.0,
+      "Observação": ""
+    }
+  ],
+  "agenda": [
+    {
+      "Item": "Encerar",
+      "Próxima Troca (km)": null,
+      "Data / Observação": "a partir de 01/27"
+    },
+    {
+      "Item": "Bateria",
+      "Próxima Troca (km)": null,
+      "Data / Observação": "Troquei 11/03/24"
+    },
+    {
+      "Item": "Revisão Completa",
+      "Próxima Troca (km)": 250000.0,
+      "Data / Observação": ""
+    },
+    {
+      "Item": "Óleo motor + Filtro do óleo",
+      "Próxima Troca (km)": null,
+      "Data / Observação": "Troquei dia 11/12/2026 (xxx km)"
+    },
+    {
+      "Item": "Filtro de ar do motor",
+      "Próxima Troca (km)": 234000.0,
+      "Data / Observação": ""
+    },
+    {
+      "Item": "Alinhamento e balanceamento, rodízio de pneu em X",
+      "Próxima Troca (km)": 234000.0,
+      "Data / Observação": ""
+    },
+    {
+      "Item": "Filtro do combustível",
+      "Próxima Troca (km)": 234000.0,
+      "Data / Observação": ""
+    },
+    {
+      "Item": "Filtro do ar condicionado",
+      "Próxima Troca (km)": 234000.0,
+      "Data / Observação": ""
+    },
+    {
+      "Item": "Fluído de freio",
+      "Próxima Troca (km)": 234000.0,
+      "Data / Observação": ""
+    },
+    {
+      "Item": "Pastilha de freio / Limpeza do freio",
+      "Próxima Troca (km)": 234000.0,
+      "Data / Observação": ""
+    },
+    {
+      "Item": "Discos de freio",
+      "Próxima Troca (km)": 234000.0,
+      "Data / Observação": ""
+    },
+    {
+      "Item": "Pneu",
+      "Próxima Troca (km)": 250000.0,
+      "Data / Observação": ""
+    },
+    {
+      "Item": "Kit Correia dentada",
+      "Próxima Troca (km)": 250000.0,
+      "Data / Observação": ""
+    },
+    {
+      "Item": "Fluído do radiador",
+      "Próxima Troca (km)": 250000.0,
+      "Data / Observação": "Completando a 250.000 km"
+    },
+    {
+      "Item": "Fluído da Transmissão / Direção Hidráulica",
+      "Próxima Troca (km)": 250000.0,
+      "Data / Observação": "Completando a 250.000 km"
+    },
+    {
+      "Item": "Correia do alternador",
+      "Próxima Troca (km)": 250000.0,
+      "Data / Observação": ""
+    },
+    {
+      "Item": "Velas de ignição",
+      "Próxima Troca (km)": 250000.0,
+      "Data / Observação": ""
+    },
+    {
+      "Item": "Óleo do câmbio",
+      "Próxima Troca (km)": 250000.0,
+      "Data / Observação": ""
+    },
+    {
+      "Item": "Bomba d'água",
+      "Próxima Troca (km)": 250000.0,
+      "Data / Observação": ""
+    }
+  ],
+  "favoritos_enderecos": [
+    {
+      "apelido": "Casa",
+      "endereco": "Rua João Velasco de Andrade, Santa Mônica, Uberlândia - Minas Gerais",
+      "numero": "430"
+    }
+  ],
+  "historico_enderecos": [
+    {
+      "endereco": "Rua Nege Cury, 188, Jardim Brasil, Araçatuba - São Paulo",
+      "numero": "188",
+      "usado_em": "23/12 06:39"
+    },
+    {
+      "endereco": "Rua João Velasco de Andrade, Santa Mônica, Uberlândia - Minas Gerais",
+      "numero": "430",
+      "usado_em": "23/12 06:39"
+    },
+    {
+      "endereco": "Presidente Prudente, São Paulo",
+      "numero": "",
+      "usado_em": "23/12 06:10"
+    },
+    {
+      "endereco": "Rua Nege Cury, Jardim Brasil, Araçatuba - São Paulo",
+      "numero": "188",
+      "usado_em": "23/12 06:10"
+    }
+  ]
+}
