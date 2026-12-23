@@ -816,11 +816,41 @@ def buscar_rotas_osrm(origem: str, destino: str) -> List[Dict[str, Any]]:
     return rotas
 
 
+def _extrair_numero_casa(texto: str) -> str:
+    s = str(texto or "").strip()
+    if not s:
+        return ""
+    m_pref = re.search(r"(?:,\s*|\s+)(?:n[º°.]?|num(?:ero)?)\s*(\d{1,5}[a-zA-Z]?)\b", s, re.I)
+    if m_pref:
+        return m_pref.group(1).strip()
+    m_virg = re.search(r",\s*(\d{1,5}[a-zA-Z]?)(?:\s*,|\s*$|\s+-)", s)
+    if m_virg:
+        return m_virg.group(1).strip()
+    m_fim = re.search(r"\b(?:rua|r\.|av|avenida|al\.|alameda|trav|travessa|estr|estrada|rod|rodovia|pça|praca|praça|largo|via)\b[^,\d]*\s+(\d{1,5}[a-zA-Z]?)(?:\s*,|\s*$)", s, re.I)
+    if m_fim:
+        return m_fim.group(1).strip()
+    return ""
+
+
+def _combinar_endereco_com_numero(endereco: str, numero: str) -> str:
+    end = str(endereco or "").strip()
+    num = str(numero or "").strip()
+    if not end or not num:
+        return end
+    if re.search(rf"(?:^|[\s,]){re.escape(num)}(?:[\s,]|$)", end, re.I):
+        return end
+    if "," in end:
+        prim, resto = end.split(",", 1)
+        return f"{prim.strip()}, {num}, {resto.strip()}"
+    return f"{end}, {num}"
+
+
 @st.cache_data(ttl=1800, show_spinner=False)
 def buscar_sugestoes_endereco(termo: str) -> List[str]:
     q_limpo = str(termo or "").strip()
     if len(q_limpo) < 3:
         return []
+    num_digitado = _extrair_numero_casa(q_limpo)
     q_enc = urllib.parse.quote_plus(q_limpo)
     urls = [
         f"https://photon.komoot.io/api/?q={q_enc}&limit=6&countrycode=BR&lat=-14.235&lon=-51.925",
@@ -837,6 +867,11 @@ def buscar_sugestoes_endereco(termo: str) -> List[str]:
         except Exception:
             continue
 
+    re_logradouro = re.compile(
+        r"^(rua|r\.|av|avenida|al\.|alameda|trav|travessa|estr|estrada|rod|rodovia|pça|praca|praça|largo|via)\b",
+        re.I,
+    )
+    sugestoes_prior: List[str] = []
     sugestoes: List[str] = []
     vistos = set()
     for feat in (data or {}).get("features") or []:
@@ -864,10 +899,24 @@ def buscar_sugestoes_endereco(termo: str) -> List[str]:
             partes.append(estado)
 
         texto = ", ".join(p for p in partes if p)
-        if texto and texto.lower() not in vistos:
+        if not texto:
+            continue
+
+        # Preserva o número digitado pelo usuário quando o OpenStreetMap não tem o número exato
+        eh_logradouro = bool(rua or re_logradouro.search(nome))
+        injetou_num = False
+        if num_digitado and not num and eh_logradouro:
+            texto_com_num = _combinar_endereco_com_numero(texto, num_digitado)
+            if texto_com_num.lower() not in vistos:
+                vistos.add(texto_com_num.lower())
+                sugestoes_prior.append(texto_com_num)
+                injetou_num = True
+
+        if not injetou_num and texto.lower() not in vistos:
             vistos.add(texto.lower())
             sugestoes.append(texto)
-    return sugestoes
+
+    return sugestoes_prior + sugestoes
 
 
 def _mercator_y(lat: float) -> float:
@@ -1164,13 +1213,13 @@ def main() -> None:
                 chave_g_at = key_tmp.strip()
 
             swap_seq = int(st.session_state.get("_rota_swap_seq") or 0)
-            rt_c1, rt_sw, rt_c2 = st.columns([4.7, 0.6, 4.7], vertical_alignment="bottom")
+            rt_c1, rt_n1, rt_sw, rt_c2, rt_n2 = st.columns([3.85, 0.85, 0.6, 3.85, 0.85], vertical_alignment="bottom")
             if SEARCHBOX_DISPONIVEL and st_searchbox is not None:
                 with rt_c1:
                     orig_sel = st_searchbox(
                         buscar_sugestoes_endereco,
-                        label="📍 Origem (digite cidade ou endereço)",
-                        placeholder="Ex: Uberlândia, MG...",
+                        label="📍 Origem (cidade ou endereço)",
+                        placeholder="Ex: Rua João Velasco de Andrade, Uberlândia...",
                         default=st.session_state.get("rota_origem") or None,
                         debounce=300,
                         key=f"sb_rota_origem_{swap_seq}",
@@ -1178,7 +1227,7 @@ def main() -> None:
                 with rt_c2:
                     dest_sel = st_searchbox(
                         buscar_sugestoes_endereco,
-                        label="🏁 Destino (digite cidade ou endereço)",
+                        label="🏁 Destino (cidade ou endereço)",
                         placeholder="Ex: Araçatuba, SP...",
                         default=st.session_state.get("rota_destino") or None,
                         debounce=300,
@@ -1199,12 +1248,34 @@ def main() -> None:
                     placeholder="Ex: Araçatuba, SP",
                     key=f"inp_rota_destino_{swap_seq}",
                 )
+            num_orig = rt_n1.text_input(
+                "Nº",
+                value=str(st.session_state.get("rota_num_origem") or ""),
+                placeholder="Ex: 450",
+                key=f"inp_rota_num_orig_{swap_seq}",
+                help="Opcional: número da casa/prédio na origem.",
+            )
+            num_dest = rt_n2.text_input(
+                "Nº",
+                value=str(st.session_state.get("rota_num_destino") or ""),
+                placeholder="Ex: 120",
+                key=f"inp_rota_num_dest_{swap_seq}",
+                help="Opcional: número da casa/prédio no destino.",
+            )
             st.session_state["rota_origem"] = origem_in
             st.session_state["rota_destino"] = destino_in
+            st.session_state["rota_num_origem"] = num_orig.strip()
+            st.session_state["rota_num_destino"] = num_dest.strip()
             if rt_sw.button("⇄", use_container_width=True, key="btn_swap_rota", help="Inverter Origem e Destino"):
                 st.session_state["rota_origem"], st.session_state["rota_destino"] = destino_in, origem_in
+                st.session_state["rota_num_origem"], st.session_state["rota_num_destino"] = num_dest.strip(), num_orig.strip()
                 st.session_state["_rota_swap_seq"] = swap_seq + 1
                 st.rerun()
+
+            origem_completa = _combinar_endereco_com_numero(origem_in, num_orig)
+            destino_completa = _combinar_endereco_com_numero(destino_in, num_dest)
+            if (num_orig.strip() or num_dest.strip()) and (origem_completa or destino_completa):
+                st.caption(f"📌 Endereços completos: **{origem_completa or '—'}** → **{destino_completa or '—'}**")
 
             op_c1, op_c2, op_c3, op_c4 = st.columns([1.4, 1.15, 1.35, 1.3], vertical_alignment="bottom")
             tag_lbl = op_c1.selectbox(
@@ -1219,17 +1290,17 @@ def main() -> None:
             comp_sem_ped = op_c3.checkbox("Incluir sem pedágio", value=True, key="chk_rota_sem_ped", disabled=not bool(chave_g_at))
             btn_buscar_rota = op_c4.button("🔍 Buscar Rotas", type="primary", use_container_width=True, key="btn_buscar_rotas")
 
-            if origem_in.strip() and destino_in.strip():
+            if origem_completa and destino_completa:
                 url_gm = (
                     "https://www.google.com/maps/dir/?api=1"
-                    f"&origin={urllib.parse.quote_plus(origem_in.strip())}"
-                    f"&destination={urllib.parse.quote_plus(destino_in.strip())}"
+                    f"&origin={urllib.parse.quote_plus(origem_completa)}"
+                    f"&destination={urllib.parse.quote_plus(destino_completa)}"
                     "&travelmode=driving"
                 )
                 st.link_button("🗺️ Abrir esta rota no Google Maps ↗", url_gm)
 
             if btn_buscar_rota:
-                if not origem_in.strip() or not destino_in.strip():
+                if not origem_completa or not destino_completa:
                     st.warning("Informe a origem e o destino antes de buscar as rotas.")
                 else:
                     rotas_res: List[Dict[str, Any]] = []
@@ -1239,8 +1310,8 @@ def main() -> None:
                             try:
                                 rotas_res = buscar_rotas_google(
                                     chave_g_at,
-                                    origem_in.strip(),
-                                    destino_in.strip(),
+                                    origem_completa,
+                                    destino_completa,
                                     comparar_sem_pedagio=comp_sem_ped,
                                     toll_pass_enum=TOLL_PASS_OPCOES.get(tag_lbl, ""),
                                 )
@@ -1248,7 +1319,7 @@ def main() -> None:
                                 aviso_fb = f"⚠️ Falha no Google Routes API ({exc_g}). Usando OSRM gratuito como reserva (sem pedágio automático)."
                         if not rotas_res:
                             try:
-                                rotas_res = buscar_rotas_osrm(origem_in.strip(), destino_in.strip())
+                                rotas_res = buscar_rotas_osrm(origem_completa, destino_completa)
                             except Exception as exc_o:
                                 st.error(f"Não foi possível buscar rotas: {exc_o}")
                     if aviso_fb:
