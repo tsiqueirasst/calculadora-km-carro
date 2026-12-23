@@ -585,75 +585,97 @@ CSS_GLOBAL = """
         color: #FFFFFF !important;
     }
     /* Cards lado a lado para seleção da fonte de Km e Pedágios (Rota vs Manual) */
-    div[class*="st-key-rad_modo_viagem_"] div[data-testid="stRadio"] {
+    html body:not(#_cg) div[class*="st-key-rad_modo_viagem_"],
+    html body:not(#_cg) div[class*="st-key-rad_modo_viagem_"] > div,
+    html body:not(#_cg) div[class*="st-key-rad_modo_viagem_"] div[data-testid="stRadio"] {
+        display: block !important;
         width: 100% !important;
-        padding: 4px 0 6px 0 !important;
+        min-width: 100% !important;
+        max-width: 100% !important;
+        align-self: stretch !important;
+        box-sizing: border-box !important;
     }
-    div[class*="st-key-rad_modo_viagem_"] [data-testid="stWidgetLabel"] {
+    html body:not(#_cg) div[class*="st-key-rad_modo_viagem_"] div[data-testid="stRadio"] {
+        padding: 4px 0 8px 0 !important;
+    }
+    html body:not(#_cg) div[class*="st-key-rad_modo_viagem_"] [data-testid="stWidgetLabel"] {
         display: flex !important;
         justify-content: center !important;
+        align-items: center !important;
+        align-self: stretch !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        text-align: center !important;
+        margin: 0 0 12px 0 !important;
+    }
+    html body:not(#_cg) div[class*="st-key-rad_modo_viagem_"] [data-testid="stWidgetLabel"] > div,
+    html body:not(#_cg) div[class*="st-key-rad_modo_viagem_"] [data-testid="stWidgetLabel"] p {
         width: 100% !important;
         text-align: center !important;
-        margin: 0 0 10px 0 !important;
-    }
-    div[class*="st-key-rad_modo_viagem_"] [data-testid="stWidgetLabel"] p {
-        text-align: center !important;
-        font-size: 0.94rem !important;
+        font-size: 0.96rem !important;
         font-weight: 700 !important;
         color: #F1F5F9 !important;
         margin: 0 !important;
     }
-    div[class*="st-key-rad_modo_viagem_"] div[data-testid="stRadio"] > div[role="radiogroup"],
-    div[class*="st-key-rad_modo_viagem_"] div[data-testid="stRadio"] > div {
-        display: flex !important;
-        flex-direction: row !important;
-        flex-wrap: nowrap !important;
+    html body:not(#_cg) div[class*="st-key-rad_modo_viagem_"] div[role="radiogroup"],
+    html body:not(#_cg) div[class*="st-key-rad_modo_viagem_"] div[data-testid="stRadio"] > div {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
         width: 100% !important;
-        gap: 12px !important;
+        min-width: 100% !important;
+        max-width: 100% !important;
+        gap: 14px !important;
+        align-items: stretch !important;
+        box-sizing: border-box !important;
     }
-    div[class*="st-key-rad_modo_viagem_"] label:has(input[type="radio"]) {
-        flex: 1 1 0 !important;
+    html body:not(#_cg) div[class*="st-key-rad_modo_viagem_"] label:has(input[type="radio"]) {
+        width: 100% !important;
+        max-width: 100% !important;
         min-width: 0 !important;
+        height: 100% !important;
+        min-height: 62px !important;
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
         text-align: center !important;
-        min-height: 56px !important;
-        padding: 12px 18px !important;
+        padding: 14px 20px !important;
         margin: 0 !important;
         border-radius: 12px !important;
         background: rgba(11, 29, 58, 0.72) !important;
         border: 1.5px solid rgba(56, 189, 248, 0.42) !important;
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+        box-sizing: border-box !important;
         cursor: pointer !important;
         transition: all 0.16s ease !important;
     }
-    div[class*="st-key-rad_modo_viagem_"] label:has(input[type="radio"]):hover {
+    html body:not(#_cg) div[class*="st-key-rad_modo_viagem_"] label:has(input[type="radio"]):hover {
         background: rgba(19, 46, 88, 0.86) !important;
         border-color: rgba(125, 211, 252, 0.75) !important;
     }
-    div[class*="st-key-rad_modo_viagem_"] label:has(input[type="radio"]:checked) {
+    html body:not(#_cg) div[class*="st-key-rad_modo_viagem_"] label:has(input[type="radio"]:checked) {
         background: linear-gradient(90deg, #0EA5E9 0%, #22C3FA 50%, #0EA5E9 100%) !important;
         border-color: rgba(186, 230, 253, 0.92) !important;
         box-shadow: 0 0 18px rgba(56, 189, 248, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
     }
-    div[class*="st-key-rad_modo_viagem_"] label:has(input[type="radio"]) p {
+    html body:not(#_cg) div[class*="st-key-rad_modo_viagem_"] label:has(input[type="radio"]:not(:checked)) > div:first-child {
+        background: transparent !important;
+        border: 2px solid rgba(96, 165, 250, 0.80) !important;
+    }
+    html body:not(#_cg) div[class*="st-key-rad_modo_viagem_"] label:has(input[type="radio"]) p {
         color: #E2E8F0 !important;
-        font-size: 0.96rem !important;
+        font-size: 1.0rem !important;
         font-weight: 700 !important;
         margin: 0 !important;
         text-align: center !important;
+        white-space: nowrap !important;
     }
-    div[class*="st-key-rad_modo_viagem_"] label:has(input[type="radio"]:checked) p {
+    html body:not(#_cg) div[class*="st-key-rad_modo_viagem_"] label:has(input[type="radio"]:checked) p {
         color: #FFFFFF !important;
     }
     @media (max-width: 768px) {
-        div[class*="st-key-rad_modo_viagem_"] div[data-testid="stRadio"] > div[role="radiogroup"],
-        div[class*="st-key-rad_modo_viagem_"] div[data-testid="stRadio"] > div {
-            flex-wrap: wrap !important;
-        }
-        div[class*="st-key-rad_modo_viagem_"] label:has(input[type="radio"]) {
-            flex: 1 1 100% !important;
+        html body:not(#_cg) div[class*="st-key-rad_modo_viagem_"] div[role="radiogroup"],
+        html body:not(#_cg) div[class*="st-key-rad_modo_viagem_"] div[data-testid="stRadio"] > div {
+            grid-template-columns: 1fr !important;
         }
     }
     /* Tabelas HTML estilizadas (grade estilo Excel dark-blue) */
