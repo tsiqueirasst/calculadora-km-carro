@@ -746,6 +746,7 @@ CONFIG_PADRAO: Dict[str, Any] = {
     "consumo_rodovia_eta": 9.2,
     "km_viagem": 485.0,
     "pedagios": 40.10,
+    "modo_viagem": "manual",
     "notas": "bico e vela quando trocar? qual o preço?",
 }
 
@@ -1644,15 +1645,51 @@ def main() -> None:
                 cfg["preco_gasolina"] = r4_c1.number_input("Gasolina (R$/L)", min_value=0.01, value=float(cfg["preco_gasolina"]), step=0.05, format="%.2f", key=f"inp_pgas_{wseq}")
                 cfg["preco_etanol"] = r4_c2.number_input("Etanol (R$/L)", min_value=0.01, value=float(cfg["preco_etanol"]), step=0.05, format="%.2f", key=f"inp_peta_{wseq}")
 
+        op_modos_viagem = ["✍️ Km e Pedágios manuais", "🧭 Rota por Endereço / Cidade"]
+        sync_modo_v = st.session_state.pop("_sync_modo_viagem", None)
+        if sync_modo_v in ("manual", "rota"):
+            cfg["modo_viagem"] = sync_modo_v
+            st.session_state[f"rad_modo_viagem_{wseq}"] = (
+                op_modos_viagem[1] if sync_modo_v == "rota" else op_modos_viagem[0]
+            )
+        modo_viagem_salvo = str(cfg.get("modo_viagem") or "manual")
+        if f"rad_modo_viagem_{wseq}" not in st.session_state:
+            st.session_state[f"rad_modo_viagem_{wseq}"] = (
+                op_modos_viagem[1] if modo_viagem_salvo == "rota" else op_modos_viagem[0]
+            )
+        sel_modo_viagem = st.radio(
+            "📍 Fonte de Km e Pedágios usada nos cálculos do site:",
+            options=op_modos_viagem,
+            horizontal=True,
+            key=f"rad_modo_viagem_{wseq}",
+        )
+        modo_viagem = "rota" if sel_modo_viagem == op_modos_viagem[1] else "manual"
+        cfg["modo_viagem"] = modo_viagem
+
+        km_v_efetivo = float(cfg["km_viagem"])
+        ped_efetivo = float(cfg["pedagios"])
+        origem_calculo_lbl = f"Manual · {fmt_num(km_v_efetivo, 1)} km · Ped.: {fmt_brl(ped_efetivo, 2)}"
+
+        if modo_viagem == "manual":
             with st.container():
                 st.markdown('<span class="cg-pbox-host" style="display:none;"></span>', unsafe_allow_html=True)
                 r5_c1, r5_c2 = st.columns(2)
                 cfg["km_viagem"] = r5_c1.number_input("Km da viagem", min_value=0.0, value=float(cfg["km_viagem"]), step=10.0, format="%.1f", key=f"inp_kmv_{wseq}")
                 cfg["pedagios"] = r5_c2.number_input("Pedágios (R$)", min_value=0.0, value=float(cfg["pedagios"]), step=1.0, format="%.2f", key=f"inp_ped_{wseq}")
-                st.caption("💡 Quer puxar distância, rotas alternativas e pedágios automaticamente? Abra **🧭 Rota por Endereço / Cidade** logo abaixo.")
+                st.caption("✅ **Ativo nos cálculos:** todo o site está usando o Km e os Pedágios informados manualmente acima.")
+            km_v_efetivo = float(cfg["km_viagem"])
+            ped_efetivo = float(cfg["pedagios"])
+            origem_calculo_lbl = f"Manual · {fmt_num(km_v_efetivo, 1)} km · Ped.: {fmt_brl(ped_efetivo, 2)}"
 
         chave_g_at = ler_chave_google_routes()
-        with st.expander("🧭 Rota por Endereço / Cidade (Km + Pedágios Automáticos + Mapa)", expanded=bool(st.session_state.get("rotas_encontradas"))):
+        titulo_exp_rota = (
+            "🧭 Rota por Endereço / Cidade (Km + Pedágios Automáticos + Mapa) — Ativo"
+            if modo_viagem == "rota"
+            else "🧭 Rota por Endereço / Cidade (Km + Pedágios Automáticos + Mapa) — Inativo"
+        )
+        with st.expander(titulo_exp_rota, expanded=(modo_viagem == "rota")):
+            if modo_viagem == "manual":
+                st.info("ℹ️ Você está no modo **✍️ Km e Pedágios manuais**. Para usar uma rota automaticamente em todo o site, selecione **🧭 Rota por Endereço / Cidade** acima ou clique em **Usar esta rota** após buscar.")
             ph_quota_top = st.empty()
             if not chave_g_at:
                 st.caption("🟡 **Modo gratuito OSRM ativo** (puxa rotas, km, tempo e mapa sem chave). Para puxar **pedágios automáticos em R$**, configure `GOOGLE_MAPS_API_KEY` nos Secrets do Streamlit ou cole temporariamente abaixo.")
@@ -2252,17 +2289,30 @@ def main() -> None:
                     )
                     st.session_state["rota_idx_sel"] = novo_idx_r
                     rota_esc = rotas_salvas[novo_idx_r]
-                    if sr_c2.button("✅ Usar esta rota", type="primary", use_container_width=True, key="btn_aplicar_rota"):
-                        km_aplicar = round(float(rota_esc["km"]) * fator_iv, 1)
-                        cfg["km_viagem"] = km_aplicar
-                        if rota_esc.get("pedagio") is not None:
-                            cfg["pedagios"] = round(float(rota_esc["pedagio"]) * fator_iv, 2)
-                            msg_r = f"Rota aplicada: {fmt_num(km_aplicar, 1)} km e pedágios de {fmt_brl(cfg['pedagios'], 2)}!"
-                        else:
-                            msg_r = f"Distância aplicada: {fmt_num(km_aplicar, 1)} km (informe o pedágio manualmente)."
-                        st.session_state["wseq"] += 1
-                        st.toast(msg_r, icon="✅")
-                        st.rerun()
+                    km_esc_tot = float(rota_esc["km"]) * fator_iv
+                    dur_esc_tot = _fmt_duracao(float(rota_esc["duracao_s"]) * fator_iv)
+                    ped_esc_raw = rota_esc.get("pedagio")
+                    ped_esc_tot = (
+                        float(ped_esc_raw) * fator_iv
+                        if ped_esc_raw is not None
+                        else float(st.session_state.get("rota_pedagio_manual", 0.0))
+                    )
+                    if modo_viagem == "rota":
+                        if sr_c2.button("📋 Copiar p/ manual", use_container_width=True, key="btn_aplicar_rota"):
+                            cfg["km_viagem"] = round(km_esc_tot, 1)
+                            cfg["pedagios"] = round(ped_esc_tot, 2)
+                            st.session_state["wseq"] += 1
+                            st.toast(
+                                f"Copiado p/ manual: {fmt_num(cfg['km_viagem'], 1)} km e pedágios de {fmt_brl(cfg['pedagios'], 2)}!",
+                                icon="📋",
+                            )
+                            st.rerun()
+                    else:
+                        if sr_c2.button("✅ Usar esta rota", type="primary", use_container_width=True, key="btn_aplicar_rota"):
+                            st.session_state["_sync_modo_viagem"] = "rota"
+                            cfg["modo_viagem"] = "rota"
+                            st.toast(f"Modo Rota ativado: {fmt_num(km_esc_tot, 1)} km nos cálculos!", icon="🧭")
+                            st.rerun()
                     if sr_c3.button("Limpar", use_container_width=True, key="btn_limpar_rotas"):
                         st.session_state.pop("rotas_encontradas", None)
                         st.session_state.pop("rota_idx_sel", None)
@@ -2271,12 +2321,32 @@ def main() -> None:
                         st.session_state.pop("_ultimo_click_mapa_sig", None)
                         st.rerun()
 
-                    km_esc_tot = float(rota_esc["km"]) * fator_iv
-                    dur_esc_tot = _fmt_duracao(float(rota_esc["duracao_s"]) * fator_iv)
-                    ped_esc_raw = rota_esc.get("pedagio")
-                    ped_esc_tot = float(ped_esc_raw) * fator_iv if ped_esc_raw is not None else 0.0
-                    ped_esc_lbl = fmt_brl(ped_esc_tot, 2) if ped_esc_raw is not None else "Manual"
-                    ped_esc_sub = ("Sem pedágio" if ped_esc_tot == 0 else "Estimado automático") if ped_esc_raw is not None else "Modo gratuito OSRM"
+                    if ped_esc_raw is not None:
+                        ped_esc_lbl = fmt_brl(ped_esc_tot, 2)
+                        ped_esc_sub = "Sem pedágio" if ped_esc_tot == 0 else "Estimado automático"
+                    else:
+                        if modo_viagem == "rota":
+                            ped_m_val = st.number_input(
+                                "Pedágio manual desta rota (R$) — modo gratuito OSRM",
+                                min_value=0.0,
+                                value=float(st.session_state.get("rota_pedagio_manual", 0.0)),
+                                step=1.0,
+                                format="%.2f",
+                                key="inp_ped_rota_manual",
+                            )
+                            st.session_state["rota_pedagio_manual"] = float(ped_m_val)
+                            ped_esc_tot = float(ped_m_val)
+                        ped_esc_lbl = fmt_brl(ped_esc_tot, 2) if ped_esc_tot > 0 else "Manual"
+                        ped_esc_sub = "Modo gratuito OSRM (editável)"
+
+                    if modo_viagem == "rota":
+                        km_v_efetivo = km_esc_tot
+                        ped_efetivo = ped_esc_tot
+                        origem_calculo_lbl = (
+                            f"Rota: {rota_esc['nome']} {'(ida+volta)' if ida_volta else '(ida)'} · "
+                            f"{fmt_num(km_v_efetivo, 1)} km · Ped.: {fmt_brl(ped_efetivo, 2)}"
+                        )
+
                     c_comb_gas_esc = km_esc_tot * _safe_div(cfg["preco_gasolina"], cfg["consumo_rodovia_gas"])
                     c_comb_eta_esc = km_esc_tot * _safe_div(cfg["preco_etanol"], cfg["consumo_rodovia_eta"])
                     manut_rota_esc = km_esc_tot * custo_manut_km
@@ -2431,7 +2501,14 @@ def main() -> None:
                                 st.session_state["_sync_sel_rota_idx"] = idx_clicado
                                 st.rerun()
 
-        # Recalcula com os valores editados
+        if modo_viagem == "rota" and not rotas_salvas:
+            km_v_efetivo = 0.0
+            ped_efetivo = 0.0
+            origem_calculo_lbl = "Rota por Endereço — nenhuma rota buscada ainda (busque acima para calcular)"
+
+        st.caption(f"🎯 **Cálculos do site usando:** {origem_calculo_lbl}")
+
+        # Recalcula com os valores editados (da fonte selecionada: manual ou rota)
         km_cid_gas = _safe_div(cfg["preco_gasolina"], cfg["consumo_cidade_gas"])
         km_cid_eta = _safe_div(cfg["preco_etanol"], cfg["consumo_cidade_eta"])
         km_rod_gas = _safe_div(cfg["preco_gasolina"], cfg["consumo_rodovia_gas"])
@@ -2442,8 +2519,8 @@ def main() -> None:
         km_rod_gas_cm = km_rod_gas + custo_manut_km
         km_rod_eta_cm = km_rod_eta + custo_manut_km
 
-        km_v = float(cfg["km_viagem"])
-        ped = float(cfg["pedagios"])
+        km_v = float(km_v_efetivo)
+        ped = float(ped_efetivo)
         dif_manut_viagem = km_v * custo_manut_km
 
         c_cid_gas_sm = km_v * km_cid_gas + ped
@@ -2940,7 +3017,8 @@ def main() -> None:
             "historico_enderecos": dados_end_bkp["historico"],
         }
         bytes_json = json.dumps(pacote, ensure_ascii=False, indent=2).encode("utf-8")
-        bytes_xlsx = gerar_excel_completo(cfg, df_resumo_export, df_manut_calc, df_agenda_calc)
+        cfg_excel = {**cfg, "km_viagem": km_v, "pedagios": ped}
+        bytes_xlsx = gerar_excel_completo(cfg_excel, df_resumo_export, df_manut_calc, df_agenda_calc)
 
         dc1, dc2, dc3 = st.columns(3)
         dc1.download_button(
