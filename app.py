@@ -389,7 +389,64 @@ CSS_GLOBAL = """
         background: transparent !important;
         color: #E2E8F0 !important;
     }
-    /* Indicador vertical da rota (origem -> paradas -> destino) */
+    /* Alça drag-and-drop + indicador vertical da rota (origem -> paradas -> destino) */
+    div[class*="st-key-inp_cg_drag_cmd"] {
+        position: fixed !important;
+        left: -9999px !important;
+        top: -9999px !important;
+        width: 1px !important;
+        height: 1px !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+        overflow: hidden !important;
+    }
+    .cg-route-ctrl {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 44px;
+        margin-top: 22px;
+    }
+    .cg-drag-handle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #64748B;
+        font-size: 16px;
+        line-height: 1;
+        padding: 6px 2px;
+        cursor: grab;
+        user-select: none;
+        touch-action: none;
+        border-radius: 6px;
+        transition: color 0.15s ease, background 0.15s ease;
+    }
+    .cg-drag-handle:hover {
+        color: #38BDF8;
+        background: rgba(56, 189, 248, 0.12);
+    }
+    body.cg-dragging-rows,
+    body.cg-dragging-rows * {
+        cursor: grabbing !important;
+        user-select: none !important;
+    }
+    body.cg-dragging-rows iframe {
+        pointer-events: none !important;
+    }
+    div[data-testid="stHorizontalBlock"].cg-drag-row-active {
+        outline: 1.5px solid rgba(56, 189, 248, 0.80) !important;
+        border-radius: 10px !important;
+        opacity: 0.72 !important;
+    }
+    div[data-testid="stHorizontalBlock"].cg-drop-before {
+        box-shadow: inset 0 3px 0 0 #38BDF8 !important;
+        border-radius: 6px !important;
+    }
+    div[data-testid="stHorizontalBlock"].cg-drop-after {
+        box-shadow: inset 0 -3px 0 0 #38BDF8 !important;
+        border-radius: 6px !important;
+    }
     .cg-route-node {
         display: flex;
         flex-direction: column;
@@ -397,7 +454,7 @@ CSS_GLOBAL = """
         justify-content: center;
         height: 44px;
         position: relative;
-        margin-top: 22px;
+        margin-top: 0;
     }
     .cg-route-dot-orig {
         width: 14px;
@@ -1793,13 +1850,20 @@ def main() -> None:
                             _salvar_enderecos_usuario(favs_usr, [])
                             st.rerun()
 
+                drag_cmd_val = st.text_input("cg_drag_cmd", value="", key="inp_cg_drag_cmd", label_visibility="collapsed")
                 col_inputs, col_swap_side = st.columns([9.3, 0.7], vertical_alignment="center")
                 extras_novos: List[Dict[str, str]] = []
                 idx_rem_extra: Optional[int] = None
                 with col_inputs:
                     # Linha 1: Origem
-                    o_ico, o_end, o_num, o_act = st.columns([0.42, 7.68, 1.35, 0.55], vertical_alignment="top")
-                    o_ico.markdown('<div class="cg-route-node"><div class="cg-route-dot-orig"></div><div class="cg-route-line-down"></div></div>', unsafe_allow_html=True)
+                    o_ico, o_end, o_num, o_act = st.columns([0.62, 7.48, 1.35, 0.55], vertical_alignment="top")
+                    o_ico.markdown(
+                        '<div class="cg-route-ctrl">'
+                        '<span class="cg-drag-handle" data-cg-drag-idx="0" title="Arraste para reordenar">⠿</span>'
+                        '<div class="cg-route-node"><div class="cg-route-dot-orig"></div><div class="cg-route-line-down"></div></div>'
+                        '</div>',
+                        unsafe_allow_html=True,
+                    )
                     origem_in = _campo_endereco(
                         o_end,
                         "Origem (cidade ou endereço)",
@@ -1818,10 +1882,16 @@ def main() -> None:
 
                     # Linha 2: Destino 1
                     tem_extras = len(extras_raw) > 0
-                    d_ico, d_end, d_num, d_act = st.columns([0.42, 7.68, 1.35, 0.55], vertical_alignment="top")
+                    d_ico, d_end, d_num, d_act = st.columns([0.62, 7.48, 1.35, 0.55], vertical_alignment="top")
                     dot_cls_d1 = "cg-route-dot-mid" if tem_extras else "cg-route-dot-dest"
                     line_down_d1 = '<div class="cg-route-line-down"></div>' if tem_extras else ""
-                    d_ico.markdown(f'<div class="cg-route-node"><div class="cg-route-line-up"></div><div class="{dot_cls_d1}"></div>{line_down_d1}</div>', unsafe_allow_html=True)
+                    d_ico.markdown(
+                        '<div class="cg-route-ctrl">'
+                        '<span class="cg-drag-handle" data-cg-drag-idx="1" title="Arraste para reordenar">⠿</span>'
+                        f'<div class="cg-route-node"><div class="cg-route-line-up"></div><div class="{dot_cls_d1}"></div>{line_down_d1}</div>'
+                        '</div>',
+                        unsafe_allow_html=True,
+                    )
                     destino_in = _campo_endereco(
                         d_end,
                         "Destino 1 (parada)" if tem_extras else "Destino (cidade ou endereço)",
@@ -1841,10 +1911,16 @@ def main() -> None:
                     # Linhas extras: outros destinos / paradas
                     for i_ex, ex_item in enumerate(extras_raw):
                         eh_ultimo = i_ex == len(extras_raw) - 1
-                        ex_ico, ex_end, ex_num, ex_act = st.columns([0.42, 7.68, 1.35, 0.55], vertical_alignment="top")
+                        ex_ico, ex_end, ex_num, ex_act = st.columns([0.62, 7.48, 1.35, 0.55], vertical_alignment="top")
                         dot_cls_ex = "cg-route-dot-dest" if eh_ultimo else "cg-route-dot-mid"
                         line_down_ex = "" if eh_ultimo else '<div class="cg-route-line-down"></div>'
-                        ex_ico.markdown(f'<div class="cg-route-node"><div class="cg-route-line-up"></div><div class="{dot_cls_ex}"></div>{line_down_ex}</div>', unsafe_allow_html=True)
+                        ex_ico.markdown(
+                            '<div class="cg-route-ctrl">'
+                            f'<span class="cg-drag-handle" data-cg-drag-idx="{i_ex + 2}" title="Arraste para reordenar">⠿</span>'
+                            f'<div class="cg-route-node"><div class="cg-route-line-up"></div><div class="{dot_cls_ex}"></div>{line_down_ex}</div>'
+                            '</div>',
+                            unsafe_allow_html=True,
+                        )
                         lbl_ex = f"Destino final ({i_ex + 2})" if eh_ultimo else f"Destino {i_ex + 2} (parada)"
                         end_ex = _campo_endereco(
                             ex_end,
@@ -1864,6 +1940,25 @@ def main() -> None:
                         if ex_act.button("🗑️", key=f"btn_rem_ex_{i_ex}_{swap_seq}", help="Remover este destino"):
                             idx_rem_extra = i_ex
                         extras_novos.append({"end": end_ex, "num": num_ex.strip()})
+
+                if drag_cmd_val and ":" in drag_cmd_val and drag_cmd_val != st.session_state.get("_last_cg_drag_cmd"):
+                    st.session_state["_last_cg_drag_cmd"] = drag_cmd_val
+                    partes_d = drag_cmd_val.split(":")
+                    if len(partes_d) >= 2:
+                        try:
+                            d_from = int(partes_d[0])
+                            d_to = int(partes_d[1])
+                            todos_d = [(origem_in, num_orig.strip()), (destino_in, num_dest.strip())] + [(e["end"], e["num"]) for e in extras_novos]
+                            if 0 <= d_from < len(todos_d) and 0 <= d_to < len(todos_d) and d_from != d_to:
+                                item_mov = todos_d.pop(d_from)
+                                todos_d.insert(d_to, item_mov)
+                                st.session_state["rota_origem"], st.session_state["rota_num_origem"] = todos_d[0]
+                                st.session_state["rota_destino"], st.session_state["rota_num_destino"] = todos_d[1]
+                                st.session_state["rota_extras"] = [{"end": e, "num": n} for e, n in todos_d[2:]]
+                                st.session_state["_rota_swap_seq"] = swap_seq + 1
+                                st.rerun()
+                        except Exception:
+                            pass
 
                 if idx_rem_extra is not None:
                     extras_novos.pop(idx_rem_extra)
@@ -1892,6 +1987,120 @@ def main() -> None:
                         extras_novos.append({"end": "", "num": ""})
                         st.session_state["rota_extras"] = extras_novos
                         st.rerun()
+
+                components.html(
+                    """
+                    <script>
+                    (function () {
+                      try {
+                        var pWin = window.parent;
+                        var pDoc = pWin && pWin.document;
+                        if (!pWin || !pDoc) return;
+                        if (pWin.__cgRowDragV1) return;
+                        pWin.__cgRowDragV1 = true;
+
+                        var dragState = null;
+
+                        function coletarLinhas() {
+                          var handles = Array.prototype.slice.call(pDoc.querySelectorAll('.cg-drag-handle[data-cg-drag-idx]'));
+                          var lista = [];
+                          handles.forEach(function (h) {
+                            var row = h.closest('div[data-testid="stHorizontalBlock"]');
+                            var idx = parseInt(h.getAttribute('data-cg-drag-idx'), 10);
+                            if (row && !isNaN(idx)) {
+                              var r = row.getBoundingClientRect();
+                              lista.push({ idx: idx, el: row, top: r.top, bottom: r.bottom, mid: (r.top + r.bottom) / 2 });
+                            }
+                          });
+                          lista.sort(function (a, b) { return a.idx - b.idx; });
+                          return lista;
+                        }
+
+                        function limparClasses(linhas) {
+                          pDoc.body.classList.remove('cg-dragging-rows');
+                          (linhas || coletarLinhas()).forEach(function (it) {
+                            it.el.classList.remove('cg-drag-row-active', 'cg-drop-before', 'cg-drop-after');
+                          });
+                        }
+
+                        function enviarComando(fromIdx, toIdx) {
+                          var inp = pDoc.querySelector('div[class*="st-key-inp_cg_drag_cmd"] input');
+                          if (!inp) return;
+                          var val = String(fromIdx) + ':' + String(toIdx) + ':' + String(Date.now());
+                          var desc = Object.getOwnPropertyDescriptor(pWin.HTMLInputElement.prototype, 'value');
+                          if (desc && desc.set) {
+                            desc.set.call(inp, val);
+                          } else {
+                            inp.value = val;
+                          }
+                          inp.dispatchEvent(new pWin.Event('input', { bubbles: true }));
+                          inp.dispatchEvent(new pWin.KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true }));
+                          pWin.setTimeout(function () {
+                            try { inp.blur(); } catch (_) {}
+                          }, 25);
+                        }
+
+                        pDoc.addEventListener('pointerdown', function (ev) {
+                          var tgt = ev && ev.target;
+                          if (!tgt || !tgt.closest) return;
+                          var handle = tgt.closest('.cg-drag-handle[data-cg-drag-idx]');
+                          if (!handle) return;
+                          ev.preventDefault();
+                          var fromIdx = parseInt(handle.getAttribute('data-cg-drag-idx'), 10);
+                          var linhas = coletarLinhas();
+                          if (isNaN(fromIdx) || linhas.length < 2) return;
+                          var rowOrig = handle.closest('div[data-testid="stHorizontalBlock"]');
+                          if (!rowOrig) return;
+
+                          pDoc.body.classList.add('cg-dragging-rows');
+                          rowOrig.classList.add('cg-drag-row-active');
+                          dragState = { fromIdx: fromIdx, linhas: linhas, toIdx: fromIdx, gapIdx: fromIdx };
+                        }, true);
+
+                        pDoc.addEventListener('pointermove', function (ev) {
+                          if (!dragState) return;
+                          var y = ev.clientY;
+                          var linhas = dragState.linhas;
+                          var gapIdx = 0;
+                          for (var i = 0; i < linhas.length; i++) {
+                            if (y >= linhas[i].mid) {
+                              gapIdx = i + 1;
+                            }
+                          }
+                          var toIdx = gapIdx > dragState.fromIdx ? gapIdx - 1 : gapIdx;
+                          dragState.toIdx = toIdx;
+                          dragState.gapIdx = gapIdx;
+
+                          linhas.forEach(function (it) {
+                            it.el.classList.remove('cg-drop-before', 'cg-drop-after');
+                          });
+                          if (toIdx !== dragState.fromIdx) {
+                            if (gapIdx < linhas.length) {
+                              linhas[gapIdx].el.classList.add('cg-drop-before');
+                            } else {
+                              linhas[linhas.length - 1].el.classList.add('cg-drop-after');
+                            }
+                          }
+                        }, true);
+
+                        function finalizarArraste() {
+                          if (!dragState) return;
+                          var stAt = dragState;
+                          dragState = null;
+                          limparClasses(stAt.linhas);
+                          if (stAt.toIdx !== stAt.fromIdx) {
+                            enviarComando(stAt.fromIdx, stAt.toIdx);
+                          }
+                        }
+
+                        pDoc.addEventListener('pointerup', finalizarArraste, true);
+                        pDoc.addEventListener('pointercancel', finalizarArraste, true);
+                      } catch (_) {}
+                    })();
+                    </script>
+                    """,
+                    height=0,
+                )
 
             origem_completa = _combinar_endereco_com_numero(origem_in, num_orig)
             destinos_completos = [
