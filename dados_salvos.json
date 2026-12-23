@@ -1,6 +1,6 @@
 {
   "versao": 2,
-  "salvo_em": "2026-12-23T07:16:12",
+  "salvo_em": "2026-12-23T07:16:28",
   "cfg": {
     "veiculo": "FORD FOCUS HATCH 1.6 2013",
     "km_atual": 226000.0,
@@ -318,7 +318,7 @@
       "Observação": "Se o pedal estiver duro, alto ou patinando em subidas, programar substituição."
     },
     {
-      "Item": null,
+      "Item": "Lavar e encerar",
       "Preço (R$)": 0.0,
       "Intervalo (km)": null,
       "Tempo": "",
