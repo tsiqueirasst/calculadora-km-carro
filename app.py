@@ -697,6 +697,13 @@ CSS_GLOBAL = """
     /* Bordas e acabamento das tabelas editáveis (st.data_editor / st.dataframe) no padrão azul-escuro */
     html body:not(#_cg) div[data-testid="stDataEditor"],
     html body:not(#_cg) div[data-testid="stDataFrame"] {
+        border: none !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        overflow: visible !important;
+    }
+    html body:not(#_cg) div[data-testid="stDataEditor"] div[data-testid="stDataFrameResizable"],
+    html body:not(#_cg) div[data-testid="stDataFrame"] div[data-testid="stDataFrameResizable"] {
         border: 1px solid rgba(56, 189, 248, 0.28) !important;
         border-radius: 10px !important;
         background: #061126 !important;
@@ -713,6 +720,7 @@ CSS_GLOBAL = """
     .cg-top-scroll {
         width: 100%;
         height: 14px;
+        min-height: 14px;
         overflow-x: auto;
         overflow-y: hidden;
         background: #061126;
@@ -732,8 +740,10 @@ CSS_GLOBAL = """
         border-top: none !important;
     }
     .cg-top-scroll-ed {
-        border-bottom: 1px solid rgba(56, 189, 248, 0.22);
+        border: 1px solid rgba(56, 189, 248, 0.28);
+        border-radius: 8px;
         background: #091630;
+        margin: 0 0 4px 0;
     }
     .cg-top-scroll-inner {
         height: 1px;
@@ -4799,7 +4809,7 @@ def main() -> None:
               for (var i = 0; i < all.length; i++) {
                 var el = all[i];
                 if (el.classList && el.classList.contains('cg-top-scroll')) continue;
-                if (el.scrollWidth > el.clientWidth + 4) {
+                if (el.scrollWidth > el.clientWidth + 4 && el.clientWidth > 50) {
                   var cs = pWin.getComputedStyle(el);
                   if (cs.overflowX === 'auto' || cs.overflowX === 'scroll') return el;
                 }
@@ -4807,34 +4817,47 @@ def main() -> None:
               return null;
             }
 
-            function sincronizarPar(topBar, scroller, larguraConteudo, larguraVisivel) {
+            function sincronizarPar(topBar, scroller, larguraConteudo, larguraVisivel, larguraBarra) {
               var inner = topBar.firstElementChild;
               if (!inner) {
                 inner = pDoc.createElement('div');
                 inner.className = 'cg-top-scroll-inner';
                 topBar.appendChild(inner);
               }
-              var precisa = larguraConteudo > larguraVisivel + 2;
+              var precisa = larguraConteudo > larguraVisivel + 2 && larguraVisivel > 40;
               topBar.style.display = precisa ? 'block' : 'none';
               if (precisa) {
+                if (larguraBarra && larguraBarra > 40) {
+                  topBar.style.width = larguraBarra + 'px';
+                } else {
+                  topBar.style.width = '100%';
+                }
                 inner.style.width = larguraConteudo + 'px';
                 if (Math.abs(topBar.scrollLeft - scroller.scrollLeft) > 1) {
                   topBar.scrollLeft = scroller.scrollLeft;
                 }
               }
-              if (topBar.dataset.cgSyncBound !== '1') {
-                topBar.dataset.cgSyncBound = '1';
+              if (topBar._cgScroller !== scroller) {
+                topBar._cgScroller = scroller;
                 var lockTop = false, lockBot = false;
-                topBar.addEventListener('scroll', function () {
-                  if (lockTop) { lockTop = false; return; }
-                  lockBot = true;
-                  scroller.scrollLeft = topBar.scrollLeft;
-                }, { passive: true });
-                scroller.addEventListener('scroll', function () {
-                  if (lockBot) { lockBot = false; return; }
-                  lockTop = true;
-                  topBar.scrollLeft = scroller.scrollLeft;
-                }, { passive: true });
+                if (topBar.dataset.cgSyncTop !== '1') {
+                  topBar.dataset.cgSyncTop = '1';
+                  topBar.addEventListener('scroll', function () {
+                    if (lockTop) { lockTop = false; return; }
+                    var sc = topBar._cgScroller;
+                    if (!sc) return;
+                    lockBot = true;
+                    sc.scrollLeft = topBar.scrollLeft;
+                  }, { passive: true });
+                }
+                if (scroller.dataset.cgSyncBot !== '1') {
+                  scroller.dataset.cgSyncBot = '1';
+                  scroller.addEventListener('scroll', function () {
+                    if (lockBot) { lockBot = false; return; }
+                    lockTop = true;
+                    topBar.scrollLeft = scroller.scrollLeft;
+                  }, { passive: true });
+                }
               }
             }
 
@@ -4848,27 +4871,43 @@ def main() -> None:
                   topBar.className = 'cg-top-scroll cg-top-scroll-tbl';
                   card.parentNode.insertBefore(topBar, card);
                 }
-                sincronizarPar(topBar, card, card.scrollWidth, card.clientWidth);
+                sincronizarPar(topBar, card, card.scrollWidth, card.clientWidth, 0);
               });
 
               // 2) Tabelas editáveis / dataframe (stDataEditor e stDataFrame — Imagens 1 e 2)
               pDoc.querySelectorAll('div[data-testid="stDataEditor"], div[data-testid="stDataFrame"]').forEach(function (ed) {
+                // Garante que nunca exista barra injetada dentro da árvore React de ed
+                ed.querySelectorAll('.cg-top-scroll-ed').forEach(function (antiga) {
+                  if (antiga.parentNode) antiga.parentNode.removeChild(antiga);
+                });
+
                 var scroller = acharScrollerInterno(ed);
-                if (!scroller) return;
-                var first = ed.firstElementChild;
-                var topBar = (first && first.classList.contains('cg-top-scroll-ed')) ? first : null;
-                if (!topBar) {
+                var prev = ed.previousElementSibling;
+                var topBar = (prev && prev.classList.contains('cg-top-scroll-ed')) ? prev : null;
+
+                if (!scroller) {
+                  if (topBar) topBar.style.display = 'none';
+                  return;
+                }
+
+                if (!topBar && ed.parentNode) {
                   topBar = pDoc.createElement('div');
                   topBar.className = 'cg-top-scroll cg-top-scroll-ed';
-                  ed.insertBefore(topBar, ed.firstChild);
+                  ed.parentNode.insertBefore(topBar, ed);
                 }
-                sincronizarPar(topBar, scroller, scroller.scrollWidth, scroller.clientWidth);
+                if (!topBar) return;
+
+                var dvnInner = scroller.querySelector('.dvn-scroll-inner, [class*="dvn-scroll-inner"]');
+                var largCont = Math.max(scroller.scrollWidth, dvnInner ? dvnInner.offsetWidth : 0);
+                var resz = ed.querySelector('div[data-testid="stDataFrameResizable"]');
+                var largBarra = resz ? resz.offsetWidth : scroller.clientWidth;
+                sincronizarPar(topBar, scroller, largCont, scroller.clientWidth, largBarra);
               });
             }
 
-            if (!pWin.__cgDualScrollV1) {
-              pWin.__cgDualScrollV1 = true;
-              pWin.setInterval(aplicarBarrasDuplas, 350);
+            if (!pWin.__cgDualScrollV2) {
+              pWin.__cgDualScrollV2 = true;
+              pWin.setInterval(aplicarBarrasDuplas, 300);
               pWin.addEventListener('resize', aplicarBarrasDuplas, { passive: true });
             }
             aplicarBarrasDuplas();
