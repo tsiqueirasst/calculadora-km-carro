@@ -4209,25 +4209,38 @@ def main() -> None:
             chave_ed_m = f"ed_manut_{wseq}_{manut_col_seq}"
             num_rows_m = "dynamic"
 
+        _render_ordenador_colunas(
+            "df_manut",
+            "_manut_col_seq",
+            "manut",
+            tipos={
+                "Item": "text",
+                "Preço (R$)": "brl",
+                "Intervalo (km)": "num",
+                "Tempo": "text",
+                "Observação": "text",
+            },
+        )
+
         col_cfg_manut_base: Dict[str, Any] = {
-            "Item": st.column_config.TextColumn("Item de manutenção", width="large"),
+            "Item": st.column_config.TextColumn("Item de manutenção", width=_col_w(280, "large")),
             "Preço (R$)": st.column_config.TextColumn(
                 "Preço (R$)",
-                width="medium",
+                width=_col_w(130, "medium"),
                 help="Formato brasileiro: R$ 1.300,00 (você pode digitar ex.: 1300, 1300,50 ou R$ 1.300,00).",
             ),
-            "Intervalo (km)": st.column_config.NumberColumn("Km que será rodado", min_value=0.0, step=1000.0, format="%.0f km"),
-            "Tempo": st.column_config.TextColumn("Tempo", width="small", help="Prazo máximo de uso (ex.: 1 ano, 2 anos, 5 anos)."),
-            "Observação": st.column_config.TextColumn("Observação", width="large"),
+            "Intervalo (km)": st.column_config.NumberColumn("Km que será rodado", min_value=0.0, step=1000.0, format="%.0f km", width=_col_w(150, "medium")),
+            "Tempo": st.column_config.TextColumn("Tempo", width=_col_w(135, "small"), help="Prazo máximo de uso (ex.: 1 ano, 2 anos, 5 anos)."),
+            "Observação": st.column_config.TextColumn("Observação", width=_col_w(640, "large")),
         }
         col_cfg_manut: Dict[str, Any] = {}
         for col_n in df_manut_exib.columns:
             if col_n in col_cfg_manut_base:
                 col_cfg_manut[col_n] = col_cfg_manut_base[col_n]
             elif pd.api.types.is_numeric_dtype(df_manut_exib[col_n]):
-                col_cfg_manut[col_n] = st.column_config.NumberColumn(str(col_n))
+                col_cfg_manut[col_n] = st.column_config.NumberColumn(str(col_n), width=_col_w(150, "medium"))
             else:
-                col_cfg_manut[col_n] = st.column_config.TextColumn(str(col_n))
+                col_cfg_manut[col_n] = st.column_config.TextColumn(str(col_n), width=_col_w(220, "medium"))
 
         df_manut_ed_view = st.data_editor(
             df_manut_exib,
@@ -4362,18 +4375,24 @@ def main() -> None:
                 except Exception:
                     prox_val = None
 
+            iv_km_item = mapa_interv_km.get(_chave_canonica_item(item_s), 0.0)
             prox_calc_auto = False
-            if prox_val is None and km_ult_val is not None:
-                iv_km_item = mapa_interv_km.get(_chave_canonica_item(item_s), 0.0)
-                if iv_km_item > 0:
-                    prox_val = km_ult_val + iv_km_item
+            alvo_status_km: Optional[float] = None
+            if km_ult_val is not None and iv_km_item > 0:
+                alvo_status_km = km_ult_val + iv_km_item
+                if prox_val is None:
+                    prox_val = alvo_status_km
                     prox_calc_auto = True
+            elif prox_val is not None and prox_val > 0:
+                alvo_status_km = prox_val
 
             falta_km: Optional[float] = None
             grupo_km: Optional[int] = None
-            if prox_val is not None and prox_val > 0:
-                falta_km = prox_val - km_atual
+            if alvo_status_km is not None and alvo_status_km > 0:
+                falta_km = alvo_status_km - km_atual
                 grupo_km = 0 if falta_km < 0 else (1 if falta_km <= 5000 else 2)
+
+            if prox_val is not None and prox_val > 0:
                 prox_km_txt = f"{fmt_num(prox_val, 0)} km" + (" (calc.)" if prox_calc_auto else "")
             else:
                 prox_km_txt = "—"
@@ -4453,22 +4472,11 @@ def main() -> None:
             else:
                 km_badge = ""
 
-            if grupo_tempo is not None and tempo_status_txt != "—":
-                partes_status_txt.append(tempo_status_txt)
-
-            if km_badge and grupo_tempo is not None:
-                # Exibe primeiro o critério mais urgente (ou ambos se um já venceu / está próximo)
-                if grupo_tempo < (grupo_km if grupo_km is not None else 9):
-                    badge_geral = tempo_badge_html
-                else:
-                    badge_geral = km_badge
-            elif km_badge:
+            if km_badge:
                 badge_geral = km_badge
-            elif grupo_tempo is not None:
-                badge_geral = tempo_badge_html
             else:
-                badge_geral = '<span class="cg-pill cg-pill-info">Definir data ou km</span>'
-                partes_status_txt.append("Definir data ou km")
+                badge_geral = '<span class="cg-pill cg-pill-info">Definir km</span>'
+                partes_status_txt.append("Definir km")
 
             # Score de ordenação dentro do grupo (aproxima 1 mês ~ 1.000 km para priorizar o mais próximo)
             scores_urg: List[float] = []
@@ -4489,15 +4497,20 @@ def main() -> None:
                     "chave_ord": chave_ord,
                     "grupo_ord": grupo_ord,
                     "item_s": item_s,
+                    "ult_dt_iso": ult_dt.isoformat() if ult_dt else "",
                     "ult_dt_txt": ult_dt_txt,
                     "km_ult_val": km_ult_val,
                     "km_ult_txt": km_ult_txt,
+                    "meses_val": meses_val,
                     "cada_txt": cada_txt,
+                    "prox_dt_iso": prox_dt.isoformat() if prox_dt else "",
                     "prox_dt_txt": prox_dt_txt,
+                    "dias_faltam": dias_faltam,
                     "tempo_badge_html": tempo_badge_html,
                     "tempo_status_txt": tempo_status_txt,
                     "prox_val": prox_val,
                     "prox_km_txt": prox_km_txt,
+                    "falta_km": falta_km,
                     "km_badge": km_badge,
                     "badge_geral": badge_geral,
                     "status_txt": " · ".join(partes_status_txt),
@@ -4540,61 +4553,73 @@ def main() -> None:
                 unsafe_allow_html=True,
             )
 
-        # Tabela completa ordenada por urgência (mais próximos primeiro)
+        # Tabela completa ordenada por urgência (com ordenação por clique no cabeçalho e ajuste de largura)
         linhas_ag_html: List[str] = []
         ag_export_rows: List[Dict[str, Any]] = []
         for reg in registros_ag:
+            sv_item = html.escape(_norm_busca(reg["item_s"]))
+            sv_acada = str(reg["meses_val"]) if reg["meses_val"] is not None else ""
+            sv_ult_dt = html.escape(reg["ult_dt_iso"])
+            sv_prox_dt = html.escape(reg["prox_dt_iso"])
+            sv_dias = str(reg["dias_faltam"]) if reg["dias_faltam"] is not None else ""
+            sv_km_ult = str(reg["km_ult_val"]) if reg["km_ult_val"] is not None else ""
+            sv_prox_km = str(reg["prox_val"]) if reg["prox_val"] is not None else ""
+            sv_status_km = str(reg["falta_km"]) if reg["falta_km"] is not None else ""
+
             row_tds = [
-                f"<td><strong>{html.escape(reg['item_s'])}</strong></td>",
-                f'<td class="cg-center">{html.escape(reg["ult_dt_txt"])}</td>',
-                f'<td class="cg-center">{html.escape(reg["km_ult_txt"])}</td>',
-                f'<td class="cg-center">{html.escape(reg["cada_txt"])}</td>',
-                f'<td class="cg-center">{html.escape(reg["prox_dt_txt"])}</td>',
-                f'<td class="cg-center">{reg["tempo_badge_html"]}</td>',
-                f'<td class="cg-center">{html.escape(reg["prox_km_txt"])}</td>',
-                f'<td class="cg-center">{reg["badge_geral"]}</td>',
+                f'<td data-sort-val="{sv_item}"><strong>{html.escape(reg["item_s"])}</strong></td>',
+                f'<td class="cg-center" data-sort-val="{sv_acada}">{html.escape(reg["cada_txt"])}</td>',
+                f'<td class="cg-center" data-sort-val="{sv_ult_dt}">{html.escape(reg["ult_dt_txt"])}</td>',
+                f'<td class="cg-center" data-sort-val="{sv_prox_dt}">{html.escape(reg["prox_dt_txt"])}</td>',
+                f'<td class="cg-center" data-sort-val="{sv_dias}">{reg["tempo_badge_html"]}</td>',
+                f'<td class="cg-center" data-sort-val="{sv_km_ult}">{html.escape(reg["km_ult_txt"])}</td>',
+                f'<td class="cg-center" data-sort-val="{sv_prox_km}">{html.escape(reg["prox_km_txt"])}</td>',
+                f'<td class="cg-center" data-sort-val="{sv_status_km}">{reg["badge_geral"]}</td>',
             ]
             row_exp: Dict[str, Any] = {
                 "Item": reg["item_s"],
+                "A cada": reg["cada_txt"],
                 "Última Troca (Data)": reg["ult_dt_txt"],
-                "Km da Última Troca": reg["km_ult_val"],
-                "Trocar a cada": reg["cada_txt"],
                 "Próxima Data": reg["prox_dt_txt"],
                 "Tempo Restante": reg["tempo_status_txt"],
+                "Km na Troca": reg["km_ult_val"],
                 "Próxima Troca (km)": reg["prox_val"],
                 "Status Geral": reg["status_txt"],
             }
             if tem_obs_ag:
-                row_tds.append(f"<td>{html.escape(reg['obs_s']) if reg['obs_s'] else '—'}</td>")
+                sv_obs = html.escape(_norm_busca(reg["obs_s"]))
+                row_tds.append(f'<td data-sort-val="{sv_obs}">{html.escape(reg["obs_s"]) if reg["obs_s"] else "—"}</td>')
                 row_exp["Data / Observação"] = reg["obs_s"]
             for ce in cols_ag_extras_prev:
                 val_ce = reg["extras_vals"].get(ce)
                 txt_ce = "—" if val_ce is None else (_texto_limpo_celula(val_ce) or "—")
+                sv_ce = "" if val_ce is None else html.escape(str(val_ce))
                 row_exp[ce] = val_ce
-                row_tds.append(f"<td>{html.escape(txt_ce)}</td>")
+                row_tds.append(f'<td data-sort-val="{sv_ce}">{html.escape(txt_ce)}</td>')
             linhas_ag_html.append(f"<tr>{''.join(row_tds)}</tr>")
             ag_export_rows.append(row_exp)
         df_agenda_calc = pd.DataFrame(ag_export_rows)
 
         hdr_ths = [
-            "<th>Item</th>",
-            "<th>Última Troca</th>",
-            "<th>Km na Troca</th>",
-            "<th>A cada</th>",
-            "<th>Próx. Data</th>",
-            "<th>Tempo Restante</th>",
-            "<th>Próx. Troca (km)</th>",
-            f"<th>Status Geral (vs {fmt_num(km_atual, 0)} km)</th>",
+            '<th data-sort-type="text">Item</th>',
+            '<th data-sort-type="num">A cada</th>',
+            '<th data-sort-type="text">Última Troca</th>',
+            '<th data-sort-type="text">Próx. Data</th>',
+            '<th data-sort-type="num">Tempo Restante</th>',
+            '<th data-sort-type="num">Km na Troca</th>',
+            '<th data-sort-type="num">Próx. Troca (km)</th>',
+            f'<th data-sort-type="num">Status Geral (vs {fmt_num(km_atual, 0)} km)</th>',
         ]
         if tem_obs_ag:
-            hdr_ths.append("<th>Data / Observação</th>")
+            hdr_ths.append('<th data-sort-type="text">Data / Observação</th>')
         for ce in cols_ag_extras_prev:
-            hdr_ths.append(f"<th>{html.escape(str(ce))}</th>")
+            hdr_ths.append(f'<th data-sort-type="text">{html.escape(str(ce))}</th>')
 
+        st.caption("💡 Clique no título de qualquer coluna para ordenar (▲/▼) ou arraste a borda direita do título para ajustar a largura (duplo clique reseta).")
         st.markdown(
             f"""
             <div class="cg-tbl-card">
-                <table class="cg-tbl">
+                <table class="cg-tbl" data-cg-interactive="1" data-cg-tbl-id="agenda_status">
                     <thead>
                         <tr>
                             {"".join(hdr_ths)}
@@ -4689,11 +4714,25 @@ def main() -> None:
             chave_ed_a = f"ed_agenda_{wseq}_{ag_col_seq}"
             num_rows_a = "dynamic"
 
+        _render_ordenador_colunas(
+            "df_agenda",
+            "_agenda_col_seq",
+            "agenda",
+            tipos={
+                "Item": "text",
+                "Última Troca (Data)": "date",
+                "Km da Última Troca": "num",
+                "Trocar a cada (meses)": "num",
+                "Próxima Troca (km)": "num",
+                "Data / Observação": "text",
+            },
+        )
+
         col_cfg_ag_base: Dict[str, Any] = {
-            "Item": st.column_config.TextColumn("Item", width="large"),
+            "Item": st.column_config.TextColumn("Item", width=_col_w(280, "large")),
             "Última Troca (Data)": st.column_config.TextColumn(
                 "Última Troca (Data)",
-                width="small",
+                width=_col_w(135, "small"),
                 help="Digite rápido e aperte Enter ou clique fora: aceita 11/12/2026, 11/12/26, 11122026, 111226 ou hoje.",
             ),
             "Km da Última Troca": st.column_config.NumberColumn(
@@ -4701,26 +4740,28 @@ def main() -> None:
                 min_value=0.0,
                 step=1000.0,
                 format="%.0f km",
-                help="Quilometragem que o carro estava quando você trocou a peça. Se Próxima Troca (km) estiver vazia, calcula automaticamente somando o intervalo da Manutenção!",
+                width=_col_w(155, "medium"),
+                help="Quilometragem que o carro estava quando você trocou a peça. O Status Geral calcula automaticamente (Km na Troca + Intervalo da Manutenção - Km atual)!",
             ),
             "Trocar a cada (meses)": st.column_config.NumberColumn(
                 "Trocar a cada (meses)",
                 min_value=0,
                 step=1,
                 format="%d meses",
+                width=_col_w(160, "medium"),
                 help="Prazo em meses que você deseja para a próxima troca (ex.: 6 = 6 meses, 12 = 1 ano, 24 = 2 anos). Edite livremente!",
             ),
-            "Próxima Troca (km)": st.column_config.NumberColumn("Próxima Troca (km)", min_value=0.0, step=1000.0, format="%.0f km"),
-            "Data / Observação": st.column_config.TextColumn("Data / Observação", width="large"),
+            "Próxima Troca (km)": st.column_config.NumberColumn("Próxima Troca (km)", min_value=0.0, step=1000.0, format="%.0f km", width=_col_w(155, "medium")),
+            "Data / Observação": st.column_config.TextColumn("Data / Observação", width=_col_w(520, "large")),
         }
         col_cfg_ag: Dict[str, Any] = {}
         for col_na in df_ag_exib.columns:
             if col_na in col_cfg_ag_base:
                 col_cfg_ag[col_na] = col_cfg_ag_base[col_na]
             elif pd.api.types.is_numeric_dtype(df_ag_exib[col_na]):
-                col_cfg_ag[col_na] = st.column_config.NumberColumn(str(col_na))
+                col_cfg_ag[col_na] = st.column_config.NumberColumn(str(col_na), width=_col_w(150, "medium"))
             else:
-                col_cfg_ag[col_na] = st.column_config.TextColumn(str(col_na))
+                col_cfg_ag[col_na] = st.column_config.TextColumn(str(col_na), width=_col_w(220, "medium"))
 
         df_ag_ed_raw = st.data_editor(
             df_ag_exib,
