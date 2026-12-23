@@ -8,6 +8,7 @@ import math
 import os
 import re
 import time
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -1336,6 +1337,90 @@ def _completar_manutencao_padrao(df_raw: pd.DataFrame) -> Tuple[pd.DataFrame, in
     return df, len(novas_linhas)
 
 
+def _norm_busca(texto: Any) -> str:
+    s = _texto_limpo_celula(texto).lower()
+    if not s:
+        return ""
+    s_nfd = unicodedata.normalize("NFKD", s)
+    return "".join(ch for ch in s_nfd if not unicodedata.combining(ch))
+
+
+def _chave_canonica_item(texto: Any) -> str:
+    s = _norm_busca(texto)
+    s = re.sub(r"\([^)]*\)", " ", s)
+    s = re.sub(r"[^a-z0-9]+", " ", s).strip()
+    return s
+
+
+def _sincronizar_agenda_com_manutencao(
+    df_ag_raw: pd.DataFrame,
+    df_manut_raw: pd.DataFrame,
+) -> Tuple[pd.DataFrame, int]:
+    df_ag = df_ag_raw.copy() if isinstance(df_ag_raw, pd.DataFrame) else pd.DataFrame(AGENDA_PADRAO)
+    if "Item" not in df_ag.columns:
+        df_ag["Item"] = ""
+    if "Próxima Troca (km)" not in df_ag.columns:
+        df_ag["Próxima Troca (km)"] = np.nan
+    if "Data / Observação" not in df_ag.columns:
+        df_ag["Data / Observação"] = ""
+    df_ag["Data / Observação"] = df_ag["Data / Observação"].apply(_texto_limpo_celula)
+
+    aliases_evitar = {
+        "oleo motor filtro do oleo": "oleo motor",
+        "filtro do combustivel": "filtro combustivel",
+        "filtro de combustivel": "filtro combustivel",
+        "alinhamento e balanceamento rodizio de pneu em x": "alinhamento e balanceamento",
+        "pneu": "pneu",
+        "bateria": "bateria",
+        "bateria automotiva": "bateria",
+        "encerar": "enceramento",
+        "enceramento protecao de pintura": "enceramento",
+        "discos de freio": "discos de freio",
+        "discos de freio sensor de combustivel": "discos de freio",
+    }
+
+    def _chave_dedup(nome: Any) -> str:
+        c = _chave_canonica_item(nome)
+        return aliases_evitar.get(c, c)
+
+    existentes = {_chave_dedup(x) for x in df_ag["Item"].tolist() if _chave_canonica_item(x)}
+    novas: List[Dict[str, Any]] = []
+
+    if isinstance(df_manut_raw, pd.DataFrame) and "Item" in df_manut_raw.columns:
+        for _, rm in df_manut_raw.iterrows():
+            nm = _texto_limpo_celula(rm.get("Item"))
+            if not nm:
+                continue
+            ch = _chave_dedup(nm)
+            if not ch or ch in existentes:
+                continue
+            existentes.add(ch)
+            partes_ref: List[str] = []
+            try:
+                iv = float(rm.get("Intervalo (km)") or 0.0)
+                if iv > 0:
+                    partes_ref.append(f"A cada {fmt_num(iv, 0)} km")
+            except Exception:
+                pass
+            tp = _texto_limpo_celula(rm.get("Tempo"))
+            if tp:
+                partes_ref.append(tp)
+            nova_linha: Dict[str, Any] = {
+                "Item": nm,
+                "Próxima Troca (km)": None,
+                "Data / Observação": " · ".join(partes_ref) if partes_ref else "Definir km ou data",
+            }
+            for col_ex in df_ag.columns:
+                if col_ex not in nova_linha:
+                    nova_linha[col_ex] = ""
+            novas.append(nova_linha)
+
+    if novas:
+        df_n = pd.DataFrame(novas)
+        df_ag = pd.concat([df_ag, df_n[df_ag.columns]], ignore_index=True)
+    return df_ag, len(novas)
+
+
 def inicializar_estado() -> None:
     primeira_carga = "cfg" not in st.session_state
     if "cfg" not in st.session_state:
@@ -1375,16 +1460,25 @@ def inicializar_estado() -> None:
             if st.session_state.get("_persist_origem_carga") == "GitHub":
                 st.session_state["_persist_ultimo_cloud"] = str(raw_carregado.get("salvo_em") or "")
 
-        migrou_manut = False
+        migrou_algo = False
         if not bool(st.session_state["cfg"].get("_manut_v2_migrado")):
-            df_mig, qtd_add = _completar_manutencao_padrao(st.session_state["df_manut"])
+            df_mig, _ = _completar_manutencao_padrao(st.session_state["df_manut"])
             st.session_state["df_manut"] = df_mig
             st.session_state["cfg"]["_manut_v2_migrado"] = True
-            migrou_manut = qtd_add > 0 or True
+            migrou_algo = True
+
+        if not bool(st.session_state["cfg"].get("_agenda_v2_migrado")):
+            df_ag_mig, _ = _sincronizar_agenda_com_manutencao(
+                st.session_state["df_agenda"],
+                st.session_state["df_manut"],
+            )
+            st.session_state["df_agenda"] = df_ag_mig
+            st.session_state["cfg"]["_agenda_v2_migrado"] = True
+            migrou_algo = True
 
         pac_ini = _montar_pacote_dados(st.session_state["cfg"])
         sig_ini = _assinatura_pacote(pac_ini)
-        if migrou_manut:
+        if migrou_algo:
             st.session_state["_persist_sig_local"] = ""
             st.session_state["_persist_sig_cloud"] = ""
         else:
@@ -3507,6 +3601,13 @@ def main() -> None:
             else:
                 st.info("Não há colunas extras para remover.")
 
+        # Campo de busca (ignora acentos e maiúsculas/minúsculas, busca em todas as colunas)
+        busca_m = st.text_input(
+            "🔎 Buscar item na manutenção",
+            placeholder="Digite para filtrar (ex.: óleo, pneu, freio, bateria, correia, 10000)...",
+            key="inp_busca_manut",
+        ).strip()
+
         # Prepara exibição de Preço (R$) no formato brasileiro exato (ex.: R$ 1.300,00)
         df_manut_view = df_manut_base.copy()
         for col_txt in ("Tempo", "Observação"):
@@ -3520,6 +3621,27 @@ def main() -> None:
 
             df_manut_view["Preço (R$)"] = df_manut_view["Preço (R$)"].apply(_fmt_celula_brl)
 
+        termo_norm_m = _norm_busca(busca_m)
+        if termo_norm_m:
+            mask_m = df_manut_view.apply(
+                lambda row: any(termo_norm_m in _norm_busca(val) for val in row.values),
+                axis=1,
+            )
+            df_manut_exib = df_manut_view.loc[mask_m].copy()
+            idxs_filtrados_m = list(df_manut_exib.index)
+            st.caption(
+                f"🔎 Mostrando **{len(df_manut_exib)}** de **{len(df_manut_view)}** itens para **\"{busca_m}\"** "
+                "(edições de célula são salvas normalmente; limpe a busca para adicionar ou remover linhas)."
+            )
+            hash_busca_m = hashlib.sha256(termo_norm_m.encode("utf-8")).hexdigest()[:8]
+            chave_ed_m = f"ed_manut_{wseq}_{manut_col_seq}_{hash_busca_m}"
+            num_rows_m = "fixed"
+        else:
+            df_manut_exib = df_manut_view
+            idxs_filtrados_m = []
+            chave_ed_m = f"ed_manut_{wseq}_{manut_col_seq}"
+            num_rows_m = "dynamic"
+
         col_cfg_manut_base: Dict[str, Any] = {
             "Item": st.column_config.TextColumn("Item de manutenção", width="large"),
             "Preço (R$)": st.column_config.TextColumn(
@@ -3532,26 +3654,38 @@ def main() -> None:
             "Observação": st.column_config.TextColumn("Observação", width="large"),
         }
         col_cfg_manut: Dict[str, Any] = {}
-        for col_n in df_manut_view.columns:
+        for col_n in df_manut_exib.columns:
             if col_n in col_cfg_manut_base:
                 col_cfg_manut[col_n] = col_cfg_manut_base[col_n]
-            elif pd.api.types.is_numeric_dtype(df_manut_view[col_n]):
+            elif pd.api.types.is_numeric_dtype(df_manut_exib[col_n]):
                 col_cfg_manut[col_n] = st.column_config.NumberColumn(str(col_n))
             else:
                 col_cfg_manut[col_n] = st.column_config.TextColumn(str(col_n))
 
         df_manut_ed_view = st.data_editor(
-            df_manut_view,
-            num_rows="dynamic",
+            df_manut_exib,
+            num_rows=num_rows_m,
             use_container_width=True,
             hide_index=True,
-            key=f"ed_manut_{wseq}_{manut_col_seq}",
+            key=chave_ed_m,
             column_config=col_cfg_manut,
         )
-        df_manut_ed = df_manut_ed_view.copy()
-        if "Preço (R$)" in df_manut_ed.columns:
-            df_manut_ed["Preço (R$)"] = df_manut_ed["Preço (R$)"].apply(_parse_brl).astype(float)
-        st.session_state["df_manut"] = df_manut_ed
+        df_manut_ed_parte = df_manut_ed_view.copy()
+        if "Preço (R$)" in df_manut_ed_parte.columns:
+            df_manut_ed_parte["Preço (R$)"] = df_manut_ed_parte["Preço (R$)"].apply(_parse_brl).astype(float)
+
+        if termo_norm_m:
+            df_manut_completo = df_manut_base.copy()
+            for pos_f, idx_orig in enumerate(idxs_filtrados_m):
+                if pos_f < len(df_manut_ed_parte):
+                    for col_f in df_manut_ed_parte.columns:
+                        df_manut_completo.at[idx_orig, col_f] = df_manut_ed_parte.iloc[pos_f][col_f]
+            st.session_state["df_manut"] = df_manut_completo
+            df_manut_ed = df_manut_completo
+        else:
+            st.session_state["df_manut"] = df_manut_ed_parte
+            df_manut_ed = df_manut_ed_parte
+
         df_manut_calc = calcular_manutencao(df_manut_ed)
         custo_manut_km = float(df_manut_calc["Custo / km (R$)"].sum()) if not df_manut_calc.empty else 0.0
 
@@ -3595,17 +3729,175 @@ def main() -> None:
     with aba_agenda:
         st.caption(
             f"Comparando automaticamente com o **Km atual do carro: {fmt_num(cfg['km_atual'], 0)} km** "
-            "(altere o Km atual na aba Calculadora). Edite células, linhas ou use os botões ao lado para **adicionar/remover colunas**."
+            "(altere o Km atual na aba Calculadora). Os itens são exibidos **ordenados do mais urgente / próximo para o mais distante**."
         )
         ag_col_seq = int(st.session_state.get("_agenda_col_seq") or 0)
         df_ag_base = st.session_state["df_agenda"].copy()
+        if "Data / Observação" in df_ag_base.columns:
+            df_ag_base["Data / Observação"] = df_ag_base["Data / Observação"].apply(_texto_limpo_celula)
         cols_ag_protegidas = {"Item", "Próxima Troca (km)"}
 
-        ab_sp, ab_add, ab_rem = st.columns([3.4, 0.85, 0.85], vertical_alignment="center")
-        ab_sp.markdown(
-            f'<div class="cg-col-bar-hint">📐 Colunas atuais: <strong>{len(df_ag_base.columns)}</strong> · clique em uma célula para editar ou use ➕ no rodapé para nova linha.</div>',
+        # Calcula e ordena a agenda por urgência (vencidos -> mais próximos -> em dia -> por data)
+        km_atual = float(cfg["km_atual"])
+        cols_ag_extras_prev = [c for c in df_ag_base.columns if c not in ("Item", "Próxima Troca (km)", "Data / Observação")]
+        tem_obs_ag = "Data / Observação" in df_ag_base.columns
+
+        registros_ag: List[Dict[str, Any]] = []
+        qtd_venc = 0
+        qtd_prox = 0
+        qtd_em_dia = 0
+        qtd_data = 0
+        for _, r in df_ag_base.iterrows():
+            item_s = _texto_limpo_celula(r.get("Item"))
+            if not item_s:
+                continue
+            obs_s = _texto_limpo_celula(r.get("Data / Observação")) if tem_obs_ag else ""
+            prox_raw = r.get("Próxima Troca (km)")
+            prox_val: Optional[float] = None
+            if prox_raw is not None and not (isinstance(prox_raw, float) and np.isnan(prox_raw)):
+                try:
+                    prox_val = float(prox_raw)
+                except Exception:
+                    prox_val = None
+
+            if prox_val is not None and prox_val > 0:
+                falta = prox_val - km_atual
+                if falta < 0:
+                    grupo_ord = 0
+                    qtd_venc += 1
+                    badge = f'<span class="cg-pill cg-pill-bad">Vencido ({fmt_num(abs(falta), 0)} km)</span>'
+                    status_txt = f"Vencido ({fmt_num(abs(falta), 0)} km)"
+                elif falta <= 5000:
+                    grupo_ord = 1
+                    qtd_prox += 1
+                    badge = f'<span class="cg-pill cg-pill-warn">Próximo ({fmt_num(falta, 0)} km)</span>'
+                    status_txt = f"Faltam {fmt_num(falta, 0)} km"
+                else:
+                    grupo_ord = 2
+                    qtd_em_dia += 1
+                    badge = f'<span class="cg-pill cg-pill-ok">Faltam {fmt_num(falta, 0)} km</span>'
+                    status_txt = f"Faltam {fmt_num(falta, 0)} km"
+                prox_txt = f"{fmt_num(prox_val, 0)} km"
+                chave_ord = (grupo_ord, falta, _norm_busca(item_s))
+            else:
+                grupo_ord = 3
+                qtd_data += 1
+                badge = '<span class="cg-pill cg-pill-info">Por data / aviso</span>'
+                status_txt = "Por data / aviso"
+                prox_txt = "—"
+                chave_ord = (grupo_ord, float("inf"), _norm_busca(item_s))
+
+            extras_vals: Dict[str, Any] = {}
+            for ce in cols_ag_extras_prev:
+                val_ce = r.get(ce)
+                extras_vals[ce] = None if (val_ce is None or (isinstance(val_ce, float) and np.isnan(val_ce))) else val_ce
+
+            registros_ag.append(
+                {
+                    "chave_ord": chave_ord,
+                    "grupo_ord": grupo_ord,
+                    "item_s": item_s,
+                    "prox_val": prox_val,
+                    "prox_txt": prox_txt,
+                    "badge": badge,
+                    "status_txt": status_txt,
+                    "obs_s": obs_s,
+                    "extras_vals": extras_vals,
+                }
+            )
+        registros_ag.sort(key=lambda x: x["chave_ord"])
+
+        # Resumo rápido de prioridades no topo da Agenda
+        ak1, ak2, ak3, ak4 = st.columns(4)
+        ak1.metric("🔴 Vencidos", qtd_venc)
+        ak2.metric("🟡 Próximos (≤ 5.000 km)", qtd_prox)
+        ak3.metric("🟢 Em dia (> 5.000 km)", qtd_em_dia)
+        ak4.metric("🔵 Por data / definir km", qtd_data)
+
+        urgentes_top = [x for x in registros_ag if x["grupo_ord"] in (0, 1, 2)][:3]
+        if urgentes_top:
+            cards_urg = []
+            for ug in urgentes_top:
+                cls_u = "cg-misto-card"
+                cor_lbl = "Atrasado!" if ug["grupo_ord"] == 0 else ("Próximo!" if ug["grupo_ord"] == 1 else "Mais próximo")
+                cards_urg.append(
+                    f'<div class="{cls_u}">'
+                    f'<div class="cg-misto-label">{cor_lbl} · {html.escape(ug["item_s"])}</div>'
+                    f'<div class="cg-misto-val" style="font-size:1.15rem;">{ug["prox_txt"]}</div>'
+                    f'<div style="margin-top:6px;">{ug["badge"]}</div>'
+                    f'</div>'
+                )
+            st.markdown(
+                f'<div class="cg-misto-grid" style="margin:8px 0 12px 0;">{"".join(cards_urg)}</div>',
+                unsafe_allow_html=True,
+            )
+
+        # Tabela completa ordenada por urgência (mais próximos primeiro)
+        linhas_ag_html: List[str] = []
+        ag_export_rows: List[Dict[str, Any]] = []
+        for reg in registros_ag:
+            row_tds = [
+                f"<td><strong>{html.escape(reg['item_s'])}</strong></td>",
+                f'<td class="cg-center">{html.escape(reg["prox_txt"])}</td>',
+                f'<td class="cg-center">{reg["badge"]}</td>',
+            ]
+            row_exp: Dict[str, Any] = {
+                "Item": reg["item_s"],
+                "Próxima Troca (km)": reg["prox_val"],
+                "Status": reg["status_txt"],
+            }
+            if tem_obs_ag:
+                row_tds.append(f"<td>{html.escape(reg['obs_s']) if reg['obs_s'] else '—'}</td>")
+                row_exp["Data / Observação"] = reg["obs_s"]
+            for ce in cols_ag_extras_prev:
+                val_ce = reg["extras_vals"].get(ce)
+                txt_ce = "—" if val_ce is None else (_texto_limpo_celula(val_ce) or "—")
+                row_exp[ce] = val_ce
+                row_tds.append(f"<td>{html.escape(txt_ce)}</td>")
+            linhas_ag_html.append(f"<tr>{''.join(row_tds)}</tr>")
+            ag_export_rows.append(row_exp)
+        df_agenda_calc = pd.DataFrame(ag_export_rows)
+
+        hdr_ths = [
+            "<th>Item</th>",
+            "<th>Próxima Troca</th>",
+            f"<th>Status (vs {fmt_num(km_atual, 0)} km)</th>",
+        ]
+        if tem_obs_ag:
+            hdr_ths.append("<th>Data / Observação</th>")
+        for ce in cols_ag_extras_prev:
+            hdr_ths.append(f"<th>{html.escape(str(ce))}</th>")
+
+        st.markdown(
+            f"""
+            <div class="cg-tbl-card">
+                <table class="cg-tbl">
+                    <thead>
+                        <tr>
+                            {"".join(hdr_ths)}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {"".join(linhas_ag_html)}
+                    </tbody>
+                </table>
+            </div>
+            """,
             unsafe_allow_html=True,
         )
+
+        st.markdown("##### ✏️ Editar itens, datas, km e colunas da Agenda")
+        ab_sp, ab_sync, ab_add, ab_rem = st.columns([2.55, 1.25, 0.78, 0.78], vertical_alignment="center")
+        ab_sp.markdown(
+            f'<div class="cg-col-bar-hint">📐 Colunas: <strong>{len(df_ag_base.columns)}</strong> · Itens: <strong>{len(df_ag_base)}</strong> · use ➕ no rodapé para nova linha.</div>',
+            unsafe_allow_html=True,
+        )
+        if ab_sync.button("🔄 Sincronizar itens", use_container_width=True, key="btn_ag_sync_manut", help="Adiciona na Agenda todos os itens da aba Manutenção que ainda não estiverem aqui, sem sobrescrever suas datas ou km."):
+            df_ag_sync, qtd_s = _sincronizar_agenda_com_manutencao(df_ag_base, st.session_state["df_manut"])
+            st.session_state["df_agenda"] = df_ag_sync
+            st.session_state["_agenda_col_seq"] = ag_col_seq + 1
+            st.toast(f"Agenda sincronizada! (+{qtd_s} item(ns) novo(s))", icon="🔄")
+            st.rerun()
         with ab_add.popover("➕ Coluna", use_container_width=True):
             novo_nome_a = st.text_input("Nome da nova coluna", placeholder="Ex: Oficina, Custo, Status...", key="inp_ag_nova_col")
             novo_tipo_a = st.radio("Tipo", options=["Texto", "Número"], horizontal=True, key="rad_ag_tipo_col")
@@ -3658,95 +3950,6 @@ def main() -> None:
             column_config=col_cfg_ag,
         )
         st.session_state["df_agenda"] = df_ag_ed
-
-        cols_ag_extras = [c for c in df_ag_ed.columns if c not in ("Item", "Próxima Troca (km)", "Data / Observação")]
-        tem_obs_ag = "Data / Observação" in df_ag_ed.columns
-
-        km_atual = float(cfg["km_atual"])
-        linhas_ag_html: List[str] = []
-        ag_export_rows: List[Dict[str, Any]] = []
-        for _, r in df_ag_ed.iterrows():
-            item_s = str(r.get("Item") or "").strip()
-            obs_s = str(r.get("Data / Observação") or "").strip() if tem_obs_ag else ""
-            prox_raw = r.get("Próxima Troca (km)")
-            prox_val: Optional[float] = None
-            if prox_raw is not None and not (isinstance(prox_raw, float) and np.isnan(prox_raw)):
-                try:
-                    prox_val = float(prox_raw)
-                except Exception:
-                    prox_val = None
-
-            if prox_val is not None and prox_val > 0:
-                falta = prox_val - km_atual
-                if falta < 0:
-                    badge = f'<span class="cg-pill cg-pill-bad">Vencido ({fmt_num(abs(falta), 0)} km)</span>'
-                    status_txt = f"Vencido ({fmt_num(abs(falta), 0)} km)"
-                elif falta <= 5000:
-                    badge = f'<span class="cg-pill cg-pill-warn">Próximo ({fmt_num(falta, 0)} km)</span>'
-                    status_txt = f"Faltam {fmt_num(falta, 0)} km"
-                else:
-                    badge = f'<span class="cg-pill cg-pill-ok">Faltam {fmt_num(falta, 0)} km</span>'
-                    status_txt = f"Faltam {fmt_num(falta, 0)} km"
-                prox_txt = f"{fmt_num(prox_val, 0)} km"
-            else:
-                badge = '<span class="cg-pill cg-pill-info">Por data / aviso</span>'
-                status_txt = "Por data / aviso"
-                prox_txt = "—"
-
-            row_tds = [
-                f"<td><strong>{html.escape(item_s)}</strong></td>",
-                f'<td class="cg-center">{html.escape(prox_txt)}</td>',
-                f'<td class="cg-center">{badge}</td>',
-            ]
-            row_exp: Dict[str, Any] = {
-                "Item": item_s,
-                "Próxima Troca (km)": prox_val,
-                "Status": status_txt,
-            }
-            if tem_obs_ag:
-                row_tds.append(f"<td>{html.escape(obs_s) if obs_s else '—'}</td>")
-                row_exp["Data / Observação"] = obs_s
-            for ce in cols_ag_extras:
-                val_ce = r.get(ce)
-                if val_ce is None or (isinstance(val_ce, float) and np.isnan(val_ce)):
-                    txt_ce = "—"
-                    row_exp[ce] = None
-                else:
-                    txt_ce = str(val_ce).strip() or "—"
-                    row_exp[ce] = val_ce
-                row_tds.append(f"<td>{html.escape(txt_ce)}</td>")
-
-            linhas_ag_html.append(f"<tr>{''.join(row_tds)}</tr>")
-            ag_export_rows.append(row_exp)
-        df_agenda_calc = pd.DataFrame(ag_export_rows)
-
-        hdr_ths = [
-            "<th>Item</th>",
-            "<th>Próxima Troca</th>",
-            f"<th>Status (vs {fmt_num(km_atual, 0)} km)</th>",
-        ]
-        if tem_obs_ag:
-            hdr_ths.append("<th>Data / Observação</th>")
-        for ce in cols_ag_extras:
-            hdr_ths.append(f"<th>{html.escape(str(ce))}</th>")
-
-        st.markdown(
-            f"""
-            <div class="cg-tbl-card">
-                <table class="cg-tbl">
-                    <thead>
-                        <tr>
-                            {"".join(hdr_ths)}
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {"".join(linhas_ag_html)}
-                    </tbody>
-                </table>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
 
         cfg["notas"] = st.text_area(
             "📝 Lembretes e anotações rápidas",
