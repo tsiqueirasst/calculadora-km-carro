@@ -1,6 +1,6 @@
 {
   "versao": 2,
-  "salvo_em": "2026-12-23T07:24:29",
+  "salvo_em": "2026-12-23T07:25:12",
   "cfg": {
     "veiculo": "FORD FOCUS HATCH 1.6 2013",
     "km_atual": 226000.0,
@@ -326,13 +326,6 @@
     }
   ],
   "agenda": [
-    {
-      "Item": "Encerar",
-      "Última Troca (Data)": null,
-      "Trocar a cada (meses)": 6.0,
-      "Próxima Troca (km)": null,
-      "Data / Observação": "a partir de 01/27"
-    },
     {
       "Item": "Bateria",
       "Última Troca (Data)": "2024-03-11",
