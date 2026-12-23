@@ -584,6 +584,78 @@ CSS_GLOBAL = """
     div[class*="st-key-rad_filtro_barras_"] label:has(input[type="radio"]:checked) p {
         color: #FFFFFF !important;
     }
+    /* Cards lado a lado para seleção da fonte de Km e Pedágios (Rota vs Manual) */
+    div[class*="st-key-rad_modo_viagem_"] div[data-testid="stRadio"] {
+        width: 100% !important;
+        padding: 4px 0 6px 0 !important;
+    }
+    div[class*="st-key-rad_modo_viagem_"] [data-testid="stWidgetLabel"] {
+        display: flex !important;
+        justify-content: center !important;
+        width: 100% !important;
+        text-align: center !important;
+        margin: 0 0 10px 0 !important;
+    }
+    div[class*="st-key-rad_modo_viagem_"] [data-testid="stWidgetLabel"] p {
+        text-align: center !important;
+        font-size: 0.94rem !important;
+        font-weight: 700 !important;
+        color: #F1F5F9 !important;
+        margin: 0 !important;
+    }
+    div[class*="st-key-rad_modo_viagem_"] div[data-testid="stRadio"] > div[role="radiogroup"],
+    div[class*="st-key-rad_modo_viagem_"] div[data-testid="stRadio"] > div {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        width: 100% !important;
+        gap: 12px !important;
+    }
+    div[class*="st-key-rad_modo_viagem_"] label:has(input[type="radio"]) {
+        flex: 1 1 0 !important;
+        min-width: 0 !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        text-align: center !important;
+        min-height: 56px !important;
+        padding: 12px 18px !important;
+        margin: 0 !important;
+        border-radius: 12px !important;
+        background: rgba(11, 29, 58, 0.72) !important;
+        border: 1.5px solid rgba(56, 189, 248, 0.42) !important;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+        cursor: pointer !important;
+        transition: all 0.16s ease !important;
+    }
+    div[class*="st-key-rad_modo_viagem_"] label:has(input[type="radio"]):hover {
+        background: rgba(19, 46, 88, 0.86) !important;
+        border-color: rgba(125, 211, 252, 0.75) !important;
+    }
+    div[class*="st-key-rad_modo_viagem_"] label:has(input[type="radio"]:checked) {
+        background: linear-gradient(90deg, #0EA5E9 0%, #22C3FA 50%, #0EA5E9 100%) !important;
+        border-color: rgba(186, 230, 253, 0.92) !important;
+        box-shadow: 0 0 18px rgba(56, 189, 248, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+    }
+    div[class*="st-key-rad_modo_viagem_"] label:has(input[type="radio"]) p {
+        color: #E2E8F0 !important;
+        font-size: 0.96rem !important;
+        font-weight: 700 !important;
+        margin: 0 !important;
+        text-align: center !important;
+    }
+    div[class*="st-key-rad_modo_viagem_"] label:has(input[type="radio"]:checked) p {
+        color: #FFFFFF !important;
+    }
+    @media (max-width: 768px) {
+        div[class*="st-key-rad_modo_viagem_"] div[data-testid="stRadio"] > div[role="radiogroup"],
+        div[class*="st-key-rad_modo_viagem_"] div[data-testid="stRadio"] > div {
+            flex-wrap: wrap !important;
+        }
+        div[class*="st-key-rad_modo_viagem_"] label:has(input[type="radio"]) {
+            flex: 1 1 100% !important;
+        }
+    }
     /* Tabelas HTML estilizadas (grade estilo Excel dark-blue) */
     .cg-tbl-card {
         border: 2px solid #7DD3FC;
