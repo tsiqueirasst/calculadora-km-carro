@@ -4121,6 +4121,8 @@ def main() -> None:
             st.session_state["df_manut"] = df_manut_ed_parte
             df_manut_ed = df_manut_ed_parte
 
+        _render_reordenador_linhas("df_manut", "_manut_col_seq", "manut", sub_col="Preço (R$)")
+
         df_manut_calc = calcular_manutencao(df_manut_ed)
         custo_manut_km = float(df_manut_calc["Custo / km (R$)"].sum()) if not df_manut_calc.empty else 0.0
 
@@ -4517,6 +4519,12 @@ def main() -> None:
             else:
                 st.info("Não há colunas extras para remover.")
 
+        busca_a = st.text_input(
+            "🔎 Buscar item na agenda",
+            placeholder="Digite para filtrar (ex.: óleo, bateria, pneu, freio, 234000, 12/2026)...",
+            key="inp_busca_agenda",
+        ).strip()
+
         df_ag_view = df_ag_base.copy()
         if "Última Troca (Data)" in df_ag_view.columns:
             df_ag_view["Última Troca (Data)"] = [
@@ -4527,6 +4535,27 @@ def main() -> None:
             df_ag_view["Km da Última Troca"] = pd.to_numeric(df_ag_view["Km da Última Troca"], errors="coerce")
         if "Trocar a cada (meses)" in df_ag_view.columns:
             df_ag_view["Trocar a cada (meses)"] = pd.to_numeric(df_ag_view["Trocar a cada (meses)"], errors="coerce")
+
+        termo_norm_a = _norm_busca(busca_a)
+        if termo_norm_a:
+            mask_a = df_ag_view.apply(
+                lambda row: any(termo_norm_a in _norm_busca(val) for val in row.values),
+                axis=1,
+            )
+            df_ag_exib = df_ag_view.loc[mask_a].copy()
+            idxs_filtrados_a = list(df_ag_exib.index)
+            st.caption(
+                f"🔎 Mostrando **{len(df_ag_exib)}** de **{len(df_ag_view)}** itens para **\"{busca_a}\"** "
+                "(edições de célula são salvas normalmente; limpe a busca para adicionar ou remover linhas)."
+            )
+            hash_busca_a = hashlib.sha256(termo_norm_a.encode("utf-8")).hexdigest()[:8]
+            chave_ed_a = f"ed_agenda_{wseq}_{ag_col_seq}_{hash_busca_a}"
+            num_rows_a = "fixed"
+        else:
+            df_ag_exib = df_ag_view
+            idxs_filtrados_a = []
+            chave_ed_a = f"ed_agenda_{wseq}_{ag_col_seq}"
+            num_rows_a = "dynamic"
 
         col_cfg_ag_base: Dict[str, Any] = {
             "Item": st.column_config.TextColumn("Item", width="large"),
@@ -4553,29 +4582,40 @@ def main() -> None:
             "Data / Observação": st.column_config.TextColumn("Data / Observação", width="large"),
         }
         col_cfg_ag: Dict[str, Any] = {}
-        for col_na in df_ag_view.columns:
+        for col_na in df_ag_exib.columns:
             if col_na in col_cfg_ag_base:
                 col_cfg_ag[col_na] = col_cfg_ag_base[col_na]
-            elif pd.api.types.is_numeric_dtype(df_ag_view[col_na]):
+            elif pd.api.types.is_numeric_dtype(df_ag_exib[col_na]):
                 col_cfg_ag[col_na] = st.column_config.NumberColumn(str(col_na))
             else:
                 col_cfg_ag[col_na] = st.column_config.TextColumn(str(col_na))
 
         df_ag_ed_raw = st.data_editor(
-            df_ag_view,
-            num_rows="dynamic",
+            df_ag_exib,
+            num_rows=num_rows_a,
             use_container_width=True,
             hide_index=True,
-            key=f"ed_agenda_{wseq}_{ag_col_seq}",
+            key=chave_ed_a,
             column_config=col_cfg_ag,
         )
-        df_ag_ed = df_ag_ed_raw.copy()
-        if "Última Troca (Data)" in df_ag_ed.columns:
-            df_ag_ed["Última Troca (Data)"] = [
+        df_ag_ed_parte = df_ag_ed_raw.copy()
+        if "Última Troca (Data)" in df_ag_ed_parte.columns:
+            df_ag_ed_parte["Última Troca (Data)"] = [
                 (d.isoformat() if (d := _parse_data_br(v)) is not None else None)
-                for v in df_ag_ed["Última Troca (Data)"].tolist()
+                for v in df_ag_ed_parte["Última Troca (Data)"].tolist()
             ]
-        st.session_state["df_agenda"] = df_ag_ed
+
+        if termo_norm_a:
+            df_ag_completo = df_ag_base.copy()
+            for pos_fa, idx_orig_a in enumerate(idxs_filtrados_a):
+                if pos_fa < len(df_ag_ed_parte):
+                    for col_fa in df_ag_ed_parte.columns:
+                        df_ag_completo.at[idx_orig_a, col_fa] = df_ag_ed_parte.iloc[pos_fa][col_fa]
+            st.session_state["df_agenda"] = df_ag_completo
+        else:
+            st.session_state["df_agenda"] = df_ag_ed_parte
+
+        _render_reordenador_linhas("df_agenda", "_agenda_col_seq", "agenda", sub_col="Data / Observação")
 
     # ==========================================================================
     # ABA 4 — SALVAR / IMPORTAR / EXPORTAR
