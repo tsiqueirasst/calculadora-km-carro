@@ -1,6 +1,6 @@
 {
   "versao": 2,
-  "salvo_em": "2026-12-23T07:18:37",
+  "salvo_em": "2026-12-23T07:23:15",
   "cfg": {
     "veiculo": "FORD FOCUS HATCH 1.6 2013",
     "km_atual": 226000.0,
@@ -13,7 +13,10 @@
     "km_viagem": 485.0,
     "pedagios": 40.1,
     "modo_viagem": "rota",
-    "notas": "bico e vela quando trocar? qual o preço?"
+    "notas": "bico e vela quando trocar? qual o preço?",
+    "_manut_v2_migrado": true,
+    "_agenda_v2_migrado": true,
+    "_agenda_v3_migrado": true
   },
   "manutencao": [
     {
@@ -328,226 +331,316 @@
   "agenda": [
     {
       "Item": "Encerar",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 6.0,
       "Próxima Troca (km)": null,
       "Data / Observação": "a partir de 01/27"
     },
     {
       "Item": "Bateria",
+      "Última Troca (Data)": "2024-03-11",
+      "Trocar a cada (meses)": 30.0,
       "Próxima Troca (km)": null,
       "Data / Observação": "Troquei 11/03/24"
     },
     {
       "Item": "Revisão Completa",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 12.0,
       "Próxima Troca (km)": 250000.0,
       "Data / Observação": ""
     },
     {
       "Item": "Óleo motor + Filtro do óleo",
+      "Última Troca (Data)": "2026-12-11",
+      "Trocar a cada (meses)": 12.0,
       "Próxima Troca (km)": null,
       "Data / Observação": "Troquei dia 11/12/2026 (xxx km)"
     },
     {
       "Item": "Filtro de ar do motor",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 12.0,
       "Próxima Troca (km)": 234000.0,
       "Data / Observação": ""
     },
     {
       "Item": "Alinhamento e balanceamento, rodízio de pneu em X",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 12.0,
       "Próxima Troca (km)": 234000.0,
       "Data / Observação": ""
     },
     {
       "Item": "Filtro do combustível",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 12.0,
       "Próxima Troca (km)": 234000.0,
       "Data / Observação": ""
     },
     {
       "Item": "Filtro do ar condicionado",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 12.0,
       "Próxima Troca (km)": 234000.0,
       "Data / Observação": ""
     },
     {
       "Item": "Fluído de freio",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 24.0,
       "Próxima Troca (km)": 234000.0,
       "Data / Observação": ""
     },
     {
       "Item": "Pastilha de freio / Limpeza do freio",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 24.0,
       "Próxima Troca (km)": 234000.0,
       "Data / Observação": ""
     },
     {
       "Item": "Discos de freio",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 48.0,
       "Próxima Troca (km)": 234000.0,
       "Data / Observação": ""
     },
     {
       "Item": "Pneu",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 60.0,
       "Próxima Troca (km)": 250000.0,
       "Data / Observação": ""
     },
     {
       "Item": "Kit Correia dentada",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 48.0,
       "Próxima Troca (km)": 250000.0,
       "Data / Observação": ""
     },
     {
       "Item": "Fluído do radiador",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 24.0,
       "Próxima Troca (km)": 250000.0,
       "Data / Observação": "Completando a 250.000 km"
     },
     {
       "Item": "Fluído da Transmissão / Direção Hidráulica",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 36.0,
       "Próxima Troca (km)": 250000.0,
       "Data / Observação": "Completando a 250.000 km"
     },
     {
       "Item": "Correia do alternador",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 48.0,
       "Próxima Troca (km)": 250000.0,
       "Data / Observação": ""
     },
     {
       "Item": "Velas de ignição",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 36.0,
       "Próxima Troca (km)": 250000.0,
       "Data / Observação": ""
     },
     {
       "Item": "Óleo do câmbio",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 48.0,
       "Próxima Troca (km)": 250000.0,
       "Data / Observação": ""
     },
     {
       "Item": "Bomba d'água",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 60.0,
       "Próxima Troca (km)": 250000.0,
       "Data / Observação": ""
     },
     {
       "Item": "Bomba dágua",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": null,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 75.000 km"
     },
     {
       "Item": "Água/fluido do limpador de para-brisa + aditivo",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 3.0,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 5.000 km · 3 meses"
     },
     {
       "Item": "Calibragem dos pneus e checagem do estepe",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 1.0,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 5.000 km · 15 dias"
     },
     {
       "Item": "Palhetas do limpador de para-brisa",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 6.0,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 15.000 km · 6 meses a 1 ano"
     },
     {
       "Item": "Higienização do ar-condicionado",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 12.0,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 15.000 km · 1 ano"
     },
     {
       "Item": "Limpeza de bicos injetores",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 36.0,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 30.000 km · 2 a 3 anos"
     },
     {
       "Item": "Limpeza do corpo de borboleta (TBI)",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 24.0,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 30.000 km · 2 anos"
     },
     {
       "Item": "Lâmpadas (farol, freio, lanterna e seta)",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 36.0,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 30.000 km · 2 a 3 anos"
     },
     {
       "Item": "Cabos de vela / bobina de ignição",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 48.0,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 50.000 km · 4 anos"
     },
     {
       "Item": "Buchas de bandeja, pivôs e bieletas",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 48.0,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 50.000 km · 3 a 4 anos"
     },
     {
       "Item": "Recarga / revisão do gás do ar-condicionado",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 48.0,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 50.000 km · 3 a 4 anos"
     },
     {
       "Item": "Lona / sapata de freio traseiro",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 48.0,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 60.000 km · 4 anos"
     },
     {
       "Item": "Válvula termostática + mangueiras do radiador",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 48.0,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 60.000 km · 4 anos"
     },
     {
       "Item": "Amortecedores (jogo dianteiro e traseiro)",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 60.0,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 60.000 km · 4 a 5 anos"
     },
     {
       "Item": "Kits de amortecedor (coxins, batentes e coifas)",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 60.0,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 60.000 km · 4 a 5 anos"
     },
     {
       "Item": "Terminais e barras axiais de direção",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 48.0,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 60.000 km · 4 anos"
     },
     {
       "Item": "Junta da tampa de válvulas",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 48.0,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 60.000 km · 4 anos"
     },
     {
       "Item": "Rolamentos de roda",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 60.0,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 80.000 km · 5 anos"
     },
     {
       "Item": "Coxins do motor e do câmbio",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 60.0,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 80.000 km · 5 anos"
     },
     {
       "Item": "Homocinéticas / coifas da transmissão",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 60.0,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 80.000 km · 5 anos"
     },
     {
       "Item": "Bomba de combustível (refil) + pré-filtro",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 60.0,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 80.000 km · 5 anos"
     },
     {
       "Item": "Escapamento / silencioso / coxins",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 60.0,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 80.000 km · 5 anos"
     },
     {
       "Item": "Sensor de oxigênio (Sonda Lambda)",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 60.0,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 80.000 km · 5 anos"
     },
     {
       "Item": "Molas da suspensão (jogo)",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 96.0,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 100.000 km · 6 a 8 anos"
     },
     {
       "Item": "Kit embreagem (platô, disco e atuador/rolamento)",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 84.0,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 100.000 km · 5 a 7 anos"
     },
     {
       "Item": "Lavar e encerar",
+      "Última Troca (Data)": null,
+      "Trocar a cada (meses)": 3.0,
       "Próxima Troca (km)": null,
       "Data / Observação": "3 meses"
     }
