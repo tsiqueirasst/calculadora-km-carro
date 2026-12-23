@@ -1541,8 +1541,20 @@ def main() -> None:
                     }
                 }
 
+            _sb_params = inspect.signature(st_searchbox).parameters if (SEARCHBOX_DISPONIVEL and st_searchbox is not None) else {}
+
             def _campo_endereco(col_obj: Any, lbl: str, ph: str, val_at: str, k_base: str) -> str:
                 if SEARCHBOX_DISPONIVEL and st_searchbox is not None:
+                    sb_extra_kw: Dict[str, Any] = dict(sb_style_kw)
+                    if "default_searchterm" in _sb_params:
+                        sb_extra_kw["default_searchterm"] = val_at or ""
+                    if "default_use_searchterm" in _sb_params:
+                        sb_extra_kw["default_use_searchterm"] = True
+                    if "edit_after_submit" in _sb_params:
+                        sb_extra_kw["edit_after_submit"] = "option"
+                    if "default_options" in _sb_params and val_at:
+                        sb_extra_kw["default_options"] = [val_at]
+
                     with col_obj:
                         st.markdown(f'<div class="cg-sb-label">{html.escape(lbl)}</div>', unsafe_allow_html=True)
                         sel_v = st_searchbox(
@@ -1552,9 +1564,18 @@ def main() -> None:
                             default=val_at or None,
                             debounce=300,
                             key=f"sb_{k_base}",
-                            **sb_style_kw,
+                            **sb_extra_kw,
                         )
-                    return str(sel_v or val_at or "")
+                    if sel_v:
+                        return str(sel_v)
+                    sb_state = st.session_state.get(f"sb_{k_base}")
+                    if isinstance(sb_state, dict):
+                        txt_s = str(sb_state.get("search") or "").strip()
+                        if txt_s:
+                            return txt_s
+                        if sb_state.get("result") is None and "search" in sb_state:
+                            return ""
+                    return str(val_at or "")
                 return col_obj.text_input(lbl, value=val_at, placeholder=ph, key=f"inp_{k_base}")
 
             # Caixa 1: Origem, Destino(s), Nº e Adicionar destino
@@ -1657,7 +1678,6 @@ def main() -> None:
                     if st.button("⊕ Adicionar destino", key="btn_add_destino_rota"):
                         extras_novos.append({"end": "", "num": ""})
                         st.session_state["rota_extras"] = extras_novos
-                        st.session_state["_rota_swap_seq"] = swap_seq + 1
                         st.rerun()
 
             origem_completa = _combinar_endereco_com_numero(origem_in, num_orig)
