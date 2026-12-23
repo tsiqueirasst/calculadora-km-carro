@@ -1,6 +1,6 @@
 {
   "versao": 2,
-  "salvo_em": "2026-12-23T06:53:45",
+  "salvo_em": "2026-12-23T06:57:28",
   "cfg": {
     "veiculo": "FORD FOCUS HATCH 1.6 2013",
     "km_atual": 226000.0,
@@ -16,12 +16,6 @@
     "notas": "bico e vela quando trocar? qual o preço?"
   },
   "manutencao": [
-    {
-      "Item": "Óleo motor + Filtro do óleo",
-      "Preço (R$)": 270.0,
-      "Intervalo (km)": 10000.0,
-      "Observação": ""
-    },
     {
       "Item": "Filtro de ar do motor",
       "Preço (R$)": 80.0,
@@ -104,12 +98,6 @@
       "Item": "Óleo do câmbio",
       "Preço (R$)": 350.0,
       "Intervalo (km)": 80000.0,
-      "Observação": ""
-    },
-    {
-      "Item": "Bomba d'água",
-      "Preço (R$)": 300.0,
-      "Intervalo (km)": 75000.0,
       "Observação": ""
     }
   ],
