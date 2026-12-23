@@ -2277,9 +2277,20 @@ def main() -> None:
                     ped_esc_tot = float(ped_esc_raw) * fator_iv if ped_esc_raw is not None else 0.0
                     ped_esc_lbl = fmt_brl(ped_esc_tot, 2) if ped_esc_raw is not None else "Manual"
                     ped_esc_sub = ("Sem pedágio" if ped_esc_tot == 0 else "Estimado automático") if ped_esc_raw is not None else "Modo gratuito OSRM"
-                    custo_rod_gas_esc = km_esc_tot * (_safe_div(cfg["preco_gasolina"], cfg["consumo_rodovia_gas"]) + custo_manut_km) + ped_esc_tot
-                    custo_rod_eta_esc = km_esc_tot * (_safe_div(cfg["preco_etanol"], cfg["consumo_rodovia_eta"]) + custo_manut_km) + ped_esc_tot
-                    eta_melhor_r = custo_rod_eta_esc < custo_rod_gas_esc
+                    c_comb_gas_esc = km_esc_tot * _safe_div(cfg["preco_gasolina"], cfg["consumo_rodovia_gas"])
+                    c_comb_eta_esc = km_esc_tot * _safe_div(cfg["preco_etanol"], cfg["consumo_rodovia_eta"])
+                    manut_rota_esc = km_esc_tot * custo_manut_km
+
+                    custo_sm_gas_esc = c_comb_gas_esc + ped_esc_tot
+                    custo_sm_eta_esc = c_comb_eta_esc + ped_esc_tot
+                    custo_cm_gas_esc = custo_sm_gas_esc + manut_rota_esc
+                    custo_cm_eta_esc = custo_sm_eta_esc + manut_rota_esc
+
+                    eta_melhor_r = custo_cm_eta_esc < custo_cm_gas_esc
+                    comb_vencedor = "Etanol" if eta_melhor_r else "Gasolina"
+                    menor_cm = min(custo_cm_eta_esc, custo_cm_gas_esc)
+                    menor_sm = min(custo_sm_eta_esc, custo_sm_gas_esc)
+
                     st.markdown(
                         f"""
                         <div class="cg-kpi-row-3" style="margin-top:8px;margin-bottom:8px;">
@@ -2294,9 +2305,10 @@ def main() -> None:
                                 <div class="cg-kpi-sub">{ped_esc_sub}</div>
                             </div>
                             <div class="cg-kpi-card win">
-                                <div class="cg-kpi-label">💰 Custo Rodovia (c/ manut. + ped.)</div>
-                                <div class="cg-kpi-value green">{'Etanol' if eta_melhor_r else 'Gasolina'} · {fmt_brl(min(custo_rod_eta_esc, custo_rod_gas_esc), 2)}</div>
-                                <div class="cg-kpi-sub">Gas.: {fmt_brl(custo_rod_gas_esc, 2)} · Eta.: {fmt_brl(custo_rod_eta_esc, 2)}</div>
+                                <div class="cg-kpi-label">💰 Custo Rodovia (+ pedágio)</div>
+                                <div class="cg-kpi-value green">{comb_vencedor} · {fmt_brl(menor_cm, 2)}</div>
+                                <div class="cg-kpi-sub"><strong>C/ manut.:</strong> {fmt_brl(menor_cm, 2)} · <strong>S/ manut.:</strong> {fmt_brl(menor_sm, 2)}</div>
+                                <div class="cg-kpi-sub" style="font-size:0.75rem;margin-top:2px;">Gas.: {fmt_brl(custo_cm_gas_esc, 2)} (s/ {fmt_brl(custo_sm_gas_esc, 2)}) · Eta.: {fmt_brl(custo_cm_eta_esc, 2)} (s/ {fmt_brl(custo_sm_eta_esc, 2)})</div>
                             </div>
                         </div>
                         """,
