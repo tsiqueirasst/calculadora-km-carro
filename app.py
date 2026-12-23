@@ -14,6 +14,13 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+try:
+    from streamlit_searchbox import st_searchbox
+    SEARCHBOX_DISPONIVEL = True
+except Exception:
+    SEARCHBOX_DISPONIVEL = False
+    st_searchbox = None
+
 
 # ==============================================================================
 # 1. CONFIGURAÇÃO DA PÁGINA & CSS RESPONSIVO (MESMO ESTILO DO CRIA-GRÁFICO)
@@ -809,14 +816,100 @@ def buscar_rotas_osrm(origem: str, destino: str) -> List[Dict[str, Any]]:
     return rotas
 
 
-def construir_mapa_rotas(rotas: List[Dict[str, Any]], idx_sel: int) -> go.Figure:
-    scatter_cls = go.Scattermap if hasattr(go, "Scattermap") else go.Scattermapbox
-    layout_key = "map" if hasattr(go, "Scattermap") else "mapbox"
+@st.cache_data(ttl=1800, show_spinner=False)
+def buscar_sugestoes_endereco(termo: str) -> List[str]:
+    q_limpo = str(termo or "").strip()
+    if len(q_limpo) < 3:
+        return []
+    q_enc = urllib.parse.quote_plus(q_limpo)
+    urls = [
+        f"https://photon.komoot.io/api/?q={q_enc}&limit=6&countrycode=BR&lat=-14.235&lon=-51.925",
+        f"https://photon.komoot.io/api/?q={q_enc}&limit=6&lat=-14.235&lon=-51.925",
+    ]
+    data: Optional[Dict[str, Any]] = None
+    for url in urls:
+        req = urllib.request.Request(url, headers={"User-Agent": "CalculadoraKmCarroStreamlit/1.0"})
+        try:
+            with urllib.request.urlopen(req, timeout=4.5) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                if isinstance(data, dict) and data.get("features"):
+                    break
+        except Exception:
+            continue
+
+    sugestoes: List[str] = []
+    vistos = set()
+    for feat in (data or {}).get("features") or []:
+        props = feat.get("properties") or {}
+        nome = str(props.get("name") or "").strip()
+        rua = str(props.get("street") or "").strip()
+        num = str(props.get("housenumber") or "").strip()
+        bairro = str(props.get("district") or "").strip()
+        cidade = str(props.get("city") or props.get("county") or "").strip()
+        estado = str(props.get("state") or "").strip()
+        tipo = str(props.get("type") or "").strip()
+
+        partes: List[str] = []
+        if nome:
+            partes.append(nome)
+        if rua and rua.lower() != nome.lower():
+            partes.append(f"{rua}, {num}" if num else rua)
+        if bairro and bairro.lower() not in (nome.lower(), cidade.lower()):
+            partes.append(bairro)
+        if cidade and cidade.lower() != nome.lower():
+            partes.append(f"{cidade} - {estado}" if estado else cidade)
+        elif estado and tipo == "city":
+            partes.append(estado)
+        elif estado and estado.lower() not in nome.lower():
+            partes.append(estado)
+
+        texto = ", ".join(p for p in partes if p)
+        if texto and texto.lower() not in vistos:
+            vistos.add(texto.lower())
+            sugestoes.append(texto)
+    return sugestoes
+
+
+def _mercator_y(lat: float) -> float:
+    lat_c = max(-85.0511, min(85.0511, float(lat)))
+    rad = math.radians(lat_c)
+    return math.log(math.tan(math.pi / 4.0 + rad / 2.0))
+
+
+def _calcular_zoom_fit(
+    lats: List[float],
+    lons: List[float],
+    largura_px: float,
+    altura_px: float,
+    tile_px: float,
+) -> float:
+    if not lats or not lons:
+        return 4.0
+    lat_min, lat_max = min(lats), max(lats)
+    lon_min, lon_max = min(lons), max(lons)
+    lat_frac = max(abs(_mercator_y(lat_max) - _mercator_y(lat_min)) / (2.0 * math.pi), 1e-5)
+    lon_frac = max(abs(lon_max - lon_min) / 360.0, 1e-5)
+    z_lat = math.log2((altura_px * 0.72) / (tile_px * lat_frac))
+    z_lon = math.log2((largura_px * 0.76) / (tile_px * lon_frac))
+    return max(3.5, min(14.5, min(z_lat, z_lon)))
+
+
+def construir_mapa_rotas(
+    rotas: List[Dict[str, Any]],
+    idx_sel: int,
+    fator_iv: float = 1.0,
+) -> go.Figure:
+    usa_scattermap = hasattr(go, "Scattermap")
+    scatter_cls = go.Scattermap if usa_scattermap else go.Scattermapbox
+    layout_key = "map" if usa_scattermap else "mapbox"
+    tile_px = 512.0 if usa_scattermap else 256.0
+    altura_mapa = 480
+
     fig = go.Figure()
     all_lats: List[float] = []
     all_lons: List[float] = []
 
-    # Desenha primeiro as alternativas e depois a selecionada por cima
+    # Desenha primeiro as alternativas e depois a rota selecionada por cima
     ordem = [i for i in range(len(rotas)) if i != idx_sel] + ([idx_sel] if 0 <= idx_sel < len(rotas) else [])
     for i in ordem:
         r = rotas[i]
@@ -828,21 +921,46 @@ def construir_mapa_rotas(rotas: List[Dict[str, Any]], idx_sel: int) -> go.Figure
         all_lats.extend(lats)
         all_lons.extend(lons)
         eh_sel = i == idx_sel
-        cor = "#38BDF8" if eh_sel else "rgba(148, 163, 184, 0.72)"
-        larg = 6 if eh_sel else 3.5
-        ped_txt = fmt_brl(r["pedagio"], 2) if r.get("pedagio") is not None else "Manual"
+        cor = "#38BDF8" if eh_sel else "rgba(148, 163, 184, 0.78)"
+        larg = 6.5 if eh_sel else 4.0
+        km_ex = r["km"] * fator_iv
+        dur_ex = _fmt_duracao(r["duracao_s"] * fator_iv)
+        ped_txt = fmt_brl(r["pedagio"] * fator_iv, 2) if r.get("pedagio") is not None else "Manual"
+
+        # Linha suave do percurso completo
         fig.add_trace(
             scatter_cls(
                 lat=lats,
                 lon=lons,
                 mode="lines",
-                name=f"{r['nome']} ({fmt_num(r['km'], 1)} km)",
+                name=f"{r['nome']} ({fmt_num(km_ex, 1)} km)",
                 line=dict(color=cor, width=larg),
+                hoverinfo="skip",
+            )
+        )
+
+        # Pontos discretos ao longo da rota para hover preciso e clique fácil no mapa
+        passo = max(1, len(coords) // 65)
+        idxs_pt = list(range(0, len(coords), passo))
+        if (len(coords) - 1) not in idxs_pt:
+            idxs_pt.append(len(coords) - 1)
+        pts_lat = [coords[k][0] for k in idxs_pt]
+        pts_lon = [coords[k][1] for k in idxs_pt]
+        fig.add_trace(
+            scatter_cls(
+                lat=pts_lat,
+                lon=pts_lon,
+                mode="markers",
+                name=r["nome"],
+                showlegend=False,
+                marker=dict(size=12 if eh_sel else 10, color=cor, opacity=0.02),
+                customdata=[i] * len(pts_lat),
                 hovertemplate=(
                     f"<b>{html.escape(r['nome'])}</b><br>"
-                    f"Distância: {fmt_num(r['km'], 1)} km<br>"
-                    f"Tempo: {_fmt_duracao(r['duracao_s'])}<br>"
-                    f"Pedágio: {ped_txt}<extra></extra>"
+                    f"Distância: <b>{fmt_num(km_ex, 1)} km</b><br>"
+                    f"Tempo: <b>{dur_ex}</b><br>"
+                    f"Pedágio: <b>{ped_txt}</b><br>"
+                    f"<i>Clique para selecionar esta rota</i><extra></extra>"
                 ),
             )
         )
@@ -855,7 +973,7 @@ def construir_mapa_rotas(rotas: List[Dict[str, Any]], idx_sel: int) -> go.Figure
                 lon=[c_sel[0][1]],
                 mode="markers",
                 name="Origem",
-                marker=dict(size=13, color="#22C55E"),
+                marker=dict(size=14, color="#22C55E"),
                 hovertemplate="<b>Origem</b><extra></extra>",
             )
         )
@@ -865,7 +983,7 @@ def construir_mapa_rotas(rotas: List[Dict[str, Any]], idx_sel: int) -> go.Figure
                 lon=[c_sel[-1][1]],
                 mode="markers",
                 name="Destino",
-                marker=dict(size=13, color="#EF4444"),
+                marker=dict(size=14, color="#EF4444"),
                 hovertemplate="<b>Destino</b><extra></extra>",
             )
         )
@@ -873,8 +991,7 @@ def construir_mapa_rotas(rotas: List[Dict[str, Any]], idx_sel: int) -> go.Figure
     if all_lats and all_lons:
         lat_c = (min(all_lats) + max(all_lats)) / 2.0
         lon_c = (min(all_lons) + max(all_lons)) / 2.0
-        span = max(max(all_lats) - min(all_lats), max(all_lons) - min(all_lons), 0.02)
-        zoom = max(4.0, min(14.5, 9.2 - math.log2(span)))
+        zoom = _calcular_zoom_fit(all_lats, all_lons, largura_px=960.0, altura_px=float(altura_mapa), tile_px=tile_px)
     else:
         lat_c, lon_c, zoom = -14.235, -51.925, 4.0
 
@@ -887,8 +1004,9 @@ def construir_mapa_rotas(rotas: List[Dict[str, Any]], idx_sel: int) -> go.Figure
         **{layout_key: map_cfg},
         template="plotly_dark",
         paper_bgcolor="rgba(10, 21, 46, 0.72)",
+        clickmode="event+select",
         margin=dict(l=0, r=0, t=8, b=0),
-        height=390,
+        height=altura_mapa,
         showlegend=True,
         legend=dict(
             orientation="h",
@@ -1045,21 +1163,48 @@ def main() -> None:
                 st.session_state["_google_api_key_temp"] = key_tmp.strip()
                 chave_g_at = key_tmp.strip()
 
-            rt_c1, rt_c2 = st.columns(2)
-            origem_in = rt_c1.text_input(
-                "📍 Origem (endereço ou cidade)",
-                value=str(st.session_state.get("rota_origem") or ""),
-                placeholder="Ex: Campinas, SP",
-                key="inp_rota_origem",
-            )
-            destino_in = rt_c2.text_input(
-                "🏁 Destino (endereço ou cidade)",
-                value=str(st.session_state.get("rota_destino") or ""),
-                placeholder="Ex: São Paulo, SP",
-                key="inp_rota_destino",
-            )
+            swap_seq = int(st.session_state.get("_rota_swap_seq") or 0)
+            rt_c1, rt_sw, rt_c2 = st.columns([4.7, 0.6, 4.7], vertical_alignment="bottom")
+            if SEARCHBOX_DISPONIVEL and st_searchbox is not None:
+                with rt_c1:
+                    orig_sel = st_searchbox(
+                        buscar_sugestoes_endereco,
+                        label="📍 Origem (digite cidade ou endereço)",
+                        placeholder="Ex: Uberlândia, MG...",
+                        default=st.session_state.get("rota_origem") or None,
+                        debounce=300,
+                        key=f"sb_rota_origem_{swap_seq}",
+                    )
+                with rt_c2:
+                    dest_sel = st_searchbox(
+                        buscar_sugestoes_endereco,
+                        label="🏁 Destino (digite cidade ou endereço)",
+                        placeholder="Ex: Araçatuba, SP...",
+                        default=st.session_state.get("rota_destino") or None,
+                        debounce=300,
+                        key=f"sb_rota_destino_{swap_seq}",
+                    )
+                origem_in = str(orig_sel or st.session_state.get("rota_origem") or "")
+                destino_in = str(dest_sel or st.session_state.get("rota_destino") or "")
+            else:
+                origem_in = rt_c1.text_input(
+                    "📍 Origem (endereço ou cidade)",
+                    value=str(st.session_state.get("rota_origem") or ""),
+                    placeholder="Ex: Uberlândia, MG",
+                    key=f"inp_rota_origem_{swap_seq}",
+                )
+                destino_in = rt_c2.text_input(
+                    "🏁 Destino (endereço ou cidade)",
+                    value=str(st.session_state.get("rota_destino") or ""),
+                    placeholder="Ex: Araçatuba, SP",
+                    key=f"inp_rota_destino_{swap_seq}",
+                )
             st.session_state["rota_origem"] = origem_in
             st.session_state["rota_destino"] = destino_in
+            if rt_sw.button("⇄", use_container_width=True, key="btn_swap_rota", help="Inverter Origem e Destino"):
+                st.session_state["rota_origem"], st.session_state["rota_destino"] = destino_in, origem_in
+                st.session_state["_rota_swap_seq"] = swap_seq + 1
+                st.rerun()
 
             op_c1, op_c2, op_c3, op_c4 = st.columns([1.4, 1.15, 1.35, 1.3], vertical_alignment="bottom")
             tag_lbl = op_c1.selectbox(
@@ -1135,11 +1280,13 @@ def main() -> None:
                         return f"{rr['nome']} — {fmt_num(km_t, 1)} km · {dur_t} · Ped.: {fmt_brl(ped_t, 2)} · Est.: {fmt_brl(tot_t, 2)}"
                     return f"{rr['nome']} — {fmt_num(km_t, 1)} km · {dur_t} · Ped.: manual"
 
+                if st.session_state.get("sel_rota_escolhida") not in op_r_idxs:
+                    st.session_state["sel_rota_escolhida"] = idx_sel_r
+
                 sr_c1, sr_c2, sr_c3 = st.columns([3.0, 1.1, 0.7], vertical_alignment="bottom")
                 novo_idx_r = sr_c1.selectbox(
-                    "Escolha o caminho:",
+                    "Escolha o caminho (ou clique direto na linha do mapa):",
                     options=op_r_idxs,
-                    index=idx_sel_r,
                     format_func=_label_rota,
                     key="sel_rota_escolhida",
                 )
@@ -1159,15 +1306,77 @@ def main() -> None:
                 if sr_c3.button("Limpar", use_container_width=True, key="btn_limpar_rotas"):
                     st.session_state.pop("rotas_encontradas", None)
                     st.session_state.pop("rota_idx_sel", None)
+                    st.session_state.pop("sel_rota_escolhida", None)
+                    st.session_state.pop("_ultimo_click_mapa_sig", None)
                     st.rerun()
 
+                # Resumo completo da rota selecionada
+                km_esc_tot = float(rota_esc["km"]) * fator_iv
+                dur_esc_tot = _fmt_duracao(float(rota_esc["duracao_s"]) * fator_iv)
+                ped_esc_raw = rota_esc.get("pedagio")
+                ped_esc_tot = float(ped_esc_raw) * fator_iv if ped_esc_raw is not None else 0.0
+                ped_esc_lbl = fmt_brl(ped_esc_tot, 2) if ped_esc_raw is not None else "Manual"
+                ped_esc_sub = ("Sem pedágio" if ped_esc_tot == 0 else "Estimado automático") if ped_esc_raw is not None else "Modo gratuito OSRM"
+                custo_rod_gas_esc = km_esc_tot * (_safe_div(cfg["preco_gasolina"], cfg["consumo_rodovia_gas"]) + custo_manut_km) + ped_esc_tot
+                custo_rod_eta_esc = km_esc_tot * (_safe_div(cfg["preco_etanol"], cfg["consumo_rodovia_eta"]) + custo_manut_km) + ped_esc_tot
+                eta_melhor_r = custo_rod_eta_esc < custo_rod_gas_esc
+                st.markdown(
+                    f"""
+                    <div class="cg-kpi-row-3" style="margin-top:8px;margin-bottom:8px;">
+                        <div class="cg-kpi-card">
+                            <div class="cg-kpi-label">📏 Distância {'(ida+volta)' if ida_volta else '(ida)'}</div>
+                            <div class="cg-kpi-value">{fmt_num(km_esc_tot, 1)} km</div>
+                            <div class="cg-kpi-sub">⏱️ {dur_esc_tot} · {html.escape(rota_esc['nome'])}</div>
+                        </div>
+                        <div class="cg-kpi-card">
+                            <div class="cg-kpi-label">🪙 Pedágio</div>
+                            <div class="cg-kpi-value">{ped_esc_lbl}</div>
+                            <div class="cg-kpi-sub">{ped_esc_sub}</div>
+                        </div>
+                        <div class="cg-kpi-card win">
+                            <div class="cg-kpi-label">💰 Custo Rodovia (c/ manut. + ped.)</div>
+                            <div class="cg-kpi-value green">{'Etanol' if eta_melhor_r else 'Gasolina'} · {fmt_brl(min(custo_rod_eta_esc, custo_rod_gas_esc), 2)}</div>
+                            <div class="cg-kpi-sub">Gas.: {fmt_brl(custo_rod_gas_esc, 2)} · Eta.: {fmt_brl(custo_rod_eta_esc, 2)}</div>
+                        </div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+
                 st.caption(
-                    f"Fonte: **{rota_esc.get('fonte', '')}**"
-                    + (" · Custo estimado usa o combustível mais barato na rodovia + manutenção + pedágio." if rota_esc.get("pedagio") is not None else " · Modo gratuito não informa pedágios automaticamente.")
+                    f"Fonte: **{rota_esc.get('fonte', '')}** · Clique em qualquer rota no mapa para selecioná-la e ver os valores acima."
                     + (f" · Moeda retornada: {rota_esc['moeda_aviso']}" if rota_esc.get("moeda_aviso") else "")
                 )
-                fig_mapa = construir_mapa_rotas(rotas_salvas, novo_idx_r)
-                st.plotly_chart(fig_mapa, use_container_width=True, config={"displaylogo": False})
+                fig_mapa = construir_mapa_rotas(rotas_salvas, novo_idx_r, fator_iv=fator_iv)
+                ev_mapa = st.plotly_chart(
+                    fig_mapa,
+                    use_container_width=True,
+                    on_select="rerun",
+                    selection_mode="points",
+                    key="mapa_rotas_interativo",
+                    config={"displaylogo": False, "scrollZoom": True},
+                )
+                pts_sel = []
+                if ev_mapa is not None:
+                    sel_obj = getattr(ev_mapa, "selection", None)
+                    if isinstance(sel_obj, dict):
+                        pts_sel = sel_obj.get("points") or []
+                    elif sel_obj is not None:
+                        pts_sel = getattr(sel_obj, "points", None) or []
+                if pts_sel:
+                    pt0 = pts_sel[0]
+                    cd = pt0.get("customdata") if isinstance(pt0, dict) else getattr(pt0, "customdata", None)
+                    if isinstance(cd, (list, tuple)) and cd:
+                        cd = cd[0]
+                    if isinstance(cd, (int, float)) and 0 <= int(cd) < len(rotas_salvas):
+                        idx_clicado = int(cd)
+                        sig_click = f"{idx_clicado}|{pt0.get('point_index') if isinstance(pt0, dict) else getattr(pt0, 'point_index', '')}"
+                        if sig_click != st.session_state.get("_ultimo_click_mapa_sig"):
+                            st.session_state["_ultimo_click_mapa_sig"] = sig_click
+                            if idx_clicado != novo_idx_r:
+                                st.session_state["rota_idx_sel"] = idx_clicado
+                                st.session_state["sel_rota_escolhida"] = idx_clicado
+                                st.rerun()
 
         # Recalcula com os valores editados
         km_cid_gas = _safe_div(cfg["preco_gasolina"], cfg["consumo_cidade_gas"])
