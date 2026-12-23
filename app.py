@@ -1289,7 +1289,6 @@ def _callback_desfazer_global() -> None:
     st.toast(f"Desfeito! ({restantes} passo(s) restante(s))", icon="↩️")
 
 
-def inicializar_estado() -> None:
 def _texto_limpo_celula(v: Any) -> str:
     if v is None:
         return ""
@@ -1337,6 +1336,7 @@ def _completar_manutencao_padrao(df_raw: pd.DataFrame) -> Tuple[pd.DataFrame, in
     return df, len(novas_linhas)
 
 
+def inicializar_estado() -> None:
     primeira_carga = "cfg" not in st.session_state
     if "cfg" not in st.session_state:
         st.session_state["cfg"] = dict(CONFIG_PADRAO)
