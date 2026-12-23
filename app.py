@@ -2462,257 +2462,259 @@ def main() -> None:
         vencedor_cid = "Etanol" if km_cid_eta < km_cid_gas else "Gasolina"
         vencedor_rod = "Etanol" if km_rod_eta < km_rod_gas else "Gasolina"
 
-        # Cards KPI principais (2 linhas: 3 verdes em cima + 2 azuis embaixo)
-        st.markdown(
-            f"""
-            <div class="cg-kpi-row-3">
-                <div class="cg-kpi-card win">
-                    <div class="cg-kpi-label">Mais barato (Cidade)</div>
-                    <div class="cg-kpi-value green">{vencedor_cid} · {fmt_brl(min(km_cid_gas, km_cid_eta), 2)}/km</div>
-                    <div class="cg-kpi-sub">C/ manut.: {fmt_brl(min(km_cid_gas_cm, km_cid_eta_cm), 2)}/km</div>
+        with st.expander("📋 Resumo e Comparativo (Km, Manutenção e Viagem)", expanded=False):
+            # Cards KPI principais (2 linhas: 3 verdes em cima + 2 azuis embaixo)
+            st.markdown(
+                f"""
+                <div class="cg-kpi-row-3">
+                    <div class="cg-kpi-card win">
+                        <div class="cg-kpi-label">Mais barato (Cidade)</div>
+                        <div class="cg-kpi-value green">{vencedor_cid} · {fmt_brl(min(km_cid_gas, km_cid_eta), 2)}/km</div>
+                        <div class="cg-kpi-sub">C/ manut.: {fmt_brl(min(km_cid_gas_cm, km_cid_eta_cm), 2)}/km</div>
+                    </div>
+                    <div class="cg-kpi-card win">
+                        <div class="cg-kpi-label">Mais barato (Rodovia)</div>
+                        <div class="cg-kpi-value green">{vencedor_rod} · {fmt_brl(min(km_rod_gas, km_rod_eta), 2)}/km</div>
+                        <div class="cg-kpi-sub">C/ manut.: {fmt_brl(min(km_rod_gas_cm, km_rod_eta_cm), 2)}/km</div>
+                    </div>
+                    <div class="cg-kpi-card {'win' if (pct_etanol_gas < breakeven_cid or pct_etanol_gas < breakeven_rod) else ''}">
+                        <div class="cg-kpi-label">% Etanol / Gasolina</div>
+                        <div class="cg-kpi-value {'green' if (pct_etanol_gas < breakeven_cid or pct_etanol_gas < breakeven_rod) else ''}">{fmt_num(pct_etanol_gas, 2)}%</div>
+                        <div class="cg-kpi-sub">Ideal p/ seu carro: &lt;{fmt_num(breakeven_cid, 1)}% cid. · &lt;{fmt_num(breakeven_rod, 1)}% rod.</div>
+                    </div>
                 </div>
-                <div class="cg-kpi-card win">
-                    <div class="cg-kpi-label">Mais barato (Rodovia)</div>
-                    <div class="cg-kpi-value green">{vencedor_rod} · {fmt_brl(min(km_rod_gas, km_rod_eta), 2)}/km</div>
-                    <div class="cg-kpi-sub">C/ manut.: {fmt_brl(min(km_rod_gas_cm, km_rod_eta_cm), 2)}/km</div>
+                <div class="cg-kpi-row-2">
+                    <div class="cg-kpi-card">
+                        <div class="cg-kpi-label">Manutenção por Km</div>
+                        <div class="cg-kpi-value">{fmt_brl(custo_manut_km, 4)}</div>
+                        <div class="cg-kpi-sub">{fmt_brl(custo_manut_km * 1000, 2)} a cada 1.000 km</div>
+                    </div>
+                    <div class="cg-kpi-card">
+                        <div class="cg-kpi-label">Manutenção na viagem</div>
+                        <div class="cg-kpi-value">{fmt_brl(dif_manut_viagem, 2)}</div>
+                        <div class="cg-kpi-sub">Em {fmt_num(km_v, 0)} km (+ {fmt_brl(ped, 2)} pedágios)</div>
+                    </div>
                 </div>
-                <div class="cg-kpi-card {'win' if (pct_etanol_gas < breakeven_cid or pct_etanol_gas < breakeven_rod) else ''}">
-                    <div class="cg-kpi-label">% Etanol / Gasolina</div>
-                    <div class="cg-kpi-value {'green' if (pct_etanol_gas < breakeven_cid or pct_etanol_gas < breakeven_rod) else ''}">{fmt_num(pct_etanol_gas, 2)}%</div>
-                    <div class="cg-kpi-sub">Ideal p/ seu carro: &lt;{fmt_num(breakeven_cid, 1)}% cid. · &lt;{fmt_num(breakeven_rod, 1)}% rod.</div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+            # Tabela comparativa no formato da planilha Excel
+            linhas_html = []
+            cenarios = [
+                ("Cidade", "Gasolina", km_cid_gas, km_cid_gas_cm, c_cid_gas_sm, c_cid_gas_cm, km_cid_gas <= km_cid_eta),
+                ("Cidade", "Etanol", km_cid_eta, km_cid_eta_cm, c_cid_eta_sm, c_cid_eta_cm, km_cid_eta < km_cid_gas),
+                ("Rodovia", "Gasolina", km_rod_gas, km_rod_gas_cm, c_rod_gas_sm, c_rod_gas_cm, km_rod_gas <= km_rod_eta),
+                ("Rodovia", "Etanol", km_rod_eta, km_rod_eta_cm, c_rod_eta_sm, c_rod_eta_cm, km_rod_eta < km_rod_gas),
+            ]
+            for amb, comb, sm_km, cm_km, sm_tot, cm_tot, venceu in cenarios:
+                cls_w = "cg-num cg-win" if venceu else "cg-num"
+                selo = ' <span class="cg-pill cg-pill-ok">Mais barato</span>' if venceu else ""
+                linhas_html.append(
+                    f"<tr>"
+                    f"<td><strong>{amb}</strong></td>"
+                    f"<td>{comb}{selo}</td>"
+                    f'<td class="{cls_w}">{fmt_brl(sm_km, 2)}</td>'
+                    f'<td class="{cls_w}">{fmt_brl(cm_km, 2)}</td>'
+                    f'<td class="{cls_w}">{fmt_brl(sm_tot, 2)}</td>'
+                    f'<td class="{cls_w}">{fmt_brl(cm_tot, 2)}</td>'
+                    f'<td class="cg-num">{fmt_brl(dif_manut_viagem, 2)}</td>'
+                    f"</tr>"
+                )
+
+            st.markdown(
+                f"""
+                <div class="cg-tbl-card">
+                    <table class="cg-tbl">
+                        <thead>
+                            <tr>
+                                <th rowspan="2">Ambiente</th>
+                                <th rowspan="2">Combustível</th>
+                                <th class="cg-grp-sm">Preço do Km<br>(S/ Manutenção)</th>
+                                <th class="cg-grp-cm">Preço do Km<br>(C/ Manutenção)</th>
+                                <th class="cg-grp-sm">Custo Viagem {fmt_num(km_v, 0)} km<br>(S/ Manutenção + Ped.)</th>
+                                <th class="cg-grp-cm">Custo Viagem {fmt_num(km_v, 0)} km<br>(C/ Manutenção + Ped.)</th>
+                                <th rowspan="2">Diferença<br>(C/ e S/ Manut.)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {"".join(linhas_html)}
+                        </tbody>
+                    </table>
                 </div>
-            </div>
-            <div class="cg-kpi-row-2">
-                <div class="cg-kpi-card">
-                    <div class="cg-kpi-label">Manutenção por Km</div>
-                    <div class="cg-kpi-value">{fmt_brl(custo_manut_km, 4)}</div>
-                    <div class="cg-kpi-sub">{fmt_brl(custo_manut_km * 1000, 2)} a cada 1.000 km</div>
-                </div>
-                <div class="cg-kpi-card">
-                    <div class="cg-kpi-label">Manutenção na viagem</div>
-                    <div class="cg-kpi-value">{fmt_brl(dif_manut_viagem, 2)}</div>
-                    <div class="cg-kpi-sub">Em {fmt_num(km_v, 0)} km (+ {fmt_brl(ped, 2)} pedágios)</div>
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-        # Tabela comparativa no formato da planilha Excel
-        linhas_html = []
-        cenarios = [
-            ("Cidade", "Gasolina", km_cid_gas, km_cid_gas_cm, c_cid_gas_sm, c_cid_gas_cm, km_cid_gas <= km_cid_eta),
-            ("Cidade", "Etanol", km_cid_eta, km_cid_eta_cm, c_cid_eta_sm, c_cid_eta_cm, km_cid_eta < km_cid_gas),
-            ("Rodovia", "Gasolina", km_rod_gas, km_rod_gas_cm, c_rod_gas_sm, c_rod_gas_cm, km_rod_gas <= km_rod_eta),
-            ("Rodovia", "Etanol", km_rod_eta, km_rod_eta_cm, c_rod_eta_sm, c_rod_eta_cm, km_rod_eta < km_rod_gas),
-        ]
-        for amb, comb, sm_km, cm_km, sm_tot, cm_tot, venceu in cenarios:
-            cls_w = "cg-num cg-win" if venceu else "cg-num"
-            selo = ' <span class="cg-pill cg-pill-ok">Mais barato</span>' if venceu else ""
-            linhas_html.append(
-                f"<tr>"
-                f"<td><strong>{amb}</strong></td>"
-                f"<td>{comb}{selo}</td>"
-                f'<td class="{cls_w}">{fmt_brl(sm_km, 2)}</td>'
-                f'<td class="{cls_w}">{fmt_brl(cm_km, 2)}</td>'
-                f'<td class="{cls_w}">{fmt_brl(sm_tot, 2)}</td>'
-                f'<td class="{cls_w}">{fmt_brl(cm_tot, 2)}</td>'
-                f'<td class="cg-num">{fmt_brl(dif_manut_viagem, 2)}</td>'
-                f"</tr>"
+                """,
+                unsafe_allow_html=True,
             )
 
-        st.markdown(
-            f"""
-            <div class="cg-tbl-card">
-                <table class="cg-tbl">
-                    <thead>
-                        <tr>
-                            <th rowspan="2">Ambiente</th>
-                            <th rowspan="2">Combustível</th>
-                            <th class="cg-grp-sm">Preço do Km<br>(S/ Manutenção)</th>
-                            <th class="cg-grp-cm">Preço do Km<br>(C/ Manutenção)</th>
-                            <th class="cg-grp-sm">Custo Viagem {fmt_num(km_v, 0)} km<br>(S/ Manutenção + Ped.)</th>
-                            <th class="cg-grp-cm">Custo Viagem {fmt_num(km_v, 0)} km<br>(C/ Manutenção + Ped.)</th>
-                            <th rowspan="2">Diferença<br>(C/ e S/ Manut.)</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {"".join(linhas_html)}
-                    </tbody>
-                </table>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+        with st.expander("📊 Gráficos Comparativos (Preço por Km e Custo da Viagem)", expanded=False):
+            # Filtro rápido para exibir todas ou somente 1 barra nos gráficos
+            op_barras = [
+                "Todas",
+                "Cidade Gasolina",
+                "Cidade Etanol",
+                "Rodovia Gasolina",
+                "Rodovia Etanol",
+            ]
+            sel_barra = st.radio(
+                "📊 Barras exibidas nos gráficos:",
+                options=op_barras,
+                index=0,
+                horizontal=True,
+                key=f"rad_filtro_barras_{wseq}",
+            )
 
-        # Filtro rápido para exibir todas ou somente 1 barra nos gráficos
-        op_barras = [
-            "Todas",
-            "Cidade Gasolina",
-            "Cidade Etanol",
-            "Rodovia Gasolina",
-            "Rodovia Etanol",
-        ]
-        sel_barra = st.radio(
-            "📊 Barras exibidas nos gráficos:",
-            options=op_barras,
-            index=0,
-            horizontal=True,
-            key=f"rad_filtro_barras_{wseq}",
-        )
+            cats_all = ["Cidade<br>Gasolina", "Cidade<br>Etanol", "Rodovia<br>Gasolina", "Rodovia<br>Etanol"]
+            labels_all = ["Cidade Gasolina", "Cidade Etanol", "Rodovia Gasolina", "Rodovia Etanol"]
+            vals_comb_all = [km_cid_gas, km_cid_eta, km_rod_gas, km_rod_eta]
+            cores_comb_all = ["#38BDF8", "#4ADE80", "#38BDF8", "#4ADE80"]
+            vals_man_all = [custo_manut_km] * 4
+            vals_sm_v_all = [km_v * km_cid_gas, km_v * km_cid_eta, km_v * km_rod_gas, km_v * km_rod_eta]
+            vals_ped_v_all = [ped] * 4
+            vals_man_v_all = [dif_manut_viagem] * 4
 
-        cats_all = ["Cidade<br>Gasolina", "Cidade<br>Etanol", "Rodovia<br>Gasolina", "Rodovia<br>Etanol"]
-        labels_all = ["Cidade Gasolina", "Cidade Etanol", "Rodovia Gasolina", "Rodovia Etanol"]
-        vals_comb_all = [km_cid_gas, km_cid_eta, km_rod_gas, km_rod_eta]
-        cores_comb_all = ["#38BDF8", "#4ADE80", "#38BDF8", "#4ADE80"]
-        vals_man_all = [custo_manut_km] * 4
-        vals_sm_v_all = [km_v * km_cid_gas, km_v * km_cid_eta, km_v * km_rod_gas, km_v * km_rod_eta]
-        vals_ped_v_all = [ped] * 4
-        vals_man_v_all = [dif_manut_viagem] * 4
+            idxs_vis = list(range(4)) if sel_barra == "Todas" else [labels_all.index(sel_barra)]
+            cats_g = [cats_all[i] for i in idxs_vis]
+            vals_comb = [vals_comb_all[i] for i in idxs_vis]
+            cores_comb = [cores_comb_all[i] for i in idxs_vis]
+            vals_man = [vals_man_all[i] for i in idxs_vis]
+            vals_sm_v = [vals_sm_v_all[i] for i in idxs_vis]
+            vals_ped_v = [vals_ped_v_all[i] for i in idxs_vis]
+            vals_man_v = [vals_man_v_all[i] for i in idxs_vis]
+            totais_v = [a + b + c for a, b, c in zip(vals_sm_v, vals_ped_v, vals_man_v)]
+            bargap_g = 0.62 if len(idxs_vis) == 1 else 0.24
 
-        idxs_vis = list(range(4)) if sel_barra == "Todas" else [labels_all.index(sel_barra)]
-        cats_g = [cats_all[i] for i in idxs_vis]
-        vals_comb = [vals_comb_all[i] for i in idxs_vis]
-        cores_comb = [cores_comb_all[i] for i in idxs_vis]
-        vals_man = [vals_man_all[i] for i in idxs_vis]
-        vals_sm_v = [vals_sm_v_all[i] for i in idxs_vis]
-        vals_ped_v = [vals_ped_v_all[i] for i in idxs_vis]
-        vals_man_v = [vals_man_v_all[i] for i in idxs_vis]
-        totais_v = [a + b + c for a, b, c in zip(vals_sm_v, vals_ped_v, vals_man_v)]
-        bargap_g = 0.62 if len(idxs_vis) == 1 else 0.24
+            # Gráficos lado a lado
+            g1, g2 = st.columns(2)
 
-        # Gráficos lado a lado
-        g1, g2 = st.columns(2)
+            with g1:
+                fig_km = go.Figure()
+                txt_km_size = 12 if len(idxs_vis) == 1 else 11
+                lbls_comb_km = [fmt_brl(v, 4) for v in vals_comb]
+                lbls_man_km = [fmt_brl(v, 4) for v in vals_man]
+                totais_km = [a + b for a, b in zip(vals_comb, vals_man)]
+                lbls_tot_km = [fmt_brl(v, 4) for v in totais_km]
 
-        with g1:
-            fig_km = go.Figure()
-            txt_km_size = 12 if len(idxs_vis) == 1 else 11
-            lbls_comb_km = [fmt_brl(v, 4) for v in vals_comb]
-            lbls_man_km = [fmt_brl(v, 4) for v in vals_man]
-            totais_km = [a + b for a, b in zip(vals_comb, vals_man)]
-            lbls_tot_km = [fmt_brl(v, 4) for v in totais_km]
-
-            fig_km.add_trace(
-                go.Bar(
-                    name="Combustível (R$/km)",
-                    x=cats_g,
-                    y=vals_comb,
-                    marker_color=cores_comb,
-                    text=lbls_comb_km,
-                    customdata=list(zip(lbls_comb_km, lbls_tot_km)),
-                    hovertemplate="<b>%{x}</b><br>Combustível: <b>%{customdata[0]}/km</b><br>Total c/ manut.: <b>%{customdata[1]}/km</b><extra></extra>",
-                    textposition="inside",
-                    insidetextanchor="middle",
-                    textfont=dict(color="#0F172A", size=txt_km_size),
+                fig_km.add_trace(
+                    go.Bar(
+                        name="Combustível (R$/km)",
+                        x=cats_g,
+                        y=vals_comb,
+                        marker_color=cores_comb,
+                        text=lbls_comb_km,
+                        customdata=list(zip(lbls_comb_km, lbls_tot_km)),
+                        hovertemplate="<b>%{x}</b><br>Combustível: <b>%{customdata[0]}/km</b><br>Total c/ manut.: <b>%{customdata[1]}/km</b><extra></extra>",
+                        textposition="inside",
+                        insidetextanchor="middle",
+                        textfont=dict(color="#0F172A", size=txt_km_size),
+                    )
                 )
-            )
-            fig_km.add_trace(
-                go.Bar(
-                    name="Manutenção (R$/km)",
-                    x=cats_g,
-                    y=vals_man,
-                    marker_color="#F59E0B",
-                    text=lbls_man_km,
-                    customdata=list(zip(lbls_man_km, lbls_tot_km)),
-                    hovertemplate="<b>%{x}</b><br>Manutenção: <b>%{customdata[0]}/km</b><br>Total c/ manut.: <b>%{customdata[1]}/km</b><extra></extra>",
-                    textposition="inside",
-                    insidetextanchor="middle",
-                    textfont=dict(color="#0F172A", size=txt_km_size),
+                fig_km.add_trace(
+                    go.Bar(
+                        name="Manutenção (R$/km)",
+                        x=cats_g,
+                        y=vals_man,
+                        marker_color="#F59E0B",
+                        text=lbls_man_km,
+                        customdata=list(zip(lbls_man_km, lbls_tot_km)),
+                        hovertemplate="<b>%{x}</b><br>Manutenção: <b>%{customdata[0]}/km</b><br>Total c/ manut.: <b>%{customdata[1]}/km</b><extra></extra>",
+                        textposition="inside",
+                        insidetextanchor="middle",
+                        textfont=dict(color="#0F172A", size=txt_km_size),
+                    )
                 )
-            )
-            fig_km.add_trace(
-                go.Scatter(
-                    x=cats_g,
-                    y=totais_km,
-                    mode="text",
-                    text=lbls_tot_km,
-                    textposition="top center",
-                    showlegend=False,
-                    hoverinfo="skip",
-                    textfont=dict(color="#F8FAFC", size=12),
+                fig_km.add_trace(
+                    go.Scatter(
+                        x=cats_g,
+                        y=totais_km,
+                        mode="text",
+                        text=lbls_tot_km,
+                        textposition="top center",
+                        showlegend=False,
+                        hoverinfo="skip",
+                        textfont=dict(color="#F8FAFC", size=12),
+                    )
                 )
-            )
-            tot_km_max = max(totais_km, default=1.0)
-            fig_km.update_layout(
-                barmode="stack",
-                bargap=bargap_g,
-                template="plotly_dark",
-                paper_bgcolor="rgba(10, 21, 46, 0.72)",
-                plot_bgcolor="rgba(15, 23, 42, 0.35)",
-                title="Preço por Km — Combustível + Manutenção",
-                yaxis_title="R$ / km",
-                yaxis=dict(range=[0, max(0.2, tot_km_max * 1.15)]),
-                legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
-                margin=dict(l=20, r=20, t=72, b=36),
-                height=410,
-            )
-            st.plotly_chart(fig_km, use_container_width=True, config={"displaylogo": False})
+                tot_km_max = max(totais_km, default=1.0)
+                fig_km.update_layout(
+                    barmode="stack",
+                    bargap=bargap_g,
+                    template="plotly_dark",
+                    paper_bgcolor="rgba(10, 21, 46, 0.72)",
+                    plot_bgcolor="rgba(15, 23, 42, 0.35)",
+                    title="Preço por Km — Combustível + Manutenção",
+                    yaxis_title="R$ / km",
+                    yaxis=dict(range=[0, max(0.2, tot_km_max * 1.15)]),
+                    legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
+                    margin=dict(l=20, r=20, t=72, b=36),
+                    height=410,
+                )
+                st.plotly_chart(fig_km, use_container_width=True, config={"displaylogo": False})
 
-        with g2:
-            fig_v = go.Figure()
-            fig_v.add_trace(
-                go.Bar(
-                    name="Combustível",
-                    x=cats_g,
-                    y=vals_sm_v,
-                    marker_color="#38BDF8",
-                    text=[fmt_brl(v, 2) if v > 0 else "" for v in vals_sm_v],
-                    textposition="inside",
-                    insidetextanchor="middle",
-                    textfont=dict(color="#0F172A", size=12),
+            with g2:
+                fig_v = go.Figure()
+                fig_v.add_trace(
+                    go.Bar(
+                        name="Combustível",
+                        x=cats_g,
+                        y=vals_sm_v,
+                        marker_color="#38BDF8",
+                        text=[fmt_brl(v, 2) if v > 0 else "" for v in vals_sm_v],
+                        textposition="inside",
+                        insidetextanchor="middle",
+                        textfont=dict(color="#0F172A", size=12),
+                    )
                 )
-            )
-            fig_v.add_trace(
-                go.Bar(
-                    name="Pedágios",
-                    x=cats_g,
-                    y=vals_ped_v,
-                    marker_color="#A78BFA",
-                    text=[fmt_brl(v, 2) if v > 0 else "" for v in vals_ped_v],
-                    textposition="inside",
-                    insidetextanchor="middle",
-                    textfont=dict(color="#0F172A", size=11),
+                fig_v.add_trace(
+                    go.Bar(
+                        name="Pedágios",
+                        x=cats_g,
+                        y=vals_ped_v,
+                        marker_color="#A78BFA",
+                        text=[fmt_brl(v, 2) if v > 0 else "" for v in vals_ped_v],
+                        textposition="inside",
+                        insidetextanchor="middle",
+                        textfont=dict(color="#0F172A", size=11),
+                    )
                 )
-            )
-            fig_v.add_trace(
-                go.Bar(
-                    name="Manutenção",
-                    x=cats_g,
-                    y=vals_man_v,
-                    marker_color="#F59E0B",
-                    text=[fmt_brl(v, 2) if v > 0 else "" for v in vals_man_v],
-                    textposition="inside",
-                    insidetextanchor="middle",
-                    textfont=dict(color="#0F172A", size=12),
+                fig_v.add_trace(
+                    go.Bar(
+                        name="Manutenção",
+                        x=cats_g,
+                        y=vals_man_v,
+                        marker_color="#F59E0B",
+                        text=[fmt_brl(v, 2) if v > 0 else "" for v in vals_man_v],
+                        textposition="inside",
+                        insidetextanchor="middle",
+                        textfont=dict(color="#0F172A", size=12),
+                    )
                 )
-            )
-            fig_v.add_trace(
-                go.Scatter(
-                    x=cats_g,
-                    y=totais_v,
-                    mode="text",
-                    text=[fmt_brl(v, 2) for v in totais_v],
-                    textposition="top center",
-                    showlegend=False,
-                    hoverinfo="skip",
-                    textfont=dict(color="#F8FAFC", size=12),
+                fig_v.add_trace(
+                    go.Scatter(
+                        x=cats_g,
+                        y=totais_v,
+                        mode="text",
+                        text=[fmt_brl(v, 2) for v in totais_v],
+                        textposition="top center",
+                        showlegend=False,
+                        hoverinfo="skip",
+                        textfont=dict(color="#F8FAFC", size=12),
+                    )
                 )
-            )
-            tot_v_max = max(totais_v, default=1.0)
-            fig_v.update_layout(
-                barmode="stack",
-                bargap=bargap_g,
-                template="plotly_dark",
-                paper_bgcolor="rgba(10, 21, 46, 0.72)",
-                plot_bgcolor="rgba(15, 23, 42, 0.35)",
-                title=f"Custo Total da Viagem ({fmt_num(km_v, 0)} km)",
-                yaxis_title="R$",
-                yaxis=dict(range=[0, max(10.0, tot_v_max * 1.15)]),
-                legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
-                margin=dict(l=20, r=20, t=72, b=36),
-                height=410,
-            )
-            st.plotly_chart(fig_v, use_container_width=True, config={"displaylogo": False})
+                tot_v_max = max(totais_v, default=1.0)
+                fig_v.update_layout(
+                    barmode="stack",
+                    bargap=bargap_g,
+                    template="plotly_dark",
+                    paper_bgcolor="rgba(10, 21, 46, 0.72)",
+                    plot_bgcolor="rgba(15, 23, 42, 0.35)",
+                    title=f"Custo Total da Viagem ({fmt_num(km_v, 0)} km)",
+                    yaxis_title="R$",
+                    yaxis=dict(range=[0, max(10.0, tot_v_max * 1.15)]),
+                    legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
+                    margin=dict(l=20, r=20, t=72, b=36),
+                    height=410,
+                )
+                st.plotly_chart(fig_v, use_container_width=True, config={"displaylogo": False})
 
         # Simulador extra de trajeto misto
         with st.expander("🛣️ Simular trajeto misto (ex.: % Cidade e % Rodovia)"):
