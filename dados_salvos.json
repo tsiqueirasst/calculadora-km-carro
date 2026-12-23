@@ -1,6 +1,6 @@
 {
   "versao": 2,
-  "salvo_em": "2026-12-23T07:40:05",
+  "salvo_em": "2026-12-23T07:40:08",
   "cfg": {
     "veiculo": "FORD FOCUS HATCH 1.6 2013",
     "km_atual": 226000.0,
@@ -13,7 +13,11 @@
     "km_viagem": 485.0,
     "pedagios": 40.1,
     "modo_viagem": "rota",
-    "notas": "bico e vela quando trocar? qual o preço?"
+    "notas": "bico e vela quando trocar? qual o preço?",
+    "_manut_v2_migrado": true,
+    "_agenda_v2_migrado": true,
+    "_agenda_v3_migrado": true,
+    "_agenda_v4_migrado": true
   },
   "manutencao": [
     {
@@ -684,6 +688,14 @@
       "Trocar a cada (meses)": 3.0,
       "Próxima Troca (km)": null,
       "Data / Observação": "3 meses"
+    },
+    {
+      "Item": "Enceramento / proteção de pintura",
+      "Última Troca (Data)": null,
+      "Km da Última Troca": null,
+      "Trocar a cada (meses)": 6.0,
+      "Próxima Troca (km)": null,
+      "Data / Observação": "A cada 10.000 km · 6 meses"
     }
   ],
   "favoritos_enderecos": [
