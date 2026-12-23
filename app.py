@@ -212,39 +212,76 @@ CSS_GLOBAL = """
         color: #F8FAFC !important;
         box-shadow: 0 0 16px rgba(56, 189, 248, 0.24), inset 0 1px 0 rgba(191, 219, 254, 0.22) !important;
     }
+    /* Cards agrupados dos Parâmetros */
+    div[data-testid="stElementContainer"]:has(.cg-pbox-host) {
+        height: 0 !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+        display: none !important;
+    }
+    html body:not(#_cg) [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .cg-pbox-host) {
+        background: linear-gradient(180deg, rgba(10, 31, 62, 0.56), rgba(7, 22, 46, 0.68)) !important;
+        border: 1.5px solid #7DD3FC !important;
+        border-radius: 13px !important;
+        padding: 14px 16px 16px 16px !important;
+        margin: 2px 0 6px 0 !important;
+        box-shadow: 0 4px 16px rgba(2, 6, 23, 0.28), inset 0 1px 0 rgba(186, 230, 253, 0.10) !important;
+        box-sizing: border-box !important;
+    }
     /* Inputs */
     div[data-testid="stWidgetLabel"] p {
-        font-weight: 600 !important;
+        font-weight: 700 !important;
         color: #E2E8F0 !important;
         font-size: 0.88rem !important;
     }
-    div[data-testid="stTextInput"] div[data-baseweb="input"],
-    div[data-testid="stNumberInput"] div[data-baseweb="input"],
-    div[data-testid="stTextArea"] div[data-baseweb="textarea"] {
-        background: rgba(11, 29, 58, 0.56) !important;
-        border: 1px solid rgba(56, 189, 248, 0.36) !important;
+    html body:not(#_cg) div[data-testid="stTextInputRootElement"],
+    html body:not(#_cg) div[data-testid="stNumberInputContainer"],
+    html body:not(#_cg) div[data-testid="stTextInput"] div[data-baseweb="input"],
+    html body:not(#_cg) div[data-testid="stNumberInput"] div[data-baseweb="input"],
+    html body:not(#_cg) div[data-testid="stTextArea"] div[data-baseweb="textarea"] {
+        background: rgba(11, 29, 58, 0.72) !important;
+        background-color: rgba(11, 29, 58, 0.72) !important;
+        border: 1px solid rgba(56, 189, 248, 0.44) !important;
         border-radius: 8px !important;
+        box-shadow: inset 0 1px 2px rgba(2, 6, 23, 0.35) !important;
     }
-    div[data-testid="stTextInput"] div[data-baseweb="input"]:focus-within,
-    div[data-testid="stNumberInput"] div[data-baseweb="input"]:focus-within,
-    div[data-testid="stTextArea"] div[data-baseweb="textarea"]:focus-within {
-        border-color: #38BDF8 !important;
-        box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22) !important;
-    }
-    div[data-testid="stTextInput"] input,
-    div[data-testid="stNumberInput"] input,
-    div[data-testid="stTextArea"] textarea {
+    html body:not(#_cg) div[data-testid="stTextInputRootElement"] div[data-baseweb="input"],
+    html body:not(#_cg) div[data-testid="stNumberInputContainer"] div[data-baseweb="input"],
+    html body:not(#_cg) div[data-testid="stTextInput"] div[data-baseweb="base-input"],
+    html body:not(#_cg) div[data-testid="stNumberInput"] div[data-baseweb="base-input"],
+    html body:not(#_cg) div[data-testid="stTextArea"] div[data-baseweb="base-input"],
+    html body:not(#_cg) div[data-testid="stTextInput"] div[data-baseweb="input"] > div,
+    html body:not(#_cg) div[data-testid="stNumberInput"] div[data-baseweb="input"] > div {
         background: transparent !important;
+        background-color: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+    }
+    html body:not(#_cg) div[data-testid="stTextInputRootElement"]:focus-within,
+    html body:not(#_cg) div[data-testid="stNumberInputContainer"]:focus-within,
+    html body:not(#_cg) div[data-testid="stTextInput"] div[data-baseweb="input"]:focus-within,
+    html body:not(#_cg) div[data-testid="stNumberInput"] div[data-baseweb="input"]:focus-within,
+    html body:not(#_cg) div[data-testid="stTextArea"] div[data-baseweb="textarea"]:focus-within {
+        border-color: #38BDF8 !important;
+        box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.24) !important;
+    }
+    html body:not(#_cg) div[data-testid="stTextInput"] input,
+    html body:not(#_cg) div[data-testid="stNumberInput"] input,
+    html body:not(#_cg) div[data-testid="stTextArea"] textarea {
+        background: transparent !important;
+        background-color: transparent !important;
         color: #F8FAFC !important;
     }
-    div[data-testid="stNumberInput"] button[data-testid="stNumberInputStepDown"],
-    div[data-testid="stNumberInput"] button[data-testid="stNumberInputStepUp"] {
+    html body:not(#_cg) div[data-testid="stNumberInput"] button[data-testid="stNumberInputStepDown"],
+    html body:not(#_cg) div[data-testid="stNumberInput"] button[data-testid="stNumberInputStepUp"] {
         background: transparent !important;
-        color: #93C5FD !important;
+        color: #7DD3FC !important;
         border: none !important;
     }
-    div[data-testid="stNumberInput"] button[data-testid="stNumberInputStepDown"]:hover,
-    div[data-testid="stNumberInput"] button[data-testid="stNumberInputStepUp"]:hover {
+    html body:not(#_cg) div[data-testid="stNumberInput"] button[data-testid="stNumberInputStepDown"]:hover,
+    html body:not(#_cg) div[data-testid="stNumberInput"] button[data-testid="stNumberInputStepUp"]:hover {
         color: #FFFFFF !important;
         background: rgba(56, 189, 248, 0.16) !important;
     }
@@ -616,25 +653,35 @@ def main() -> None:
     # ==========================================================================
     with aba_calc:
         with st.expander("⚙️ Parâmetros do Carro, Combustível e Viagem", expanded=True):
-            r1_c1, r1_c2 = st.columns(2)
-            cfg["veiculo"] = r1_c1.text_input("Veículo", value=str(cfg["veiculo"]), key=f"inp_veiculo_{wseq}")
-            cfg["km_atual"] = r1_c2.number_input("Km atual do carro", min_value=0.0, value=float(cfg["km_atual"]), step=500.0, format="%.0f", key=f"inp_km_at_{wseq}")
+            with st.container():
+                st.markdown('<span class="cg-pbox-host" style="display:none;"></span>', unsafe_allow_html=True)
+                r1_c1, r1_c2 = st.columns(2)
+                cfg["veiculo"] = r1_c1.text_input("Veículo", value=str(cfg["veiculo"]), key=f"inp_veiculo_{wseq}")
+                cfg["km_atual"] = r1_c2.number_input("Km atual do carro", min_value=0.0, value=float(cfg["km_atual"]), step=500.0, format="%.0f", key=f"inp_km_at_{wseq}")
 
-            r2_c1, r2_c2 = st.columns(2)
-            cfg["consumo_cidade_gas"] = r2_c1.number_input("Cidade Gas. (km/L)", min_value=0.1, value=float(cfg["consumo_cidade_gas"]), step=0.1, format="%.1f", key=f"inp_ccg_{wseq}")
-            cfg["consumo_cidade_eta"] = r2_c2.number_input("Cidade Eta. (km/L)", min_value=0.1, value=float(cfg["consumo_cidade_eta"]), step=0.1, format="%.1f", key=f"inp_cce_{wseq}")
+            b2_esq, b2_dir = st.columns(2, gap="medium")
+            with b2_esq:
+                with st.container():
+                    st.markdown('<span class="cg-pbox-host" style="display:none;"></span>', unsafe_allow_html=True)
+                    cfg["consumo_cidade_gas"] = st.number_input("Cidade Gas. (km/L)", min_value=0.1, value=float(cfg["consumo_cidade_gas"]), step=0.1, format="%.1f", key=f"inp_ccg_{wseq}")
+                    cfg["consumo_rodovia_gas"] = st.number_input("Rodovia Gas. (km/L)", min_value=0.1, value=float(cfg["consumo_rodovia_gas"]), step=0.1, format="%.1f", key=f"inp_crg_{wseq}")
+            with b2_dir:
+                with st.container():
+                    st.markdown('<span class="cg-pbox-host" style="display:none;"></span>', unsafe_allow_html=True)
+                    cfg["consumo_cidade_eta"] = st.number_input("Cidade Eta. (km/L)", min_value=0.1, value=float(cfg["consumo_cidade_eta"]), step=0.1, format="%.1f", key=f"inp_cce_{wseq}")
+                    cfg["consumo_rodovia_eta"] = st.number_input("Rodovia Eta. (km/L)", min_value=0.1, value=float(cfg["consumo_rodovia_eta"]), step=0.1, format="%.1f", key=f"inp_cre_{wseq}")
 
-            r3_c1, r3_c2 = st.columns(2)
-            cfg["consumo_rodovia_gas"] = r3_c1.number_input("Rodovia Gas. (km/L)", min_value=0.1, value=float(cfg["consumo_rodovia_gas"]), step=0.1, format="%.1f", key=f"inp_crg_{wseq}")
-            cfg["consumo_rodovia_eta"] = r3_c2.number_input("Rodovia Eta. (km/L)", min_value=0.1, value=float(cfg["consumo_rodovia_eta"]), step=0.1, format="%.1f", key=f"inp_cre_{wseq}")
+            with st.container():
+                st.markdown('<span class="cg-pbox-host" style="display:none;"></span>', unsafe_allow_html=True)
+                r4_c1, r4_c2 = st.columns(2)
+                cfg["preco_gasolina"] = r4_c1.number_input("Gasolina (R$/L)", min_value=0.01, value=float(cfg["preco_gasolina"]), step=0.05, format="%.2f", key=f"inp_pgas_{wseq}")
+                cfg["preco_etanol"] = r4_c2.number_input("Etanol (R$/L)", min_value=0.01, value=float(cfg["preco_etanol"]), step=0.05, format="%.2f", key=f"inp_peta_{wseq}")
 
-            r4_c1, r4_c2 = st.columns(2)
-            cfg["preco_gasolina"] = r4_c1.number_input("Gasolina (R$/L)", min_value=0.01, value=float(cfg["preco_gasolina"]), step=0.05, format="%.2f", key=f"inp_pgas_{wseq}")
-            cfg["preco_etanol"] = r4_c2.number_input("Etanol (R$/L)", min_value=0.01, value=float(cfg["preco_etanol"]), step=0.05, format="%.2f", key=f"inp_peta_{wseq}")
-
-            r5_c1, r5_c2 = st.columns(2)
-            cfg["km_viagem"] = r5_c1.number_input("Km da viagem", min_value=0.0, value=float(cfg["km_viagem"]), step=10.0, format="%.0f", key=f"inp_kmv_{wseq}")
-            cfg["pedagios"] = r5_c2.number_input("Pedágios (R$)", min_value=0.0, value=float(cfg["pedagios"]), step=1.0, format="%.2f", key=f"inp_ped_{wseq}")
+            with st.container():
+                st.markdown('<span class="cg-pbox-host" style="display:none;"></span>', unsafe_allow_html=True)
+                r5_c1, r5_c2 = st.columns(2)
+                cfg["km_viagem"] = r5_c1.number_input("Km da viagem", min_value=0.0, value=float(cfg["km_viagem"]), step=10.0, format="%.0f", key=f"inp_kmv_{wseq}")
+                cfg["pedagios"] = r5_c2.number_input("Pedágios (R$)", min_value=0.0, value=float(cfg["pedagios"]), step=1.0, format="%.2f", key=f"inp_ped_{wseq}")
 
         # Recalcula com os valores editados
         km_cid_gas = _safe_div(cfg["preco_gasolina"], cfg["consumo_cidade_gas"])
