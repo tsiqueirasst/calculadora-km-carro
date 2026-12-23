@@ -1,6 +1,6 @@
 {
   "versao": 2,
-  "salvo_em": "2026-12-23T07:43:24",
+  "salvo_em": "2026-12-23T07:43:36",
   "cfg": {
     "veiculo": "FORD FOCUS HATCH 1.6 2013",
     "km_atual": 226000.0,
@@ -346,6 +346,14 @@
       "Data / Observação": "3 meses"
     },
     {
+      "Item": "Enceramento / proteção de pintura",
+      "Última Troca (Data)": null,
+      "Km da Última Troca": null,
+      "Trocar a cada (meses)": 6.0,
+      "Próxima Troca (km)": null,
+      "Data / Observação": "A cada 10.000 km · 6 meses"
+    },
+    {
       "Item": "Bateria",
       "Última Troca (Data)": "2024-03-11",
       "Km da Última Troca": null,
@@ -688,14 +696,6 @@
       "Trocar a cada (meses)": 84.0,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 100.000 km · 5 a 7 anos"
-    },
-    {
-      "Item": "Enceramento / proteção de pintura",
-      "Última Troca (Data)": null,
-      "Km da Última Troca": null,
-      "Trocar a cada (meses)": 6.0,
-      "Próxima Troca (km)": null,
-      "Data / Observação": "A cada 10.000 km · 6 meses"
     }
   ],
   "favoritos_enderecos": [
