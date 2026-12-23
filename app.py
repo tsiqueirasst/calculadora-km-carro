@@ -692,6 +692,21 @@ CSS_GLOBAL = """
         box-sizing: border-box !important;
         overflow: hidden !important;
     }
+    /* Bordas e acabamento das tabelas editáveis (st.data_editor / st.dataframe) no padrão azul-escuro */
+    html body:not(#_cg) div[data-testid="stDataEditor"],
+    html body:not(#_cg) div[data-testid="stDataFrame"] {
+        border: 1px solid rgba(56, 189, 248, 0.28) !important;
+        border-radius: 10px !important;
+        background: #061126 !important;
+        box-shadow: 0 6px 20px rgba(2, 6, 23, 0.38) !important;
+        overflow: hidden !important;
+    }
+    /* Barra compacta de adicionar/remover colunas */
+    .cg-col-bar-hint {
+        font-size: 0.80rem;
+        color: #93C5FD;
+        padding-top: 6px;
+    }
     /* Tabelas HTML estilizadas (grade estilo Excel dark-blue) */
     .cg-tbl-card {
         border: 2px solid #7DD3FC;
@@ -3224,21 +3239,69 @@ def main() -> None:
     # ==========================================================================
     with aba_manut:
         st.caption(
-            "Edite preços, intervalos em km ou adicione/remova linhas diretamente na tabela abaixo. "
+            "Edite células, adicione/remova **linhas** diretamente na tabela e use os botões ao lado para **adicionar/remover colunas**. "
             "O custo por km da **Calculadora** é atualizado automaticamente!"
         )
+        manut_col_seq = int(st.session_state.get("_manut_col_seq") or 0)
+        df_manut_base = st.session_state["df_manut"].copy()
+        cols_manut_protegidas = {"Item", "Preço (R$)", "Intervalo (km)"}
+
+        mb_sp, mb_add, mb_rem = st.columns([3.4, 0.85, 0.85], vertical_alignment="center")
+        mb_sp.markdown(
+            f'<div class="cg-col-bar-hint">📐 Colunas atuais: <strong>{len(df_manut_base.columns)}</strong> · clique em uma célula para editar ou use ➕ no rodapé para nova linha.</div>',
+            unsafe_allow_html=True,
+        )
+        with mb_add.popover("➕ Coluna", use_container_width=True):
+            novo_nome_m = st.text_input("Nome da nova coluna", placeholder="Ex: Marca, Oficina, Garantia...", key="inp_manut_nova_col")
+            novo_tipo_m = st.radio("Tipo", options=["Texto", "Número"], horizontal=True, key="rad_manut_tipo_col")
+            if st.button("Adicionar", type="primary", use_container_width=True, key="btn_manut_add_col"):
+                nome_c = novo_nome_m.strip()
+                if not nome_c:
+                    st.warning("Informe o nome da coluna.")
+                elif nome_c in df_manut_base.columns:
+                    st.warning(f"A coluna '{nome_c}' já existe.")
+                else:
+                    df_manut_base[nome_c] = np.nan if novo_tipo_m == "Número" else ""
+                    st.session_state["df_manut"] = df_manut_base
+                    st.session_state["_manut_col_seq"] = manut_col_seq + 1
+                    st.toast(f"Coluna '{nome_c}' adicionada!", icon="➕")
+                    st.rerun()
+        with mb_rem.popover("🗑️ Coluna", use_container_width=True):
+            cols_rem_m = [c for c in df_manut_base.columns if c not in cols_manut_protegidas]
+            st.caption("As colunas **Item**, **Preço (R$)** e **Intervalo (km)** ficam protegidas pois alimentam os cálculos automáticos.")
+            if cols_rem_m:
+                col_del_m = st.selectbox("Coluna para remover", options=cols_rem_m, key="sel_manut_del_col")
+                if st.button("Remover coluna", type="primary", use_container_width=True, key="btn_manut_del_col"):
+                    df_manut_base = df_manut_base.drop(columns=[col_del_m])
+                    st.session_state["df_manut"] = df_manut_base
+                    st.session_state["_manut_col_seq"] = manut_col_seq + 1
+                    st.toast(f"Coluna '{col_del_m}' removida!", icon="🗑️")
+                    st.rerun()
+            else:
+                st.info("Não há colunas extras para remover.")
+
+        col_cfg_manut_base: Dict[str, Any] = {
+            "Item": st.column_config.TextColumn("Item de manutenção", width="large"),
+            "Preço (R$)": st.column_config.NumberColumn("Preço (R$)", min_value=0.0, format="R$ %.2f"),
+            "Intervalo (km)": st.column_config.NumberColumn("Km que será rodado", min_value=0.0, step=1000.0, format="%.0f km"),
+            "Observação": st.column_config.TextColumn("Observação", width="medium"),
+        }
+        col_cfg_manut: Dict[str, Any] = {}
+        for col_n in df_manut_base.columns:
+            if col_n in col_cfg_manut_base:
+                col_cfg_manut[col_n] = col_cfg_manut_base[col_n]
+            elif pd.api.types.is_numeric_dtype(df_manut_base[col_n]):
+                col_cfg_manut[col_n] = st.column_config.NumberColumn(str(col_n))
+            else:
+                col_cfg_manut[col_n] = st.column_config.TextColumn(str(col_n))
+
         df_manut_ed = st.data_editor(
-            st.session_state["df_manut"],
+            df_manut_base,
             num_rows="dynamic",
             use_container_width=True,
             hide_index=True,
-            key=f"ed_manut_{wseq}",
-            column_config={
-                "Item": st.column_config.TextColumn("Item de manutenção", width="large"),
-                "Preço (R$)": st.column_config.NumberColumn("Preço (R$)", min_value=0.0, format="R$ %.2f"),
-                "Intervalo (km)": st.column_config.NumberColumn("Km que será rodado", min_value=0.0, step=1000.0, format="%.0f km"),
-                "Observação": st.column_config.TextColumn("Observação", width="medium"),
-            },
+            key=f"ed_manut_{wseq}_{manut_col_seq}",
+            column_config=col_cfg_manut,
         )
         st.session_state["df_manut"] = df_manut_ed
         df_manut_calc = calcular_manutencao(df_manut_ed)
@@ -3284,28 +3347,79 @@ def main() -> None:
     with aba_agenda:
         st.caption(
             f"Comparando automaticamente com o **Km atual do carro: {fmt_num(cfg['km_atual'], 0)} km** "
-            "(altere o Km atual na aba Calculadora)."
+            "(altere o Km atual na aba Calculadora). Edite células, linhas ou use os botões ao lado para **adicionar/remover colunas**."
         )
+        ag_col_seq = int(st.session_state.get("_agenda_col_seq") or 0)
+        df_ag_base = st.session_state["df_agenda"].copy()
+        cols_ag_protegidas = {"Item", "Próxima Troca (km)"}
+
+        ab_sp, ab_add, ab_rem = st.columns([3.4, 0.85, 0.85], vertical_alignment="center")
+        ab_sp.markdown(
+            f'<div class="cg-col-bar-hint">📐 Colunas atuais: <strong>{len(df_ag_base.columns)}</strong> · clique em uma célula para editar ou use ➕ no rodapé para nova linha.</div>',
+            unsafe_allow_html=True,
+        )
+        with ab_add.popover("➕ Coluna", use_container_width=True):
+            novo_nome_a = st.text_input("Nome da nova coluna", placeholder="Ex: Oficina, Custo, Status...", key="inp_ag_nova_col")
+            novo_tipo_a = st.radio("Tipo", options=["Texto", "Número"], horizontal=True, key="rad_ag_tipo_col")
+            if st.button("Adicionar", type="primary", use_container_width=True, key="btn_ag_add_col"):
+                nome_ca = novo_nome_a.strip()
+                if not nome_ca:
+                    st.warning("Informe o nome da coluna.")
+                elif nome_ca in df_ag_base.columns:
+                    st.warning(f"A coluna '{nome_ca}' já existe.")
+                else:
+                    df_ag_base[nome_ca] = np.nan if novo_tipo_a == "Número" else ""
+                    st.session_state["df_agenda"] = df_ag_base
+                    st.session_state["_agenda_col_seq"] = ag_col_seq + 1
+                    st.toast(f"Coluna '{nome_ca}' adicionada!", icon="➕")
+                    st.rerun()
+        with ab_rem.popover("🗑️ Coluna", use_container_width=True):
+            cols_rem_a = [c for c in df_ag_base.columns if c not in cols_ag_protegidas]
+            st.caption("As colunas **Item** e **Próxima Troca (km)** ficam protegidas pois alimentam o cálculo de status.")
+            if cols_rem_a:
+                col_del_a = st.selectbox("Coluna para remover", options=cols_rem_a, key="sel_ag_del_col")
+                if st.button("Remover coluna", type="primary", use_container_width=True, key="btn_ag_del_col"):
+                    df_ag_base = df_ag_base.drop(columns=[col_del_a])
+                    st.session_state["df_agenda"] = df_ag_base
+                    st.session_state["_agenda_col_seq"] = ag_col_seq + 1
+                    st.toast(f"Coluna '{col_del_a}' removida!", icon="🗑️")
+                    st.rerun()
+            else:
+                st.info("Não há colunas extras para remover.")
+
+        col_cfg_ag_base: Dict[str, Any] = {
+            "Item": st.column_config.TextColumn("Item", width="large"),
+            "Próxima Troca (km)": st.column_config.NumberColumn("Próxima Troca (km)", min_value=0.0, step=1000.0, format="%.0f km"),
+            "Data / Observação": st.column_config.TextColumn("Data / Observação", width="large"),
+        }
+        col_cfg_ag: Dict[str, Any] = {}
+        for col_na in df_ag_base.columns:
+            if col_na in col_cfg_ag_base:
+                col_cfg_ag[col_na] = col_cfg_ag_base[col_na]
+            elif pd.api.types.is_numeric_dtype(df_ag_base[col_na]):
+                col_cfg_ag[col_na] = st.column_config.NumberColumn(str(col_na))
+            else:
+                col_cfg_ag[col_na] = st.column_config.TextColumn(str(col_na))
+
         df_ag_ed = st.data_editor(
-            st.session_state["df_agenda"],
+            df_ag_base,
             num_rows="dynamic",
             use_container_width=True,
             hide_index=True,
-            key=f"ed_agenda_{wseq}",
-            column_config={
-                "Item": st.column_config.TextColumn("Item", width="large"),
-                "Próxima Troca (km)": st.column_config.NumberColumn("Próxima Troca (km)", min_value=0.0, step=1000.0, format="%.0f km"),
-                "Data / Observação": st.column_config.TextColumn("Data / Observação", width="large"),
-            },
+            key=f"ed_agenda_{wseq}_{ag_col_seq}",
+            column_config=col_cfg_ag,
         )
         st.session_state["df_agenda"] = df_ag_ed
+
+        cols_ag_extras = [c for c in df_ag_ed.columns if c not in ("Item", "Próxima Troca (km)", "Data / Observação")]
+        tem_obs_ag = "Data / Observação" in df_ag_ed.columns
 
         km_atual = float(cfg["km_atual"])
         linhas_ag_html: List[str] = []
         ag_export_rows: List[Dict[str, Any]] = []
         for _, r in df_ag_ed.iterrows():
             item_s = str(r.get("Item") or "").strip()
-            obs_s = str(r.get("Data / Observação") or "").strip()
+            obs_s = str(r.get("Data / Observação") or "").strip() if tem_obs_ag else ""
             prox_raw = r.get("Próxima Troca (km)")
             prox_val: Optional[float] = None
             if prox_raw is not None and not (isinstance(prox_raw, float) and np.isnan(prox_raw)):
@@ -3331,23 +3445,42 @@ def main() -> None:
                 status_txt = "Por data / aviso"
                 prox_txt = "—"
 
-            linhas_ag_html.append(
-                f"<tr>"
-                f"<td><strong>{html.escape(item_s)}</strong></td>"
-                f'<td class="cg-center">{html.escape(prox_txt)}</td>'
-                f'<td class="cg-center">{badge}</td>'
-                f"<td>{html.escape(obs_s) if obs_s else '—'}</td>"
-                f"</tr>"
-            )
-            ag_export_rows.append(
-                {
-                    "Item": item_s,
-                    "Próxima Troca (km)": prox_val,
-                    "Status": status_txt,
-                    "Data / Observação": obs_s,
-                }
-            )
+            row_tds = [
+                f"<td><strong>{html.escape(item_s)}</strong></td>",
+                f'<td class="cg-center">{html.escape(prox_txt)}</td>',
+                f'<td class="cg-center">{badge}</td>',
+            ]
+            row_exp: Dict[str, Any] = {
+                "Item": item_s,
+                "Próxima Troca (km)": prox_val,
+                "Status": status_txt,
+            }
+            if tem_obs_ag:
+                row_tds.append(f"<td>{html.escape(obs_s) if obs_s else '—'}</td>")
+                row_exp["Data / Observação"] = obs_s
+            for ce in cols_ag_extras:
+                val_ce = r.get(ce)
+                if val_ce is None or (isinstance(val_ce, float) and np.isnan(val_ce)):
+                    txt_ce = "—"
+                    row_exp[ce] = None
+                else:
+                    txt_ce = str(val_ce).strip() or "—"
+                    row_exp[ce] = val_ce
+                row_tds.append(f"<td>{html.escape(txt_ce)}</td>")
+
+            linhas_ag_html.append(f"<tr>{''.join(row_tds)}</tr>")
+            ag_export_rows.append(row_exp)
         df_agenda_calc = pd.DataFrame(ag_export_rows)
+
+        hdr_ths = [
+            "<th>Item</th>",
+            "<th>Próxima Troca</th>",
+            f"<th>Status (vs {fmt_num(km_atual, 0)} km)</th>",
+        ]
+        if tem_obs_ag:
+            hdr_ths.append("<th>Data / Observação</th>")
+        for ce in cols_ag_extras:
+            hdr_ths.append(f"<th>{html.escape(str(ce))}</th>")
 
         st.markdown(
             f"""
@@ -3355,10 +3488,7 @@ def main() -> None:
                 <table class="cg-tbl">
                     <thead>
                         <tr>
-                            <th>Item</th>
-                            <th>Próxima Troca</th>
-                            <th>Status (vs {fmt_num(km_atual, 0)} km)</th>
-                            <th>Data / Observação</th>
+                            {"".join(hdr_ths)}
                         </tr>
                     </thead>
                     <tbody>
