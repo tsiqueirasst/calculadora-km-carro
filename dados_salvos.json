@@ -1,6 +1,6 @@
 {
   "versao": 2,
-  "salvo_em": "2026-12-23T07:00:35",
+  "salvo_em": "2026-12-23T07:00:53",
   "cfg": {
     "veiculo": "FORD FOCUS HATCH 1.6 2013",
     "km_atual": 226000.0,
@@ -95,7 +95,7 @@
       "Observação": ""
     },
     {
-      "Item": null,
+      "Item": "Bomba dágua",
       "Preço (R$)": null,
       "Intervalo (km)": null,
       "Observação": null
