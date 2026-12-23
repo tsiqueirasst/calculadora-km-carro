@@ -127,7 +127,8 @@ CSS_GLOBAL = """
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 12px;
-        margin: 12px 0 4px 0;
+        margin: 12px 0 0 0;
+        padding-bottom: 18px;
     }
     .cg-misto-card {
         background: linear-gradient(180deg, rgba(13, 33, 66, 0.82), rgba(9, 22, 46, 0.92));
@@ -282,8 +283,8 @@ CSS_GLOBAL = """
     }
     /* Tabelas HTML estilizadas (grade estilo Excel dark-blue) */
     .cg-tbl-card {
-        border: 1.5px solid #93C5FD;
-        border-radius: 6px;
+        border: 2px solid #7DD3FC;
+        border-radius: 2px;
         background: rgba(9, 20, 44, 0.96);
         box-shadow: 0 8px 26px rgba(2, 6, 23, 0.48);
         overflow-x: auto;
@@ -296,26 +297,46 @@ CSS_GLOBAL = """
         color: #E2E8F0;
     }
     table.cg-tbl thead th {
-        background: linear-gradient(180deg, #1b4372 0%, #143359 100%);
-        border: 1px solid rgba(147, 197, 253, 0.35);
-        color: #E2E8F0;
+        background: linear-gradient(180deg, #1d4f82 0%, #143a62 100%);
+        border: 1px solid rgba(147, 197, 253, 0.38);
+        border-top: none;
+        border-bottom: 2px solid #7DD3FC;
+        color: #F8FAFC;
         font-weight: 700;
         padding: 11px 13px;
         white-space: nowrap;
         text-align: center;
     }
+    table.cg-tbl thead th:first-child,
+    table.cg-tbl tbody td:first-child {
+        border-left: none;
+    }
+    table.cg-tbl thead th:last-child,
+    table.cg-tbl tbody td:last-child {
+        border-right: none;
+    }
     table.cg-tbl thead th.cg-grp-sm {
-        background: linear-gradient(180deg, #85400c 0%, #682f09 100%);
-        color: #FDE68A;
+        background: linear-gradient(180deg, #85400c 0%, #612b08 100%);
+        color: #FBBF24;
     }
     table.cg-tbl thead th.cg-grp-cm {
-        background: linear-gradient(180deg, #16558f 0%, #103f6c 100%);
-        color: #BAE6FD;
+        background: linear-gradient(180deg, #16558f 0%, #0f3c66 100%);
+        color: #7DD3FC;
     }
     table.cg-tbl tbody td {
         padding: 10px 13px;
-        border: 1px solid rgba(147, 197, 253, 0.24);
+        border: 1px solid rgba(147, 197, 253, 0.28);
         white-space: nowrap;
+    }
+    table.cg-tbl tbody tr:last-child td {
+        border-bottom: none;
+    }
+    table.cg-tbl:has(th.cg-grp-sm) tbody tr:nth-child(2) td {
+        border-bottom: 2px solid #7DD3FC;
+    }
+    table.cg-tbl:has(th.cg-grp-sm) tbody td:nth-child(2) {
+        font-weight: 700;
+        color: #F8FAFC;
     }
     table.cg-tbl tbody tr:nth-child(odd) {
         background: rgba(9, 21, 46, 0.92);
@@ -794,7 +815,20 @@ def main() -> None:
                     textfont=dict(color="#0F172A", size=12),
                 )
             )
-            tot_km_max = max([a + b for a, b in zip(vals_comb, vals_man)], default=1.0)
+            totais_km = [a + b for a, b in zip(vals_comb, vals_man)]
+            fig_km.add_trace(
+                go.Scatter(
+                    x=cats_g,
+                    y=totais_km,
+                    mode="text",
+                    text=[fmt_brl(v, 2) for v in totais_km],
+                    textposition="top center",
+                    showlegend=False,
+                    hoverinfo="skip",
+                    textfont=dict(color="#F8FAFC", size=12),
+                )
+            )
+            tot_km_max = max(totais_km, default=1.0)
             fig_km.update_layout(
                 barmode="stack",
                 bargap=bargap_g,
@@ -803,7 +837,7 @@ def main() -> None:
                 plot_bgcolor="rgba(15, 23, 42, 0.35)",
                 title="Preço por Km — Combustível + Manutenção",
                 yaxis_title="R$ / km",
-                yaxis=dict(range=[0, max(0.2, tot_km_max * 1.14)]),
+                yaxis=dict(range=[0, max(0.2, tot_km_max * 1.15)]),
                 legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
                 margin=dict(l=20, r=20, t=72, b=36),
                 height=410,
