@@ -1,8 +1,8 @@
 {
   "versao": 2,
-  "salvo_em": "2026-12-28T18:45:56",
+  "salvo_em": "2026-12-28T18:51:12",
   "cfg": {
-    "veiculo": "FORD FOCUS HATCH 1.6 2013",
+    "veiculo": "focus",
     "km_atual": 227300.0,
     "preco_gasolina": 6.34,
     "preco_etanol": 4.09,
