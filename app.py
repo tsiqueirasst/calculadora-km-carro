@@ -1927,6 +1927,143 @@ def _sincronizar_agenda_com_manutencao(
     return df_ag, len(novas)
 
 
+def _chave_alias_agenda_manut(nome: Any) -> str:
+    aliases = {
+        "oleo motor filtro do oleo": "oleo motor",
+        "oleo do motor filtro de oleo": "oleo motor",
+        "oleo motor": "oleo motor",
+        "filtro do combustivel": "filtro combustivel",
+        "filtro de combustivel": "filtro combustivel",
+        "alinhamento e balanceamento rodizio de pneu em x": "alinhamento balanceamento rodizio",
+        "alinhamento balanceamento e rodizio de pneus": "alinhamento balanceamento rodizio",
+        "pneu": "pneu",
+        "pneus": "pneu",
+        "bateria": "bateria",
+        "bateria automotiva": "bateria",
+        "encerar": "enceramento",
+        "enceramento protecao de pintura": "enceramento",
+        "lavagem tecnica e enceramento protecao de pintura": "enceramento",
+        "discos de freio": "discos de freio",
+        "discos de freio dianteiros": "discos de freio",
+        "discos de freio sensor de combustivel": "discos de freio",
+        "pastilha de freio limpeza do freio": "pastilha de freio",
+        "pastilhas de freio dianteiras limpeza das pincas": "pastilha de freio",
+        "fluido do radiador": "fluido radiador arrefecimento",
+        "fluido de arrefecimento": "fluido radiador arrefecimento",
+        "fluido da transmissao direcao hidraulica": "fluido direcao hidraulica",
+        "fluido da direcao hidraulica": "fluido direcao hidraulica",
+        "kit correia dentada": "kit correia dentada",
+        "kit correia dentada tensor rolamento": "kit correia dentada",
+        "correia do alternador": "correia alternador acessorios",
+        "correia de acessorios tensionador": "correia alternador acessorios",
+        "oleo do cambio": "oleo do cambio",
+        "bomba d agua": "bomba d agua",
+    }
+    c = _chave_canonica_item(nome)
+    return aliases.get(c, c)
+
+
+def _sincronizar_agenda_total_com_manutencao(
+    df_ag_raw: pd.DataFrame,
+    df_manut_raw: pd.DataFrame,
+) -> Tuple[pd.DataFrame, int, int, int, int]:
+    """Substitui itens e prazo ('A cada') da Agenda pelos da tabela de Manutenção,
+    preservando dados próprios não puxados (Última Troca, Km na Troca, Próx. Troca (km), Observação e extras)."""
+    df_ag = df_ag_raw.copy() if isinstance(df_ag_raw, pd.DataFrame) else pd.DataFrame(AGENDA_PADRAO)
+    for col_req in ("Item", "Última Troca (Data)", "Km da Última Troca", "Trocar a cada (meses)", "Próxima Troca (km)", "Data / Observação"):
+        if col_req not in df_ag.columns:
+            df_ag[col_req] = np.nan if col_req in ("Km da Última Troca", "Trocar a cada (meses)", "Próxima Troca (km)") else (None if col_req == "Última Troca (Data)" else "")
+
+    cols_principais = {"Item", "Última Troca (Data)", "Km da Última Troca", "Trocar a cada (meses)", "Próxima Troca (km)", "Data / Observação"}
+    cols_extras = [c for c in df_ag.columns if c not in cols_principais]
+    cols_finais = ["Item", "Última Troca (Data)", "Km da Última Troca", "Trocar a cada (meses)", "Próxima Troca (km)", "Data / Observação"] + cols_extras
+
+    def _tem_dados_proprios(row: Any) -> int:
+        score = 0
+        if _parse_data_br(row.get("Última Troca (Data)")) is not None:
+            score += 4
+        for col_n in ("Km da Última Troca", "Próxima Troca (km)"):
+            v = row.get(col_n)
+            if v is not None and not (isinstance(v, float) and np.isnan(v)):
+                try:
+                    if float(v) > 0:
+                        score += 2
+                except Exception:
+                    pass
+        if _texto_limpo_celula(row.get("Data / Observação")):
+            score += 1
+        for ce in cols_extras:
+            v = row.get(ce)
+            if v is not None and not (isinstance(v, float) and np.isnan(v)) and _texto_limpo_celula(v):
+                score += 1
+        return score
+
+    mapa_exist: Dict[str, Dict[str, Any]] = {}
+    mapa_score: Dict[str, int] = {}
+    chaves_exist_orig: set = set()
+    for _, ra in df_ag.iterrows():
+        nm_a = _texto_limpo_celula(ra.get("Item"))
+        if not nm_a:
+            continue
+        ch_a = _chave_alias_agenda_manut(nm_a)
+        if not ch_a:
+            continue
+        chaves_exist_orig.add(ch_a)
+        sc = _tem_dados_proprios(ra)
+        if ch_a not in mapa_exist or sc > mapa_score.get(ch_a, -1):
+            mapa_exist[ch_a] = ra.to_dict()
+            mapa_score[ch_a] = sc
+
+    novas_linhas: List[Dict[str, Any]] = []
+    chaves_usadas: set = set()
+    qtd_preservados = 0
+    qtd_novos = 0
+
+    if isinstance(df_manut_raw, pd.DataFrame) and "Item" in df_manut_raw.columns:
+        for _, rm in df_manut_raw.iterrows():
+            nm_m = _texto_limpo_celula(rm.get("Item"))
+            if not nm_m:
+                continue
+            ch_m = _chave_alias_agenda_manut(nm_m)
+            if not ch_m or ch_m in chaves_usadas:
+                continue
+            chaves_usadas.add(ch_m)
+
+            meses_m = _texto_tempo_to_meses(rm.get("Tempo"))
+            prev = mapa_exist.get(ch_m)
+            if prev is not None:
+                qtd_preservados += 1
+                nova: Dict[str, Any] = {
+                    "Item": nm_m,
+                    "Última Troca (Data)": prev.get("Última Troca (Data)"),
+                    "Km da Última Troca": prev.get("Km da Última Troca"),
+                    "Trocar a cada (meses)": meses_m if meses_m is not None else np.nan,
+                    "Próxima Troca (km)": prev.get("Próxima Troca (km)"),
+                    "Data / Observação": _texto_limpo_celula(prev.get("Data / Observação")),
+                }
+                for ce in cols_extras:
+                    nova[ce] = prev.get(ce)
+            else:
+                qtd_novos += 1
+                nova = {
+                    "Item": nm_m,
+                    "Última Troca (Data)": None,
+                    "Km da Última Troca": np.nan,
+                    "Trocar a cada (meses)": meses_m if meses_m is not None else np.nan,
+                    "Próxima Troca (km)": np.nan,
+                    "Data / Observação": "",
+                }
+                for ce in cols_extras:
+                    nova[ce] = np.nan if pd.api.types.is_numeric_dtype(df_ag[ce]) else ""
+            novas_linhas.append(nova)
+
+    qtd_removidos = len(chaves_exist_orig - chaves_usadas)
+    df_nova = pd.DataFrame(novas_linhas, columns=cols_finais)
+    for col_num in ("Km da Última Troca", "Trocar a cada (meses)", "Próxima Troca (km)"):
+        df_nova[col_num] = pd.to_numeric(df_nova[col_num], errors="coerce")
+    return df_nova, len(novas_linhas), qtd_preservados, qtd_removidos, qtd_novos
+
+
 def _completar_colunas_tempo_agenda(df_ag_raw: pd.DataFrame, df_manut_raw: pd.DataFrame) -> pd.DataFrame:
     df_ag = df_ag_raw.copy() if isinstance(df_ag_raw, pd.DataFrame) else pd.DataFrame(AGENDA_PADRAO)
     if "Item" not in df_ag.columns:
@@ -4892,6 +5029,10 @@ def main() -> None:
         if any(c not in df_ag_base.columns for c in ("Última Troca (Data)", "Km da Última Troca", "Trocar a cada (meses)")):
             df_ag_base = _completar_colunas_tempo_agenda(df_ag_base, st.session_state["df_manut"])
             st.session_state["df_agenda"] = df_ag_base
+        df_ag_base = df_ag_base.reset_index(drop=True)
+        for _cn_ag in ("Km da Última Troca", "Trocar a cada (meses)", "Próxima Troca (km)"):
+            if _cn_ag in df_ag_base.columns:
+                df_ag_base[_cn_ag] = pd.to_numeric(df_ag_base[_cn_ag], errors="coerce")
         if "Data / Observação" in df_ag_base.columns:
             df_ag_base["Data / Observação"] = df_ag_base["Data / Observação"].apply(_texto_limpo_celula)
 
@@ -4905,7 +5046,7 @@ def main() -> None:
         df_m_ref = st.session_state.get("df_manut")
         if isinstance(df_m_ref, pd.DataFrame) and "Item" in df_m_ref.columns and "Intervalo (km)" in df_m_ref.columns:
             for _, rm_ref in df_m_ref.iterrows():
-                ch_ref = _chave_canonica_item(rm_ref.get("Item"))
+                ch_ref = _chave_alias_agenda_manut(rm_ref.get("Item"))
                 try:
                     iv_ref = float(rm_ref.get("Intervalo (km)") or 0.0)
                 except Exception:
@@ -4920,7 +5061,7 @@ def main() -> None:
         qtd_em_dia = 0
         qtd_sem_ref = 0
 
-        for _, r in df_ag_base.iterrows():
+        for idx_orig_ag, r in df_ag_base.iterrows():
             item_s = _texto_limpo_celula(r.get("Item"))
             if not item_s:
                 continue
@@ -4948,7 +5089,7 @@ def main() -> None:
                 except Exception:
                     prox_val = None
 
-            iv_km_item = mapa_interv_km.get(_chave_canonica_item(item_s), 0.0)
+            iv_km_item = mapa_interv_km.get(_chave_alias_agenda_manut(item_s), 0.0)
             prox_calc_auto = False
             alvo_status_km: Optional[float] = None
             if km_ult_val is not None and iv_km_item > 0:
@@ -4990,6 +5131,7 @@ def main() -> None:
             prox_dt_txt = "—"
             tempo_badge_html = '<span style="color:#64748B;">—</span>'
             tempo_status_txt = "—"
+            tempo_ed_txt = "—"
 
             if ult_dt is not None and meses_val is not None and meses_val > 0:
                 prox_dt = _somar_meses(ult_dt, meses_val)
@@ -5000,21 +5142,25 @@ def main() -> None:
                     txt_t = f"Vencido há {_fmt_dias_restantes(dias_faltam)}"
                     tempo_badge_html = f'<span class="cg-pill cg-pill-bad">{html.escape(txt_t)}</span>'
                     tempo_status_txt = txt_t
+                    tempo_ed_txt = f"🔴 {txt_t}"
                 elif dias_faltam == 0:
                     grupo_tempo = 1
                     txt_t = "Vence hoje!"
                     tempo_badge_html = '<span class="cg-pill cg-pill-warn">Vence hoje!</span>'
                     tempo_status_txt = txt_t
+                    tempo_ed_txt = f"🟡 {txt_t}"
                 elif dias_faltam <= 45:
                     grupo_tempo = 1
                     txt_t = f"Faltam {_fmt_dias_restantes(dias_faltam)}"
                     tempo_badge_html = f'<span class="cg-pill cg-pill-warn">{html.escape(txt_t)}</span>'
                     tempo_status_txt = txt_t
+                    tempo_ed_txt = f"🟡 {txt_t}"
                 else:
                     grupo_tempo = 2
                     txt_t = f"Faltam {_fmt_dias_restantes(dias_faltam)}"
                     tempo_badge_html = f'<span class="cg-pill cg-pill-ok">{html.escape(txt_t)}</span>'
                     tempo_status_txt = txt_t
+                    tempo_ed_txt = f"🟢 {txt_t}"
 
             # 3) Status geral combinado (Km + Tempo — o que vencer primeiro)
             grupos_validos = [g for g in (grupo_km, grupo_tempo) if g is not None]
@@ -5032,18 +5178,23 @@ def main() -> None:
 
             # Monta badge geral de status (mostrando motivo mais urgente)
             partes_status_txt: List[str] = []
+            suf_calc = f" (próx. {fmt_num(prox_val, 0)})" if (prox_calc_auto and prox_val is not None) else ""
             if grupo_km is not None and falta_km is not None:
                 if falta_km < 0:
                     km_badge = f'<span class="cg-pill cg-pill-bad">Vencido ({fmt_num(abs(falta_km), 0)} km)</span>'
                     partes_status_txt.append(f"Vencido ({fmt_num(abs(falta_km), 0)} km)")
+                    badge_geral_ed = f"🔴 Vencido ({fmt_num(abs(falta_km), 0)} km){suf_calc}"
                 elif falta_km <= 5000:
                     km_badge = f'<span class="cg-pill cg-pill-warn">Faltam {fmt_num(falta_km, 0)} km</span>'
                     partes_status_txt.append(f"Faltam {fmt_num(falta_km, 0)} km")
+                    badge_geral_ed = f"🟡 Faltam {fmt_num(falta_km, 0)} km{suf_calc}"
                 else:
                     km_badge = f'<span class="cg-pill cg-pill-ok">Faltam {fmt_num(falta_km, 0)} km</span>'
                     partes_status_txt.append(f"Faltam {fmt_num(falta_km, 0)} km")
+                    badge_geral_ed = f"🟢 Faltam {fmt_num(falta_km, 0)} km{suf_calc}"
             else:
                 km_badge = ""
+                badge_geral_ed = "🔵 Definir km"
 
             if km_badge:
                 badge_geral = km_badge
@@ -5067,6 +5218,7 @@ def main() -> None:
 
             registros_ag.append(
                 {
+                    "orig_idx": int(idx_orig_ag),
                     "chave_ord": chave_ord,
                     "grupo_ord": grupo_ord,
                     "item_s": item_s,
@@ -5081,11 +5233,13 @@ def main() -> None:
                     "dias_faltam": dias_faltam,
                     "tempo_badge_html": tempo_badge_html,
                     "tempo_status_txt": tempo_status_txt,
+                    "tempo_ed_txt": tempo_ed_txt,
                     "prox_val": prox_val,
                     "prox_km_txt": prox_km_txt,
                     "falta_km": falta_km,
                     "km_badge": km_badge,
                     "badge_geral": badge_geral,
+                    "badge_geral_ed": badge_geral_ed,
                     "status_txt": " · ".join(partes_status_txt),
                     "obs_s": obs_s,
                     "extras_vals": extras_vals,
@@ -5161,37 +5315,8 @@ def main() -> None:
                 unsafe_allow_html=True,
             )
 
-        # Monta registros para a tabela unificada da Agenda
-        linhas_agenda_html: List[str] = []
+        # Exportação Excel da Agenda (preserva exatamente o mesmo esquema de colunas)
         ag_export_rows: List[Dict[str, Any]] = []
-
-        # Ordenação inicial: registros_ag já vêm ordenados por urgência (Vencidos -> Próximos -> Em dia -> A definir)
-        for reg in registros_ag:
-            sv_item = html.escape(_norm_busca(reg["item_s"]))
-            sv_status_km = str(reg["falta_km"]) if reg["falta_km"] is not None else ""
-            sv_dias = str(reg["dias_faltam"]) if reg["dias_faltam"] is not None else ""
-            sv_km_ult = str(reg["km_ult_val"]) if reg["km_ult_val"] is not None else ""
-            sv_prox_km = str(reg["prox_val"]) if reg["prox_val"] is not None else ""
-            sv_acada = str(reg["meses_val"]) if reg["meses_val"] is not None else ""
-            sv_ult_dt = html.escape(reg["ult_dt_iso"])
-            sv_prox_dt = html.escape(reg["prox_dt_iso"])
-            sv_obs = html.escape(_norm_busca(reg["obs_s"]))
-            obs_val_txt = html.escape(reg["obs_s"]) if reg["obs_s"] else "—"
-
-            linhas_agenda_html.append(
-                f"<tr>"
-                f'<td data-sort-val="{sv_item}"><strong>{html.escape(reg["item_s"])}</strong></td>'
-                f'<td class="cg-center" data-sort-val="{sv_status_km}">{reg["badge_geral"]}</td>'
-                f'<td class="cg-center" data-sort-val="{sv_dias}">{reg["tempo_badge_html"]}</td>'
-                f'<td class="cg-center" data-sort-val="{sv_km_ult}">{html.escape(reg["km_ult_txt"])}</td>'
-                f'<td class="cg-center" data-sort-val="{sv_prox_km}">{html.escape(reg["prox_km_txt"])}</td>'
-                f'<td class="cg-center" data-sort-val="{sv_acada}">{html.escape(reg["cada_txt"])}</td>'
-                f'<td class="cg-center" data-sort-val="{sv_ult_dt}">{html.escape(reg["ult_dt_txt"])}</td>'
-                f'<td class="cg-center" data-sort-val="{sv_prox_dt}">{html.escape(reg["prox_dt_txt"])}</td>'
-                f'<td data-sort-val="{sv_obs}">{obs_val_txt}</td>'
-                f"</tr>"
-            )
-
         for reg in registros_ag:
             row_exp: Dict[str, Any] = {
                 "Item": reg["item_s"],
@@ -5209,45 +5334,25 @@ def main() -> None:
             ag_export_rows.append(row_exp)
         df_agenda_calc = pd.DataFrame(ag_export_rows)
 
-        hdr_agenda = [
-            '<th data-sort-type="text">Item</th>',
-            f'<th data-sort-type="num">Status Geral (vs {fmt_num(km_atual, 0)} km)</th>',
-            '<th data-sort-type="num">Tempo Restante</th>',
-            '<th data-sort-type="num">Km na Troca</th>',
-            '<th data-sort-type="num">Próx. Troca (km)</th>',
-            '<th data-sort-type="num">A cada</th>',
-            '<th data-sort-type="text">Última Troca (Data)</th>',
-            '<th data-sort-type="text">Próx. Troca (Data)</th>',
-            '<th data-sort-type="text">Observação</th>',
-        ]
-
+        # Cabeçalho + barra de ações diretamente acima da tabela unificada editável
         st.markdown(
-            f"""
-            <div style="font-weight:700;font-size:0.95rem;color:#7DD3FC;margin:4px 0 6px 0;">📅 Agenda Unificada de Revisões (Tempo & Quilometragem)</div>
-            <div class="cg-tbl-card cg-tbl-scrollable-y">
-                <table class="cg-tbl" data-cg-interactive="1" data-cg-tbl-id="agenda_unificada">
-                    <thead><tr>{"".join(hdr_agenda)}</tr></thead>
-                    <tbody>{"".join(linhas_agenda_html)}</tbody>
-                </table>
-            </div>
-                """,
-                unsafe_allow_html=True,
-            )
-
-        st.markdown("##### ✏️ Editar itens, datas, prazo (meses), km e colunas da Agenda")
-        _busca_a_ativa = bool(str(st.session_state.get("inp_busca_agenda") or "").strip())
-        ab_sp, ab_sync, ab_row, ab_add, ab_rem = st.columns([2.05, 1.25, 0.76, 0.78, 0.78], vertical_alignment="center")
-        ab_sp.markdown(
-            f'<div class="cg-col-bar-hint">📐 Colunas: <strong>{len(df_ag_base.columns)}</strong> · Itens: <strong>{len(df_ag_base)}</strong> · clique no título da coluna para ordenar.</div>',
+            '<div style="font-weight:700;font-size:0.95rem;color:#7DD3FC;margin:4px 0 6px 0;">📅 Agenda Unificada de Revisões (Tempo & Quilometragem)</div>',
             unsafe_allow_html=True,
         )
-        if ab_sync.button("🔄 Sincronizar itens", use_container_width=True, key="btn_ag_sync_manut", help="Adiciona na Agenda todos os itens da aba Manutenção que ainda não estiverem aqui, sem sobrescrever suas datas ou km."):
-            df_ag_sync, qtd_s = _sincronizar_agenda_com_manutencao(df_ag_base, st.session_state["df_manut"])
-            df_ag_sync = _completar_colunas_tempo_agenda(df_ag_sync, st.session_state["df_manut"])
-            st.session_state["df_agenda"] = df_ag_sync
-            st.session_state["_agenda_col_seq"] = ag_col_seq + 1
-            st.toast(f"Agenda sincronizada! (+{qtd_s} item(ns) novo(s))", icon="🔄")
-            st.rerun()
+        _busca_a_ativa = bool(str(st.session_state.get("inp_busca_agenda") or "").strip())
+        ab_sp, ab_sync, ab_row, ab_add, ab_rem = st.columns([1.85, 1.55, 0.72, 0.76, 0.76], vertical_alignment="center")
+        ab_sp.markdown(
+            f'<div class="cg-col-bar-hint">📐 Colunas: <strong>{len(df_ag_base.columns)}</strong> · Itens: <strong>{len(df_ag_base)}</strong> · edite direto na tabela (Status, Tempo e Próx. Data são automáticos).</div>',
+            unsafe_allow_html=True,
+        )
+        if ab_sync.button(
+            "🔄 Sincronizar c/ Manutenção",
+            use_container_width=True,
+            key="btn_ag_sync_manut",
+            help="Substitui os itens e o prazo ('A cada') pelos da aba Manutenção, preservando dados próprios (Última Troca, Km na Troca, Próx. Troca (km), Observação e colunas extras).",
+        ):
+            st.session_state["_ag_sync_confirmar"] = True
+
         if ab_row.button(
             "➕ Linha",
             use_container_width=True,
@@ -5256,14 +5361,17 @@ def main() -> None:
             help="Limpe a busca para adicionar uma nova linha." if _busca_a_ativa else "Adiciona uma nova linha vazia no final da tabela.",
         ):
             nova_linha_a = {
-                c: (np.nan if pd.api.types.is_numeric_dtype(df_ag_base[c]) else "")
+                c: (np.nan if pd.api.types.is_numeric_dtype(df_ag_base[c]) else (None if c == "Última Troca (Data)" else ""))
                 for c in df_ag_base.columns
             }
             df_ag_base = pd.concat([df_ag_base, pd.DataFrame([nova_linha_a])], ignore_index=True)
             st.session_state["df_agenda"] = df_ag_base
             st.session_state["_agenda_col_seq"] = ag_col_seq + 1
+            st.session_state.pop("_agenda_order_sig", None)
+            st.session_state.pop("_agenda_order_idxs", None)
             st.toast("Nova linha adicionada!", icon="➕")
             st.rerun()
+
         with ab_add.popover("➕ Coluna", use_container_width=True):
             novo_nome_a = st.text_input("Nome da nova coluna", placeholder="Ex: Oficina, Custo, Status...", key="inp_ag_nova_col")
             novo_tipo_a = st.radio("Tipo", options=["Texto", "Número"], horizontal=True, key="rad_ag_tipo_col")
@@ -5277,8 +5385,11 @@ def main() -> None:
                     df_ag_base[nome_ca] = np.nan if novo_tipo_a == "Número" else ""
                     st.session_state["df_agenda"] = df_ag_base
                     st.session_state["_agenda_col_seq"] = ag_col_seq + 1
+                    st.session_state.pop("_agenda_order_sig", None)
+                    st.session_state.pop("_agenda_order_idxs", None)
                     st.toast(f"Coluna '{nome_ca}' adicionada!", icon="➕")
                     st.rerun()
+
         with ab_rem.popover("🗑️ Coluna", use_container_width=True):
             cols_rem_a = [c for c in df_ag_base.columns if c not in cols_ag_protegidas]
             st.caption("As colunas **Item**, **Última Troca (Data)**, **Km da Última Troca**, **Trocar a cada (meses)** e **Próxima Troca (km)** ficam protegidas pois alimentam os cálculos automáticos.")
@@ -5288,109 +5399,306 @@ def main() -> None:
                     df_ag_base = df_ag_base.drop(columns=[col_del_a])
                     st.session_state["df_agenda"] = df_ag_base
                     st.session_state["_agenda_col_seq"] = ag_col_seq + 1
+                    st.session_state.pop("_agenda_order_sig", None)
+                    st.session_state.pop("_agenda_order_idxs", None)
                     st.toast(f"Coluna '{col_del_a}' removida!", icon="🗑️")
                     st.rerun()
             else:
                 st.info("Não há colunas extras para remover.")
+
+        # Painel de confirmação antes de substituir os dados pela aba Manutenção
+        if st.session_state.get("_ag_sync_confirmar"):
+            _, _prev_tot, _prev_pres, _prev_rem, _prev_nov = _sincronizar_agenda_total_com_manutencao(
+                df_ag_base, st.session_state["df_manut"]
+            )
+            st.warning(
+                f"⚠️ **Confirmar sincronização com a tabela de Manutenção?**\n\n"
+                f"Todos os **itens** e o prazo (**A cada**) da Agenda serão **substituídos** exatamente pelos **{_prev_tot}** item(ns) da aba **Manutenção** "
+                f"({_prev_nov} novo(s) serão adicionados e {_prev_rem} fora da Manutenção serão removidos).\n\n"
+                f"As informações não puxadas da Manutenção (**Km na Troca**, **Próx. Troca (km)**, **Última Troca (Data)**, **Observação** e colunas extras) "
+                f"serão **preservadas** nos **{_prev_pres}** item(ns) correspondentes."
+            )
+            cf_ok, cf_cancel, _cf_sp = st.columns([1.35, 0.75, 2.5])
+            if cf_ok.button("✅ Confirmar sincronização", type="primary", use_container_width=True, key="btn_ag_sync_confirm_yes"):
+                df_ag_sync, n_tot, n_pres, n_rem, n_nov = _sincronizar_agenda_total_com_manutencao(
+                    df_ag_base, st.session_state["df_manut"]
+                )
+                st.session_state["df_agenda"] = df_ag_sync.reset_index(drop=True)
+                st.session_state["_agenda_col_seq"] = ag_col_seq + 1
+                st.session_state["_ag_sync_confirmar"] = False
+                st.session_state.pop("_agenda_order_sig", None)
+                st.session_state.pop("_agenda_order_idxs", None)
+                st.toast(
+                    f"Agenda sincronizada! {n_tot} itens ({n_pres} preservados, {n_nov} novos, {n_rem} removidos).",
+                    icon="🔄",
+                )
+                st.rerun()
+            if cf_cancel.button("Cancelar", use_container_width=True, key="btn_ag_sync_confirm_no"):
+                st.session_state["_ag_sync_confirmar"] = False
+                st.rerun()
 
         busca_a = st.text_input(
             "🔎 Buscar item na agenda",
             placeholder="Digite para filtrar (ex.: óleo, bateria, pneu, freio, 234000, 12/2026)...",
             key="inp_busca_agenda",
         ).strip()
-
-        df_ag_view = df_ag_base.copy()
-        if "Última Troca (Data)" in df_ag_view.columns:
-            df_ag_view["Última Troca (Data)"] = [
-                (d.strftime("%d/%m/%Y") if (d := _parse_data_br(v)) is not None else "")
-                for v in df_ag_view["Última Troca (Data)"].tolist()
-            ]
-        if "Km da Última Troca" in df_ag_view.columns:
-            df_ag_view["Km da Última Troca"] = pd.to_numeric(df_ag_view["Km da Última Troca"], errors="coerce")
-        if "Trocar a cada (meses)" in df_ag_view.columns:
-            df_ag_view["Trocar a cada (meses)"] = pd.to_numeric(df_ag_view["Trocar a cada (meses)"], errors="coerce")
-
         termo_norm_a = _norm_busca(busca_a)
+
+        # Ordem estável por urgência enquanto o usuário edita (evita linhas pulando / perda de foco)
+        _sig_ord_ag = (wseq, ag_col_seq, len(df_ag_base))
+        _ord_salva = st.session_state.get("_agenda_order_idxs")
+        if (
+            st.session_state.get("_agenda_order_sig") != _sig_ord_ag
+            or not isinstance(_ord_salva, list)
+            or len(_ord_salva) != len(df_ag_base)
+            or sorted(_ord_salva) != list(range(len(df_ag_base)))
+        ):
+            _idxs_urg = [reg["orig_idx"] for reg in registros_ag]
+            _set_urg = set(_idxs_urg)
+            _idxs_vazios = [i for i in range(len(df_ag_base)) if i not in _set_urg]
+            _ord_salva = _idxs_urg + _idxs_vazios
+            st.session_state["_agenda_order_sig"] = _sig_ord_ag
+            st.session_state["_agenda_order_idxs"] = _ord_salva
+
+        mapa_reg_por_idx = {reg["orig_idx"]: reg for reg in registros_ag}
+        col_status_ag = f"Status Geral (vs {fmt_num(km_atual, 0)} km)"
+        col_tempo_ag = "Tempo Restante"
+        col_prox_dt_ag = "Próx. Troca (Data)"
+
+        col_map_ag: Dict[str, str] = {
+            "Item": "Item",
+            "Km na Troca": "Km da Última Troca",
+            "Próx. Troca (km)": "Próxima Troca (km)",
+            "A cada": "Trocar a cada (meses)",
+            "Última Troca (Data)": "Última Troca (Data)",
+        }
+        if tem_obs_ag:
+            col_map_ag["Observação"] = "Data / Observação"
+        for ce in cols_ag_extras_prev:
+            col_map_ag[str(ce)] = str(ce)
+
+        linhas_ed_ag: List[Dict[str, Any]] = []
+        idxs_exib_orig: List[int] = []
+        for idx_r in _ord_salva:
+            r_raw = df_ag_base.iloc[idx_r]
+            reg_r = mapa_reg_por_idx.get(idx_r)
+            item_v = _texto_limpo_celula(r_raw.get("Item"))
+            ult_dt_r = _parse_data_br(r_raw.get("Última Troca (Data)"))
+            ult_dt_ed = ult_dt_r.strftime("%d/%m/%Y") if ult_dt_r is not None else ""
+            obs_v = _texto_limpo_celula(r_raw.get("Data / Observação")) if tem_obs_ag else ""
+
+            row_disp: Dict[str, Any] = {
+                "Item": item_v,
+                col_status_ag: reg_r["badge_geral_ed"] if reg_r else "🔵 Definir item",
+                col_tempo_ag: reg_r["tempo_ed_txt"] if reg_r else "—",
+                "Km na Troca": r_raw.get("Km da Última Troca"),
+                "Próx. Troca (km)": r_raw.get("Próxima Troca (km)"),
+                "A cada": r_raw.get("Trocar a cada (meses)"),
+                "Última Troca (Data)": ult_dt_ed,
+                col_prox_dt_ag: reg_r["prox_dt_txt"] if reg_r else "—",
+            }
+            if tem_obs_ag:
+                row_disp["Observação"] = obs_v
+            for ce in cols_ag_extras_prev:
+                row_disp[str(ce)] = r_raw.get(ce)
+
+            if termo_norm_a and not any(termo_norm_a in _norm_busca(v) for v in row_disp.values()):
+                continue
+            linhas_ed_ag.append(row_disp)
+            idxs_exib_orig.append(idx_r)
+
+        cols_ordem_ag = ["Item", col_status_ag, col_tempo_ag, "Km na Troca", "Próx. Troca (km)", "A cada", "Última Troca (Data)", col_prox_dt_ag]
+        if tem_obs_ag:
+            cols_ordem_ag.append("Observação")
+        cols_ordem_ag.extend(str(ce) for ce in cols_ag_extras_prev)
+
+        df_ag_exib = pd.DataFrame(linhas_ed_ag, columns=cols_ordem_ag)
+        for _cn_disp in ("Km na Troca", "Próx. Troca (km)", "A cada"):
+            df_ag_exib[_cn_disp] = pd.to_numeric(df_ag_exib[_cn_disp], errors="coerce")
+
         if termo_norm_a:
-            mask_a = df_ag_view.apply(
-                lambda row: any(termo_norm_a in _norm_busca(val) for val in row.values),
-                axis=1,
-            )
-            df_ag_exib = df_ag_view.loc[mask_a].copy()
-            idxs_filtrados_a = list(df_ag_exib.index)
             st.caption(
-                f"🔎 Mostrando **{len(df_ag_exib)}** de **{len(df_ag_view)}** itens para **\"{busca_a}\"** "
+                f"🔎 Mostrando **{len(df_ag_exib)}** de **{len(df_ag_base)}** itens para **\"{busca_a}\"** "
                 "(edições de célula são salvas normalmente; limpe a busca para adicionar ou remover linhas)."
             )
             hash_busca_a = hashlib.sha256(termo_norm_a.encode("utf-8")).hexdigest()[:8]
             chave_ed_a = f"ed_agenda_{wseq}_{ag_col_seq}_{hash_busca_a}"
             num_rows_a = "fixed"
         else:
-            df_ag_exib = df_ag_view
-            idxs_filtrados_a = []
             chave_ed_a = f"ed_agenda_{wseq}_{ag_col_seq}"
             num_rows_a = _num_rows_sort_ed
 
+        st.session_state["_agenda_exib_idxs"] = idxs_exib_orig
+        st.session_state["_agenda_col_map"] = col_map_ag
 
-        col_cfg_ag_base: Dict[str, Any] = {
+        def _parse_num_ou_nan(val_in: Any) -> float:
+            if val_in is None or str(val_in).strip() == "":
+                return float("nan")
+            try:
+                f_val = float(val_in)
+                return float("nan") if math.isnan(f_val) else f_val
+            except Exception:
+                return float("nan")
+
+        def _cb_editar_agenda_unificada(ed_key: str) -> None:
+            delta_a = st.session_state.get(ed_key) or {}
+            if not isinstance(delta_a, dict):
+                return
+            ed_rows = delta_a.get("edited_rows") or {}
+            add_rows = delta_a.get("added_rows") or []
+            del_rows = delta_a.get("deleted_rows") or []
+            if not ed_rows and not add_rows and not del_rows:
+                return
+
+            df_cur = st.session_state["df_agenda"].copy().reset_index(drop=True)
+            for _cn in ("Km da Última Troca", "Trocar a cada (meses)", "Próxima Troca (km)"):
+                if _cn in df_cur.columns:
+                    df_cur[_cn] = pd.to_numeric(df_cur[_cn], errors="coerce")
+
+            idxs_map = list(st.session_state.get("_agenda_exib_idxs") or [])
+            cmap = dict(st.session_state.get("_agenda_col_map") or {})
+
+            for pos_s, changes in ed_rows.items():
+                try:
+                    pos_i = int(pos_s)
+                except Exception:
+                    continue
+                if pos_i < 0 or pos_i >= len(idxs_map):
+                    continue
+                orig_i = idxs_map[pos_i]
+                if orig_i < 0 or orig_i >= len(df_cur) or not isinstance(changes, dict):
+                    continue
+                for col_disp, novo_v in changes.items():
+                    col_b = cmap.get(str(col_disp))
+                    if not col_b or col_b not in df_cur.columns:
+                        continue
+                    if col_b == "Última Troca (Data)":
+                        dt_p = _parse_data_br(novo_v)
+                        df_cur.at[orig_i, col_b] = dt_p.isoformat() if dt_p is not None else None
+                    elif col_b in ("Km da Última Troca", "Próxima Troca (km)", "Trocar a cada (meses)"):
+                        df_cur.at[orig_i, col_b] = _parse_num_ou_nan(novo_v)
+                    elif col_b in ("Item", "Data / Observação"):
+                        df_cur.at[orig_i, col_b] = _texto_limpo_celula(novo_v)
+                    elif pd.api.types.is_numeric_dtype(df_cur[col_b]):
+                        df_cur.at[orig_i, col_b] = _parse_num_ou_nan(novo_v)
+                    else:
+                        df_cur.at[orig_i, col_b] = _texto_limpo_celula(novo_v)
+
+            mudou_estrutura = False
+            if add_rows:
+                novas_add: List[Dict[str, Any]] = []
+                for rd in add_rows:
+                    if not isinstance(rd, dict):
+                        continue
+                    nova_r: Dict[str, Any] = {
+                        c: (np.nan if pd.api.types.is_numeric_dtype(df_cur[c]) else (None if c == "Última Troca (Data)" else ""))
+                        for c in df_cur.columns
+                    }
+                    for col_disp, novo_v in rd.items():
+                        col_b = cmap.get(str(col_disp))
+                        if not col_b or col_b not in df_cur.columns:
+                            continue
+                        if col_b == "Última Troca (Data)":
+                            dt_p = _parse_data_br(novo_v)
+                            nova_r[col_b] = dt_p.isoformat() if dt_p is not None else None
+                        elif col_b in ("Km da Última Troca", "Próxima Troca (km)", "Trocar a cada (meses)"):
+                            nova_r[col_b] = _parse_num_ou_nan(novo_v)
+                        elif col_b in ("Item", "Data / Observação"):
+                            nova_r[col_b] = _texto_limpo_celula(novo_v)
+                        elif pd.api.types.is_numeric_dtype(df_cur[col_b]):
+                            nova_r[col_b] = _parse_num_ou_nan(novo_v)
+                        else:
+                            nova_r[col_b] = _texto_limpo_celula(novo_v)
+                    novas_add.append(nova_r)
+                if novas_add:
+                    df_cur = pd.concat([df_cur, pd.DataFrame(novas_add, columns=df_cur.columns)], ignore_index=True)
+                    mudou_estrutura = True
+
+            if del_rows:
+                orig_dels = []
+                for pos_d in del_rows:
+                    try:
+                        pd_i = int(pos_d)
+                    except Exception:
+                        continue
+                    if 0 <= pd_i < len(idxs_map):
+                        orig_dels.append(idxs_map[pd_i])
+                if orig_dels:
+                    df_cur = df_cur.drop(index=[i for i in orig_dels if i in df_cur.index]).reset_index(drop=True)
+                    mudou_estrutura = True
+
+            st.session_state["df_agenda"] = df_cur
+            if mudou_estrutura:
+                st.session_state["_agenda_col_seq"] = int(st.session_state.get("_agenda_col_seq") or 0) + 1
+                st.session_state.pop("_agenda_order_sig", None)
+                st.session_state.pop("_agenda_order_idxs", None)
+
+        col_cfg_ag: Dict[str, Any] = {
             "Item": st.column_config.TextColumn("Item", width=_col_w(280, "large")),
-            "Última Troca (Data)": st.column_config.TextColumn(
-                "Última Troca (Data)",
-                width=_col_w(135, "small"),
-                help="Digite rápido e aperte Enter ou clique fora: aceita 11/12/2026, 11/12/26, 11122026, 111226 ou hoje.",
+            col_status_ag: st.column_config.TextColumn(
+                col_status_ag,
+                width=_col_w(195, "medium"),
+                help="Calculado automaticamente com base em Km na Troca / Próx. Troca (km) e no Km atual do veículo.",
             ),
-            "Km da Última Troca": st.column_config.NumberColumn(
-                "Km da Última Troca",
+            col_tempo_ag: st.column_config.TextColumn(
+                col_tempo_ag,
+                width=_col_w(210, "medium"),
+                help="Calculado automaticamente com base em Última Troca (Data) + A cada (meses).",
+            ),
+            "Km na Troca": st.column_config.NumberColumn(
+                "Km na Troca",
                 min_value=0.0,
                 step=1000.0,
                 format="%.0f km",
-                width=_col_w(155, "medium"),
-                help="Quilometragem que o carro estava quando você trocou a peça. O Status Geral calcula automaticamente (Km na Troca + Intervalo da Manutenção - Km atual)!",
+                width=_col_w(135, "small"),
+                help="Quilometragem que o carro estava quando você trocou a peça. O Status Geral calcula automaticamente (Km na Troca + Intervalo da Manutenção - Km atual).",
             ),
-            "Trocar a cada (meses)": st.column_config.NumberColumn(
-                "Trocar a cada (meses)",
+            "Próx. Troca (km)": st.column_config.NumberColumn(
+                "Próx. Troca (km)",
+                min_value=0.0,
+                step=1000.0,
+                format="%.0f km",
+                width=_col_w(145, "medium"),
+                help="Opcional: defina manualmente a próxima quilometragem de troca.",
+            ),
+            "A cada": st.column_config.NumberColumn(
+                "A cada",
                 min_value=0,
                 step=1,
                 format="%d meses",
-                width=_col_w(160, "medium"),
-                help="Prazo em meses que você deseja para a próxima troca (ex.: 6 = 6 meses, 12 = 1 ano, 24 = 2 anos). Edite livremente!",
+                width=_col_w(120, "small"),
+                help="Prazo em meses para a próxima troca (sincronizado da aba Manutenção ou editável manualmente).",
             ),
-            "Próxima Troca (km)": st.column_config.NumberColumn("Próxima Troca (km)", min_value=0.0, step=1000.0, format="%.0f km", width=_col_w(155, "medium")),
-            "Data / Observação": st.column_config.TextColumn("Data / Observação", width=_col_w(520, "large")),
+            "Última Troca (Data)": st.column_config.TextColumn(
+                "Última Troca (Data)",
+                width=_col_w(140, "small"),
+                help="Aceita 11/12/2026, 11/12/26, 11122026, 111226 ou hoje.",
+            ),
+            col_prox_dt_ag: st.column_config.TextColumn(
+                col_prox_dt_ag,
+                width=_col_w(140, "small"),
+                help="Calculada automaticamente (Última Troca + A cada).",
+            ),
         }
-        col_cfg_ag: Dict[str, Any] = {}
-        for col_na in df_ag_exib.columns:
-            if col_na in col_cfg_ag_base:
-                col_cfg_ag[col_na] = col_cfg_ag_base[col_na]
-            elif pd.api.types.is_numeric_dtype(df_ag_exib[col_na]):
-                col_cfg_ag[col_na] = st.column_config.NumberColumn(str(col_na), width=_col_w(150, "medium"))
+        if tem_obs_ag:
+            col_cfg_ag["Observação"] = st.column_config.TextColumn("Observação", width=_col_w(420, "large"))
+        for ce in cols_ag_extras_prev:
+            if pd.api.types.is_numeric_dtype(df_ag_exib[str(ce)]):
+                col_cfg_ag[str(ce)] = st.column_config.NumberColumn(str(ce), width=_col_w(150, "medium"))
             else:
-                col_cfg_ag[col_na] = st.column_config.TextColumn(str(col_na), width=_col_w(220, "medium"))
+                col_cfg_ag[str(ce)] = st.column_config.TextColumn(str(ce), width=_col_w(220, "medium"))
 
-        df_ag_ed_raw = st.data_editor(
+        st.data_editor(
             df_ag_exib,
             num_rows=num_rows_a,
             use_container_width=True,
             hide_index=True,
             key=chave_ed_a,
             column_config=col_cfg_ag,
+            disabled=[col_status_ag, col_tempo_ag, col_prox_dt_ag],
+            on_change=_cb_editar_agenda_unificada,
+            args=(chave_ed_a,),
         )
-        df_ag_ed_parte = df_ag_ed_raw.copy()
-        if "Última Troca (Data)" in df_ag_ed_parte.columns:
-            df_ag_ed_parte["Última Troca (Data)"] = [
-                (d.isoformat() if (d := _parse_data_br(v)) is not None else None)
-                for v in df_ag_ed_parte["Última Troca (Data)"].tolist()
-            ]
-
-        if termo_norm_a:
-            df_ag_completo = df_ag_base.copy()
-            for pos_fa, idx_orig_a in enumerate(idxs_filtrados_a):
-                if pos_fa < len(df_ag_ed_parte):
-                    for col_fa in df_ag_ed_parte.columns:
-                        df_ag_completo.at[idx_orig_a, col_fa] = df_ag_ed_parte.iloc[pos_fa][col_fa]
-            st.session_state["df_agenda"] = df_ag_completo
-        else:
-            st.session_state["df_agenda"] = df_ag_ed_parte
 
     # ==========================================================================
     # ABA 4 — SALVAR / IMPORTAR / EXPORTAR
