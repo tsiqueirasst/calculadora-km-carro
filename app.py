@@ -30,11 +30,18 @@ except Exception:
     st_searchbox = None
 
 try:
-    from veiculos_inmetro import buscar_veiculos_inmetro, obter_veiculo_inmetro_exato
+    from veiculos_inmetro import (
+        buscar_veiculos_inmetro,
+        classificar_perfil_manutencao,
+        estimar_manutencao_por_veiculo,
+        obter_veiculo_inmetro_exato,
+    )
     INMETRO_DISPONIVEL = True
 except Exception:
     INMETRO_DISPONIVEL = False
     buscar_veiculos_inmetro = None  # type: ignore[assignment]
+    classificar_perfil_manutencao = None  # type: ignore[assignment]
+    estimar_manutencao_por_veiculo = None  # type: ignore[assignment]
     obter_veiculo_inmetro_exato = None  # type: ignore[assignment]
 
 
@@ -3087,6 +3094,18 @@ def main() -> None:
                                     cfg["consumo_cidade_eta"] = float(info_inm["cid_eta"])
                                 if float(info_inm.get("rod_eta") or 0.0) > 0:
                                     cfg["consumo_rodovia_eta"] = float(info_inm["rod_eta"])
+                                msg_manut_auto = ""
+                                if estimar_manutencao_por_veiculo is not None:
+                                    itens_est, pf_est = estimar_manutencao_por_veiculo(info_inm, MANUTENCAO_PADRAO)
+                                    st.session_state["df_manut"] = pd.DataFrame(itens_est)
+                                    cfg["_manut_v2_migrado"] = True
+                                    cfg["_manut_v3_reset_completo"] = True
+                                    cfg["_manut_perfil_veiculo"] = info_inm["nome"]
+                                    cfg["_manut_perfil_resumo"] = pf_est.get("resumo", "")
+                                    st.session_state["_manut_col_seq"] = int(st.session_state.get("_manut_col_seq") or 0) + 1
+                                    st.session_state["_persist_sig_local"] = ""
+                                    st.session_state["_persist_sig_cloud"] = ""
+                                    msg_manut_auto = f" + {len(itens_est)} itens de manutenção ajustados"
                                 st.session_state["_ultimo_veiculo_inmetro_aplicado"] = info_inm["nome"]
                                 st.session_state["wseq"] += 1
                                 msg_eta = (
@@ -3095,7 +3114,7 @@ def main() -> None:
                                     else f" ({info_inm['combustivel']})"
                                 )
                                 st.toast(
-                                    f"Consumo INMETRO aplicado: Gas {fmt_num(info_inm['cid_gas'], 1)}/{fmt_num(info_inm['rod_gas'], 1)}{msg_eta} km/L!",
+                                    f"INMETRO aplicado: Gas {fmt_num(info_inm['cid_gas'], 1)}/{fmt_num(info_inm['rod_gas'], 1)}{msg_eta} km/L{msg_manut_auto}!",
                                     icon="🚗",
                                 )
                                 st.rerun()
@@ -3114,6 +3133,16 @@ def main() -> None:
                                     cfg["consumo_cidade_eta"] = float(info_inm_fb["cid_eta"])
                                 if float(info_inm_fb.get("rod_eta") or 0.0) > 0:
                                     cfg["consumo_rodovia_eta"] = float(info_inm_fb["rod_eta"])
+                                if estimar_manutencao_por_veiculo is not None:
+                                    itens_est_fb, pf_est_fb = estimar_manutencao_por_veiculo(info_inm_fb, MANUTENCAO_PADRAO)
+                                    st.session_state["df_manut"] = pd.DataFrame(itens_est_fb)
+                                    cfg["_manut_v2_migrado"] = True
+                                    cfg["_manut_v3_reset_completo"] = True
+                                    cfg["_manut_perfil_veiculo"] = info_inm_fb["nome"]
+                                    cfg["_manut_perfil_resumo"] = pf_est_fb.get("resumo", "")
+                                    st.session_state["_manut_col_seq"] = int(st.session_state.get("_manut_col_seq") or 0) + 1
+                                    st.session_state["_persist_sig_local"] = ""
+                                    st.session_state["_persist_sig_cloud"] = ""
                                 st.session_state["wseq"] += 1
                                 st.rerun()
 
@@ -4423,11 +4452,48 @@ def main() -> None:
             isinstance(_sb_m_st, dict) and str(_sb_m_st.get("search") or _sb_m_st.get("result") or "").strip()
         ) or bool(str(st.session_state.get("inp_busca_manut") or "").strip())
 
-        mb_sp, mb_comp, mb_row, mb_add, mb_rem = st.columns([2.15, 1.15, 0.76, 0.78, 0.78], vertical_alignment="center")
+        _veic_ref_manut = (
+            obter_veiculo_inmetro_exato(str(cfg.get("veiculo") or ""))
+            if (INMETRO_DISPONIVEL and obter_veiculo_inmetro_exato is not None)
+            else None
+        )
+        if _veic_ref_manut is not None and classificar_perfil_manutencao is not None:
+            _pf_at = classificar_perfil_manutencao(_veic_ref_manut)
+            st.caption(
+                f"🚗 **Perfil do carro selecionado:** {_veic_ref_manut['nome']} "
+                f"({_pf_at['resumo']}) · os valores abaixo são **estimativas de mercado no Brasil** — edite qualquer célula livremente."
+            )
+        elif str(cfg.get("_manut_perfil_veiculo") or "").strip():
+            st.caption(
+                f"🚗 **Última estimativa aplicada:** {cfg.get('_manut_perfil_veiculo')} "
+                f"({cfg.get('_manut_perfil_resumo') or 'perfil automático'}) · edite qualquer célula livremente."
+            )
+
+        mb_sp, mb_est, mb_comp, mb_row, mb_add, mb_rem = st.columns([1.65, 1.18, 1.05, 0.72, 0.76, 0.76], vertical_alignment="center")
         mb_sp.markdown(
             f'<div class="cg-col-bar-hint">📐 Colunas: <strong>{len(df_manut_base.columns)}</strong> · Itens: <strong>{len(df_manut_base)}</strong> · clique no título da coluna para ordenar.</div>',
             unsafe_allow_html=True,
         )
+        if mb_est.button(
+            "🔄 Ajustar p/ carro",
+            use_container_width=True,
+            key="btn_manut_ajustar_carro",
+            disabled=(_veic_ref_manut is None or estimar_manutencao_por_veiculo is None),
+            help=(
+                "Recalcula preços, intervalos e observações estimados para o carro selecionado na aba Calculadora."
+                if _veic_ref_manut is not None
+                else "Selecione um carro da lista INMETRO na aba Calculadora para estimar automaticamente."
+            ),
+        ):
+            itens_est_btn, pf_est_btn = estimar_manutencao_por_veiculo(_veic_ref_manut, MANUTENCAO_PADRAO)
+            st.session_state["df_manut"] = pd.DataFrame(itens_est_btn)
+            cfg["_manut_perfil_veiculo"] = _veic_ref_manut["nome"]
+            cfg["_manut_perfil_resumo"] = pf_est_btn.get("resumo", "")
+            st.session_state["_manut_col_seq"] = manut_col_seq + 1
+            st.session_state["_persist_sig_local"] = ""
+            st.session_state["_persist_sig_cloud"] = ""
+            st.toast(f"Tabela ajustada para {_veic_ref_manut['marca']} {_veic_ref_manut['modelo']}!", icon="🔄")
+            st.rerun()
         if mb_comp.button("📋 Completar lista", use_container_width=True, key="btn_manut_completar", help="Adiciona a coluna Tempo e todos os itens de manutenção recomendados que ainda não estiverem na sua lista, sem sobrescrever suas edições."):
             df_manut_base, qtd_novas = _completar_manutencao_padrao(df_manut_base)
             st.session_state["df_manut"] = df_manut_base
