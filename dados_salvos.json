@@ -1,6 +1,6 @@
 {
   "versao": 2,
-  "salvo_em": "2026-12-28T21:33:57",
+  "salvo_em": "2026-12-28T21:43:40",
   "cfg": {
     "veiculo": "Ford Focus Hatch GL 1.6 16V Flex Manual 5m 2013 (2ª geração Mk2.5 / motor Sigma)",
     "km_atual": 227300.0,
@@ -28,284 +28,483 @@
       "rod_gas": 12.9,
       "cid_eta": 6.5,
       "rod_eta": 8.7,
-      "fonte": "Carros na Web / ShopCar (Mk2.5 GL 1.6 Sigma 2013 — PBEV 2013 listou S/SE 2014 Ti-VCT: 10.3/13.7 G e 7.0/9.3 E) + preços online Mercado Livre/lojas BR (dez/2026)",
-      "observacao": "Versão GL 1.6 Mk2.5 usa motor Sigma 1.6 16V aspirado sem comando variável (109 cv G / 116 cv E), câmbio manual IB5 5m, direção hidráulica convencional (eletro-hidráulica só nos 2.0), freio traseiro a tambor (228 mm) e pneus 205/55 R16. Valores em Preço (R$) refletem APENAS PEÇAS em compra online (Mercado Livre/Shopee/lojas BR), sem mão de obra (salvo recarga de gás A/C e alinhamento). Crônicos: arrefecimento (carcaça/flange termostática, bomba d'água, reservatório), coxim hidráulico do motor, separador PCV, atuador hidráulico de embreagem, buchas do trambulador, buchas da traseira Multilink e infiltração por vedação das lanternas/churrasqueira.",
-      "atualizado_em": "28/12/2026 21:33"
+      "fonte": "Carros na Web (consumo/ficha técnica, cód. 8053), Manual do Proprietário Ford Focus / Reparador Ford, Tabela FIPE dez/2026 (cód. 003281-6) e média de preços Brasil (peças OEM/1ª linha + MO oficina independente em dez/2026)",
+      "observacao": "Hatch médio argentino (plataforma C1) com motor Sigma 1.6 16V aspirado (correia dentada seca, sem Ti-VCT), câmbio manual IB5 de 5 marchas, direção hidráulica e suspensão traseira independente Multilink. A versão GL 1.6 traz freios traseiros a tambor e calotas de série. Consumo realista para o porte/peso (1.290 kg), sem versões Powershift. Principais pontos crônicos a monitorar: solda fria no painel de instrumentos, coxim hidráulico direito do motor, reservatório de expansão/carcaça da válvula termostática, buchas da suspensão traseira (facão) e folga em tulipa/trizeta do semieixo.",
+      "atualizado_em": "28/12/2026 21:43"
+    },
+    "_ficha_tecnica_ia": {
+      "veiculo": "Ford Focus Hatch GL 1.6 16V Flex Manual 5m 2013 (2ª geração Mk2.5 / motor Sigma)",
+      "fonte": "Carros na Web (consumo/ficha técnica, cód. 8053), Manual do Proprietário Ford Focus / Reparador Ford, Tabela FIPE dez/2026 (cód. 003281-6) e média de preços Brasil (peças OEM/1ª linha + MO oficina independente em dez/2026)",
+      "link_fonte": "https://www.carrosnaweb.com.br/fichadetalhe.asp?codigo=8053",
+      "data_referencia": "28/12/2026",
+      "foto_principal": "https://www.carrosnaweb.com.br/imagensbd007/focusglx16-1.jpg",
+      "fotos": [
+        {
+          "url": "https://www.carrosnaweb.com.br/imagensbd007/focusglx16-1.jpg",
+          "legenda": "Focus Hatch 1.6 Mk2.5 - Frente/Lateral"
+        },
+        {
+          "url": "https://cdn.carzin.com.br/_upload/carros/ford/focus-hatch.jpg",
+          "legenda": "Ford Focus Hatch 2013 - Vista externa"
+        },
+        {
+          "url": "https://carros.seminovosbh.com.br/dynamic/carros/-$size-1080x720--$format-webp-/catalogo/ford/focus.webp",
+          "legenda": "Ford Focus Hatch 2013 - Catálogo"
+        }
+      ],
+      "geral": {
+        "Ano": "2013",
+        "Preço": "R$ 41.316 (FIPE dez/2026, cód. 003281-6)",
+        "Desvalorização": "+1,38% (12m FIPE dez/2026)",
+        "Propulsão": "Combustão",
+        "Combustível": "Flex",
+        "IPVA": "R$ 1.653 (ref. SP 4%)",
+        "Seguro": "Indisponível",
+        "Revisões": "Preços não tabelados",
+        "Procedência": "Importado (Argentina)",
+        "Garantia": "3 anos (original de fábrica)",
+        "Configuração": "Hatchback",
+        "Porte": "Médio",
+        "Lugares": "5",
+        "Portas": "4",
+        "Geração": "2 (Mk2.5)",
+        "Plataforma": "Ford C1",
+        "Índice CNW": "1.590,40",
+        "Ranking CNW": "8053",
+        "Nota do leitor": "8,1",
+        "Proteção adulto": "16,52",
+        "Proteção infantil": "38,06"
+      },
+      "motor": {
+        "Instalação": "Dianteiro",
+        "Aspiração": "Natural",
+        "Disposição": "Transversal",
+        "Alimentação": "Injeção multiponto",
+        "Cilindros": "4 em linha",
+        "Comando de válvulas": "Duplo no cabeçote",
+        "Cilindrada unitária": "399 cm³",
+        "Acionamento comando": "Correia dentada (seca)",
+        "Válvulas por cilindro": "4",
+        "Diâmetro do cilindro": "79 mm",
+        "Razão de compressão": "11:1",
+        "Curso do pistão": "81,4 mm",
+        "Deslocamento": "1596 cm³",
+        "Potência máxima": "116 cv (A) 109 cv (G) a 5500 rpm",
+        "Código do motor": "Sigma",
+        "Torque máximo": "16,3 kgfm (A) 15,4 kgfm (G) a 4250 rpm",
+        "Peso/potência": "11,12 kg/cv",
+        "Torque específico": "10,2 kgfm/litro",
+        "Peso/torque": "79,1 kg/kgfm",
+        "Potência específica": "72,7 cv/litro"
+      },
+      "transmissao": {
+        "Tração": "Dianteira",
+        "Câmbio": "Manual de 5 marchas",
+        "Código do câmbio": "IB5",
+        "Acoplamento": "Embreagem monodisco a seco"
+      },
+      "suspensao": {
+        "Dianteira": "Independente, McPherson",
+        "Elemento elástico dianteiro": "Mola helicoidal",
+        "Traseira": "Independente, multibraço",
+        "Elemento elástico traseiro": "Mola helicoidal"
+      },
+      "freios": {
+        "Dianteiros": "Disco ventilado",
+        "Traseiros": "Tambor"
+      },
+      "direcao": {
+        "Assistência": "Hidráulica",
+        "Diâmetro de giro": "10,4 m"
+      },
+      "pneus": {
+        "Dianteiros": "205/55 R16",
+        "Altura do flanco dianteiro": "113 mm",
+        "Traseiros": "205/55 R16",
+        "Altura do flanco traseiro": "113 mm"
+      },
+      "dimensoes": {
+        "Comprimento": "4337 mm",
+        "Largura": "1840 mm",
+        "Distância entre-eixos": "2640 mm",
+        "Altura": "1497 mm",
+        "Bitola dianteira": "1540 mm",
+        "Bitola traseira": "1536 mm",
+        "Porta-malas": "328 litros",
+        "Tanque de combustível": "55 litros",
+        "Peso": "1290 kg",
+        "Carga útil": "400 kg",
+        "Altura mínima do solo": "149 mm"
+      },
+      "aerodinamica": {
+        "Área frontal (A)": "2,34 m²",
+        "Coef. de arrasto (Cx)": "0,324",
+        "Área frontal corrigida": "0,758 m²"
+      },
+      "desempenho": {
+        "Velocidade máxima": "189 km/h",
+        "Aceleração 0-100 km/h": "12,5 s"
+      },
+      "consumo": {
+        "Urbano (A)": "6,5 km/l",
+        "Urbano (G)": "9,7 km/l",
+        "Rodoviário (A)": "8,7 km/l",
+        "Rodoviário (G)": "12,9 km/l"
+      },
+      "consumo_numerico": {
+        "cidade_gas": 9.7,
+        "rodovia_gas": 12.9,
+        "cidade_eta": 6.5,
+        "rodovia_eta": 8.7
+      },
+      "autonomia": {
+        "Urbana (A)": "358 km",
+        "Urbana (G)": "534 km",
+        "Rodoviária (A)": "478 km",
+        "Rodoviária (G)": "710 km"
+      },
+      "equipamentos": {
+        "seguranca": [
+          {
+            "nome": "Airbags frontais",
+            "tipo": "serie"
+          },
+          {
+            "nome": "Alarme antifurto perimétrico",
+            "tipo": "serie"
+          },
+          {
+            "nome": "Travamento central das portas",
+            "tipo": "serie"
+          },
+          {
+            "nome": "Limpador e lavador do vidro traseiro",
+            "tipo": "serie"
+          },
+          {
+            "nome": "Desembaçador do vidro traseiro",
+            "tipo": "serie"
+          },
+          {
+            "nome": "Freios ABS com EBD",
+            "tipo": "opcional"
+          },
+          {
+            "nome": "Faróis de neblina",
+            "tipo": "opcional"
+          }
+        ],
+        "conforto": [
+          {
+            "nome": "Ar-condicionado",
+            "tipo": "serie"
+          },
+          {
+            "nome": "Direção hidráulica",
+            "tipo": "serie"
+          },
+          {
+            "nome": "Vidros elétricos dianteiros",
+            "tipo": "serie"
+          },
+          {
+            "nome": "Vidros elétricos traseiros",
+            "tipo": "opcional"
+          },
+          {
+            "nome": "Travas elétricas",
+            "tipo": "serie"
+          },
+          {
+            "nome": "Retrovisores elétricos com pisca integrado",
+            "tipo": "serie"
+          },
+          {
+            "nome": "Volante com ajuste de altura e profundidade",
+            "tipo": "serie"
+          },
+          {
+            "nome": "Banco do motorista com ajuste de altura",
+            "tipo": "serie"
+          },
+          {
+            "nome": "Banco traseiro bipartido/rebatível",
+            "tipo": "serie"
+          },
+          {
+            "nome": "Rodas de liga leve 16\"",
+            "tipo": "opcional"
+          }
+        ],
+        "infotenimento": [
+          {
+            "nome": "Computador de bordo",
+            "tipo": "serie"
+          },
+          {
+            "nome": "Rádio AM/FM com CD player e MP3",
+            "tipo": "serie"
+          },
+          {
+            "nome": "Conexão USB e Bluetooth (MyConnection)",
+            "tipo": "opcional"
+          }
+        ]
+      }
     }
   },
   "manutencao": [
     {
       "Item": "Óleo do motor + filtro de óleo",
-      "Preço (R$)": 230.0,
+      "Preço (R$)": 340.0,
       "Intervalo (km)": 10000.0,
       "Tempo": "1 ano",
-      "Observação": "4,1 L (com filtro) SAE 5W-30 100% sintético Ford WSS-M2C913-D ou WSS-M2C961-A1 (Motorcraft/Castrol) + filtro óleo Motorcraft/Mann; no ML sai ~R$ 230 (ou ~R$ 399 no kit com os 4 filtros)"
+      "Observação": "4,05 L (c/ filtro) 5W-30 100% sintético Ford WSS-M2C913-D ou SP WSS-M2C961-A1 (Motorcraft/Castrol) + filtro Mann/Mahle/Motorcraft e arruela do bujão"
     },
     {
       "Item": "Filtro de ar do motor",
-      "Preço (R$)": 55.0,
-      "Intervalo (km)": 20000.0,
-      "Tempo": "2 anos",
-      "Observação": "Mann/Mahle/Tecfil/Motorcraft; antecipe para 10.000 km se rodar em estrada de terra ou trânsito pesado; perda de fôlego e aumento de consumo indicam saturação"
+      "Preço (R$)": 85.0,
+      "Intervalo (km)": 10000.0,
+      "Tempo": "1 ano",
+      "Observação": "Mann/Mahle/Tecfil; em uso urbano severo ou poeira reduza para 5.000 km para proteger o sensor MAF e o consumo"
     },
     {
       "Item": "Filtro de combustível",
-      "Preço (R$)": 35.0,
+      "Preço (R$)": 90.0,
       "Intervalo (km)": 10000.0,
       "Tempo": "1 ano",
-      "Observação": "Mahle/Mann/Bosch linha flex; troca anual obrigatória para proteger bicos e bomba; confira o sentido da seta na montagem"
+      "Observação": "Mahle/Tecfil/Wega (linha externa); crítico em uso com etanol ou gasolina adulterada para proteger bicos e bomba"
     },
     {
-      "Item": "Filtro de cabine (ar-condicionado)",
-      "Preço (R$)": 45.0,
+      "Item": "Filtro de cabine + higienização do A/C",
+      "Preço (R$)": 120.0,
       "Intervalo (km)": 10000.0,
       "Tempo": "1 ano",
-      "Observação": "Mann/Mahle/Wega (preferível carvão ativado); acesso lateral no pedal do acelerador; odor forte e fluxo fraco pedem troca antecipada"
+      "Observação": "Filtro de pólen Mann/Italia Ricambi/Wega (acesso atrás do console/pedal); evita odor e queda de fluxo no evaporador"
+    },
+    {
+      "Item": "Separador de óleo do respiro do cárter (PCV)",
+      "Preço (R$)": 300.0,
+      "Intervalo (km)": 40000.0,
+      "Tempo": "2 anos",
+      "Observação": "Item do plano Ford Sigma; se entupido/rasgado causa consumo de óleo, marcha lenta irregular e óleo no coletor"
     },
     {
       "Item": "Velas de ignição (jogo com 4)",
-      "Preço (R$)": 95.0,
-      "Intervalo (km)": 40000.0,
-      "Tempo": "4 anos",
-      "Observação": "Bosch SP45 ou NGK LTR7A-10/TR7B-10 (original Motorcraft); checar folga e desgaste a cada 20 mil km em uso intenso no etanol; falhas na partida fria e alto consumo são sinais"
-    },
-    {
-      "Item": "Cabos de vela de ignição (jogo com 4)",
-      "Preço (R$)": 180.0,
-      "Intervalo (km)": 50000.0,
-      "Tempo": "4 anos",
-      "Observação": "NGK SCF35 ou Bosch F00099C144; motor Sigma ainda usa cabos de vela; trincas, ressecamento ou engasgos em baixa rotação sob chuva indicam fuga de centelha"
-    },
-    {
-      "Item": "Bobina de ignição (3 pinos)",
-      "Preço (R$)": 180.0,
-      "Intervalo (km)": 80000.0,
-      "Tempo": "Monitorar",
-      "Observação": "Bosch/Delphi/MTE 79567; item de monitoramento — vela/cabo vencidos queimam a bobina; falha cilíndrica persistente e luz de injeção acesa"
-    },
-    {
-      "Item": "Bicos injetores (kit reparo + monitoramento)",
-      "Preço (R$)": 75.0,
-      "Intervalo (km)": 60000.0,
-      "Tempo": "4 anos",
-      "Observação": "Kit reparo anéis/telas p/ 4 bicos (Bosch 0280157182 custa ~R$ 150-180/un novo); limpar em ultrassom e equalizar se houver marcha lenta irregular ou falha no álcool"
-    },
-    {
-      "Item": "Junta da tampa de válvulas (crônico)",
-      "Preço (R$)": 95.0,
-      "Intervalo (km)": 60000.0,
-      "Tempo": "Monitorar",
-      "Observação": "Sabó 75664 (silicone); vazamento comum no Sigma que encharca os poços de vela com óleo e causa falha de ignição; reaperto cruzado com torquímetro"
-    },
-    {
-      "Item": "Separador de óleo / antichamas PCV (crônico Sigma)",
-      "Preço (R$)": 270.0,
-      "Intervalo (km)": 60000.0,
-      "Tempo": "4 anos",
-      "Observação": "Peça original Ford/paralela no ML (R$ 269–449); item previsto no manual — quando a membrana rompe ou entope, gera consumo excessivo de óleo, assobio ou falha na lenta"
-    },
-    {
-      "Item": "Kit correia dentada + tensor",
-      "Preço (R$)": 320.0,
-      "Intervalo (km)": 60000.0,
-      "Tempo": "4 anos",
-      "Observação": "Motor Sigma usa CORREIA DENTADA (não corrente); Gates KS403, ContiTech CT881K3 ou INA (orig. Ford BE8Z-6268-C + BE8Z-6K254-A ~R$ 500); exige ferramentas de fasagem"
-    },
-    {
-      "Item": "Kit correias de acessórios Poly-V elásticas (2 un.)",
       "Preço (R$)": 240.0,
-      "Intervalo (km)": 60000.0,
-      "Tempo": "4 anos",
-      "Observação": "ContiTech/Gates/Dayco 5PK0870EE (alt./DH) + 6PK1059EE (A/C); são elásticas sem tensor automático — exigem ferramenta específica para não rasgar na instalação"
+      "Intervalo (km)": 40000.0,
+      "Tempo": "3 anos",
+      "Observação": "NGK LTR7A-10 (folga 1,0 mm) ou FoMoCo original; falhas/engasgos em retomadas ou aumento de consumo indicam troca"
     },
     {
-      "Item": "Bomba d'água (crônico)",
-      "Preço (R$)": 185.0,
+      "Item": "Cabos de vela de ignição (jogo)",
+      "Preço (R$)": 220.0,
       "Intervalo (km)": 60000.0,
       "Tempo": "4 anos",
-      "Observação": "Schadek ou Nakata (R$ 176–266); troque preventivamente junto com a correia dentada; vazamento no furo dreno ou folga no eixo causa superaquecimento"
+      "Observação": "NGK SC-F35 (Sigma Mk2.5 usa cabos); fuga de centelha queima a bobina prematuramente; inspecionar trincas/oxidação"
     },
     {
-      "Item": "Cavalete + válvula termostática + flange (crônico)",
-      "Preço (R$)": 290.0,
+      "Item": "Bobina de ignição (monitorar)",
+      "Preço (R$)": 360.0,
       "Intervalo (km)": 80000.0,
-      "Tempo": "5 anos",
-      "Observação": "Kit original Ford BE8Z-8592-B / BE8Z-8575-Z (evite paralelo frágil); plástico resseca e trinca no Sigma — monitorar gotejamento sob o lado esquerdo do motor"
+      "Tempo": "6 anos",
+      "Observação": "NGK/Bosch/Magneti Marelli (bobina de 4 saídas); sintomas: falha de cilindro, luz da injeção e trancos ao acelerar"
+    },
+    {
+      "Item": "Limpeza de bicos injetores e corpo de borboleta (TBI)",
+      "Preço (R$)": 280.0,
+      "Intervalo (km)": 40000.0,
+      "Tempo": "2 anos",
+      "Observação": "Inclui troca de anéis/reparos e reset de aprendizado; resolve oscilação de marcha lenta e engasgos na troca de combustível"
+    },
+    {
+      "Item": "Regulagem de folga de válvulas (Sigma 1.6)",
+      "Preço (R$)": 580.0,
+      "Intervalo (km)": 120000.0,
+      "Tempo": "8 anos",
+      "Observação": "Tuchos mecânicos (copinhos calibrados) exigem inspeção/regulagem em alta km ou uso de GNV; ruído metálico a frio indica checagem"
+    },
+    {
+      "Item": "Líquido de arrefecimento (limpeza e troca)",
+      "Preço (R$)": 300.0,
+      "Intervalo (km)": 60000.0,
+      "Tempo": "3 anos",
+      "Observação": "5,7 L total diluído 50/50 com aditivo orgânico OAT laranja Motorcraft WSS-M97B44-D + água desmineralizada; protege bloco de alumínio"
     },
     {
       "Item": "Reservatório de expansão + tampa (crônico)",
-      "Preço (R$)": 295.0,
+      "Preço (R$)": 280.0,
       "Intervalo (km)": 80000.0,
       "Tempo": "5 anos",
-      "Observação": "Reservatório (~R$ 240–265) + tampa orig. Ford DG9Z-8100-A (~R$ 55); microtrincas no plástico amarelado e tampa sem vedação derrubam a pressão e fervem o motor"
+      "Observação": "Peça Original Ford/Flório/Ymax; crônico trincar/ressecar no Mk2.5 causando perda silenciosa de água e superaquecimento"
     },
     {
-      "Item": "Aditivo de arrefecimento orgânico + água desmineralizada",
-      "Preço (R$)": 120.0,
-      "Intervalo (km)": 40000.0,
-      "Tempo": "3 anos",
-      "Observação": "Sistema leva 5,7 L (3 L aditivo concentrado orgânico rosa Ford WSS-M97B44-D/Paraflu + 3 L água desmineralizada); nunca use água de torneira para não corroer o bloco de alumínio"
-    },
-    {
-      "Item": "Mangueiras e conexões de arrefecimento (crônico)",
-      "Preço (R$)": 180.0,
-      "Intervalo (km)": 60000.0,
-      "Tempo": "Monitorar",
-      "Observação": "Incluir mangueira de retorno do reservatório e conexão plástica de água (crônico do Sigma); estufamento, ressecamento ou crosta rosa nas abraçadeiras exigem troca"
-    },
-    {
-      "Item": "Óleo do câmbio manual IB5 (3 frascos de 1 L)",
-      "Preço (R$)": 390.0,
-      "Intervalo (km)": 60000.0,
-      "Tempo": "5 anos",
-      "Observação": "Caixa manual IB5 usa ~2,0 a 2,3 L de SAE 75W / 75W-90 sintético API GL-4 (Ford WSS-M2C200-D2 / Castrol Transmax 75W / Motul Motylgear 75W-90); melhora engates duros a frio"
-    },
-    {
-      "Item": "Kit embreagem (platô + disco)",
-      "Preço (R$)": 620.0,
-      "Intervalo (km)": 80000.0,
-      "Tempo": "Monitorar",
-      "Observação": "LuK ou Valeo para Sigma 1.6 IB5 (R$ 570–703 no ML); patinação em subida, pedal alto/pesado ou trepidação na saída; conferir desgaste do volante do motor na troca"
-    },
-    {
-      "Item": "Atuador hidráulico de embreagem (colar, crônico)",
-      "Preço (R$)": 195.0,
-      "Intervalo (km)": 80000.0,
-      "Tempo": "Monitorar",
-      "Observação": "Cód. orig. AV6Q-7A564-AA (LuK/FTE/Roc para câmbio IB5); troque sempre junto com o kit de embreagem — vazamento interno baixa o nível do fluido DOT 4 e perde o pedal"
-    },
-    {
-      "Item": "Buchas e cabos do trambulador câmbio IB5 (crônico)",
-      "Preço (R$)": 140.0,
-      "Intervalo (km)": 80000.0,
-      "Tempo": "Monitorar",
-      "Observação": "Kit de buchas/reparo do trambulador e ponteira dos cabos; folga excessiva na alavanca, dificuldade para engatar 1ª/ré ou cabo soltando no cofre"
-    },
-    {
-      "Item": "Coxim hidráulico do motor + coxins auxiliares (crônico)",
-      "Preço (R$)": 210.0,
-      "Intervalo (km)": 60000.0,
-      "Tempo": "Monitorar",
-      "Observação": "Preço ref. coxim hidráulico lado direito (R$ 189–299 online; Mobensani/Axios/orig.); vibração forte na cabine e volante em marcha lenta e trancos na arrancada; checar também o inferior/raquete"
-    },
-    {
-      "Item": "Pastilhas de freio dianteiras (jogo com 4)",
-      "Preço (R$)": 160.0,
-      "Intervalo (km)": 30000.0,
-      "Tempo": "2 anos",
-      "Observação": "Fras-le/Bosch/SYL/Motorcraft; conferir espessura a cada 10.000 km; assobio contínuo ou raspagem metálica indicam limite de desgaste"
-    },
-    {
-      "Item": "Discos de freio dianteiros ventilados 278 mm (par)",
+      "Item": "Carcaça da válvula termostática + sensor (crônico)",
       "Preço (R$)": 420.0,
-      "Intervalo (km)": 60000.0,
-      "Tempo": "4 anos",
-      "Observação": "Fremax Carbon+ / Hipper Freios HF18F / TRW (5 furos, 278 mm); medir espessura mínima e avaliar empenamento (trepidação no pedal/volante em frenagens acima de 80 km/h)"
+      "Intervalo (km)": 80000.0,
+      "Tempo": "5 anos",
+      "Observação": "Carcaça plástica do Sigma (MTE-Thomson/Ford BE8Z) costuma empenar e vazar; preferir conjunto completo com anel de vedação novo"
     },
     {
-      "Item": "Sapatas/lonas + cilindros de roda traseiros (tambor)",
-      "Preço (R$)": 240.0,
-      "Intervalo (km)": 60000.0,
-      "Tempo": "4 anos",
-      "Observação": "GL 1.6 usa freio traseiro a TAMBOR (diferente de GLX/Titanium 2.0); sapatas Jurid HQJ-606A/Fras-le + 2 cilindros Controil C-3539; abrir e limpar/regular a cada 20.000 km"
+      "Item": "Bomba d'água (preventiva c/ dentada)",
+      "Preço (R$)": 480.0,
+      "Intervalo (km)": 80000.0,
+      "Tempo": "5 anos",
+      "Observação": "SKF/Urba/Schadek; valor considerando troca avulsa — feita junto à correia dentada reduz a mão de obra significativamente"
     },
     {
-      "Item": "Tambores de freio traseiros 228 mm (par)",
-      "Preço (R$)": 360.0,
+      "Item": "Kit correia dentada + tensor (correia seca)",
+      "Preço (R$)": 990.0,
+      "Intervalo (km)": 60000.0,
+      "Tempo": "5 anos",
+      "Observação": "Gates KS403/Contitech/Ford original; manual cita até 160.000 km em uso ideal, mas no Brasil recomenda-se 60–80 mil km (exige ferramenta de fasagem)"
+    },
+    {
+      "Item": "Correia de acessórios (Poly-V) + tensor",
+      "Preço (R$)": 350.0,
+      "Intervalo (km)": 60000.0,
+      "Tempo": "4 anos",
+      "Observação": "6PK1060 Gates/Dayco/Contitech; ressecamento ou chiado em dias úmidos indica desgaste; aciona alternador, A/C e direção hidráulica"
+    },
+    {
+      "Item": "Junta da tampa de válvulas (monitorar)",
+      "Preço (R$)": 260.0,
+      "Intervalo (km)": 80000.0,
+      "Tempo": "5 anos",
+      "Observação": "Sabó/Elring; vazamento de óleo nos poços das velas encharca cabos e causa falhas de ignição — checar a cada troca de velas"
+    },
+    {
+      "Item": "Óleo do câmbio manual IB5",
+      "Preço (R$)": 390.0,
+      "Intervalo (km)": 80000.0,
+      "Tempo": "5 anos",
+      "Observação": "2,1 L SAE 75W85 ou 75W90 API GL-4 (norma Ford WSD-M2C200-C2); apesar de long-life no manual, a troca mantém engates macios e protege sincronizadores"
+    },
+    {
+      "Item": "Kit embreagem + atuador hidráulico",
+      "Preço (R$)": 1650.0,
       "Intervalo (km)": 100000.0,
-      "Tempo": "Monitorar",
-      "Observação": "Fremax BD3961 / Hipper Freios HF113A / TRW RPTA02650 (228 mm, 5 furos, sem cubo); trocar quando houver degrau profundo, ovalização ou limite de retífica atingido"
+      "Tempo": "7 anos",
+      "Observação": "LuK/Sachs (platô + disco 220 mm + atuador concêntrico); sintomas: pedal duro, trepidação na saída ou patinação em subidas"
     },
     {
-      "Item": "Fluido de freio/embreagem DOT 4 LV (1 L)",
-      "Preço (R$)": 65.0,
+      "Item": "Sangria do atuador hidráulico da embreagem",
+      "Preço (R$)": 90.0,
       "Intervalo (km)": 30000.0,
       "Tempo": "2 anos",
-      "Observação": "Especificação Ford WSS-M6C65-A2 (DOT 4 LV / Ate/Bosch/TRW); fluido higroscópico compartilhado com a embreagem hidráulica — troque por completo para não oxidar atuador e módulo ABS"
+      "Observação": "Compartilha reservatório DOT 4 com os freios; renovar junto com o fluido de freio evita ar no sistema e travamento do atuador"
     },
     {
-      "Item": "Amortecedores dianteiros (par + kit batente/coxim)",
-      "Preço (R$)": 980.0,
-      "Intervalo (km)": 60000.0,
-      "Tempo": "5 anos",
-      "Observação": "Cofap/Nakata/Monroe + kit batente/coxim/rolamento (~R$ 299 no ML); Focus G2 2009–2013 usa peça diferente do Mk3 2014+ — confirme ano/chassi antes de comprar online"
-    },
-    {
-      "Item": "Amortecedores traseiros (par + kit batente/coifa)",
-      "Preço (R$)": 690.0,
-      "Intervalo (km)": 60000.0,
-      "Tempo": "5 anos",
-      "Observação": "Cofap/Nakata/Monroe pressurizados + kit coifa/batente (furo 12,2 mm, bucha 36 mm); vazamento de óleo, batida seca e traseira balançando em ondas na estrada"
-    },
-    {
-      "Item": "Buchas bandeja dianteira + bieletas + estabilizadora",
-      "Preço (R$)": 590.0,
-      "Intervalo (km)": 50000.0,
-      "Tempo": "Monitorar",
-      "Observação": "Kit 4 buchas Axios/Mobensani (R$ 570–660; bandeja completa com pivô ~R$ 1.250 o par); ruído de estalos/toc-toc em buracos e pneu comendo por dentro"
-    },
-    {
-      "Item": "Kit 14 buchas suspensão traseira Multilink (crônico)",
-      "Preço (R$)": 760.0,
+      "Item": "Coxim hidráulico direito do motor (crônico)",
+      "Preço (R$)": 480.0,
       "Intervalo (km)": 70000.0,
-      "Tempo": "Monitorar",
-      "Observação": "Axios/Sampel/TRW (facão, braço reto, braço curvo e bandeja traseira, R$ 699–823 no ML); principal causa de cambagem negativa excessiva, pneu traseiro escamado e batida seca"
-    },
-    {
-      "Item": "Terminais de direção + barras axiais (par)",
-      "Preço (R$)": 220.0,
-      "Intervalo (km)": 60000.0,
-      "Tempo": "Monitorar",
-      "Observação": "TRW/Nakata/Cofap; checar folga no elevador e coifas da caixa de direção hidráulica; exige alinhamento/geometria após a substituição"
-    },
-    {
-      "Item": "Fluido da direção hidráulica (1 L) + checar bomba",
-      "Preço (R$)": 75.0,
-      "Intervalo (km)": 60000.0,
-      "Tempo": "4 anos",
-      "Observação": "GL 1.6 usa direção HIDRÁULICA convencional (não eletro-hidráulica); fluido ATF Mercon/hidráulico vermelho (confira cor no reservatório/manual); se chiar ou vazar, bomba AMPRI 96127 custa ~R$ 450–700"
-    },
-    {
-      "Item": "Jogo de pneus 205/55 R16 (4 unidades)",
-      "Preço (R$)": 1680.0,
-      "Intervalo (km)": 45000.0,
       "Tempo": "5 anos",
-      "Observação": "Medida original 205/55 R16 91V (~R$ 420/un online em marcas intermediárias; Goodyear/Continental/Michelin saem R$ 2.100–3.350 o jogo); fazer rodízio e alinhamento a cada 10.000 km"
+      "Observação": "Authomix/Axios/Ford (cód. AV616F012AA); crônico arrear ou vazar óleo interno causando vibração forte no volante e cabine em marcha lenta"
     },
     {
-      "Item": "Bateria 60 Ah (polo positivo direito)",
-      "Preço (R$)": 560.0,
+      "Item": "Coxim do câmbio + limitador inferior (raquete)",
+      "Preço (R$)": 600.0,
+      "Intervalo (km)": 80000.0,
+      "Tempo": "6 anos",
+      "Observação": "Axios/Sampel/Ford; folga gera trancos nas trocas de marcha e movimento excessivo da alavanca ao acelerar/desacelerar"
+    },
+    {
+      "Item": "Semieixo (tulipa + trizeta + coifas - por lado)",
+      "Preço (R$)": 580.0,
+      "Intervalo (km)": 100000.0,
+      "Tempo": "7 anos",
+      "Observação": "Cofap/Nakata/Spicer; problema crônico do Focus Mk2.5: vibração na carroceria ao acelerar entre 60–100 km/h indica folga na tulipa"
+    },
+    {
+      "Item": "Fluido de freio DOT 4 (troca completa)",
+      "Preço (R$)": 180.0,
+      "Intervalo (km)": 30000.0,
+      "Tempo": "2 anos",
+      "Observação": "1 L ATE/Bosch/Varga DOT 4; manual exige troca a cada 2 anos sem limite de km devido à absorção de umidade que reduz ponto de ebulição"
+    },
+    {
+      "Item": "Discos e pastilhas de freio dianteiros",
+      "Preço (R$)": 720.0,
       "Intervalo (km)": 40000.0,
       "Tempo": "3 anos",
-      "Observação": "Heliar HE60DD ou Moura M60AD/M60GD (R$ 522–650 online; verifique caixa baixa/alta e lado do polo); partida lenta e reset de painel/relógio sinalizam fim de vida"
+      "Observação": "Discos ventilados Fremax/Hipper + pastilhas Cobreq/Bosch/Fras-le; pastilhas duram ~30–40 mil km e discos costumam durar 2 jogos de pastilha"
     },
     {
-      "Item": "Cubo de roda dianteiro com rolamento + anel ABS (un.)",
-      "Preço (R$)": 290.0,
+      "Item": "Freio traseiro a tambor (lona + cilindros)",
+      "Preço (R$)": 500.0,
+      "Intervalo (km)": 60000.0,
+      "Tempo": "5 anos",
+      "Observação": "Exclusivo da GL 1.6 (sem disco traseiro); inclui par de cilindros de roda, sapatas Fras-le/Cobreq, limpeza e regulagem do freio de mão"
+    },
+    {
+      "Item": "Fluido da direção hidráulica + inspeção",
+      "Preço (R$)": 190.0,
+      "Intervalo (km)": 60000.0,
+      "Tempo": "4 anos",
+      "Observação": "Direção hidráulica (não elétrica); usar especificação Ford do manual/tampa e inspecionar vazamentos em mangueiras, reservatório e caixa"
+    },
+    {
+      "Item": "Amortecedores dianteiros (par) + kits",
+      "Preço (R$)": 1380.0,
       "Intervalo (km)": 80000.0,
-      "Tempo": "Monitorar",
-      "Observação": "Cofap CRC08005 / SKF com rolamento integrado e coroa magnética ABS; ronco crescente acima de 60 km/h em curva ou luz do ABS acesa pedem checagem do cubo e sensor"
+      "Tempo": "6 anos",
+      "Observação": "Cofap/Monroe/Kayaba + coifas/batentes/coxins com rolamento; barulho seco em buracos ou perda de estabilidade em curvas indicam troca"
     },
     {
-      "Item": "Palhetas limpador (par dianteiro + traseira)",
-      "Preço (R$)": 95.0,
-      "Intervalo (km)": 20000.0,
-      "Tempo": "1 ano",
-      "Observação": "Bosch/Dyna (kit Focus G2 2009–2013); borracha ressecada risca o para-brisa e prejudica visibilidade noturna na chuva"
+      "Item": "Amortecedores traseiros (par) + kits",
+      "Preço (R$)": 980.0,
+      "Intervalo (km)": 80000.0,
+      "Tempo": "6 anos",
+      "Observação": "Cofap/Monroe/Kayaba + batentes/coifas; inspecionar vazamento de óleo na haste e escamamento de pneus traseiros"
     },
     {
-      "Item": "Vedação lanternas/churrasqueira + partida fria (crônico)",
+      "Item": "Bieletas, terminais de direção e buchas dianteiras",
+      "Preço (R$)": 760.0,
+      "Intervalo (km)": 50000.0,
+      "Tempo": "4 anos",
+      "Observação": "Nakata/Axios/TRW; conjunto que mais sofre em ruas irregulares no Focus — estalos ao esterçar ou 'toc-toc' em pisos ruins"
+    },
+    {
+      "Item": "Buchas traseiras Multilink (inclui facão - crônico)",
+      "Preço (R$)": 1100.0,
+      "Intervalo (km)": 70000.0,
+      "Tempo": "5 anos",
+      "Observação": "Axios/Sampel/Original; bucha do braço longitudinal (facão) estoura e provoca rangidos, desgaste interno de pneus e instabilidade na traseira"
+    },
+    {
+      "Item": "Jogo de 4 pneus 205/55 R16 + montagem",
+      "Preço (R$)": 2040.0,
+      "Intervalo (km)": 50000.0,
+      "Tempo": "5 anos",
+      "Observação": "Medida original 205/55 R16 91V (Continental/Goodyear/Pirelli/Michelin); checar TWI e data DOT (máx. 5–6 anos mesmo sem rodar)"
+    },
+    {
+      "Item": "Alinhamento 3D (4 rodas) + balanceamento + rodízio",
       "Preço (R$)": 180.0,
-      "Intervalo (km)": 40000.0,
-      "Tempo": "Monitorar",
-      "Observação": "Revisar guarnição das lanternas traseiras/churrasqueira (infiltração de água no porta-malas/módulo) e manter reservatório de partida a frio cheio com gasolina aditivada nova"
+      "Intervalo (km)": 10000.0,
+      "Tempo": "1 ano",
+      "Observação": "Obrigatório alinhar também a traseira (eixo Multilink tem regulagem de convergência); preserva pneus e o acerto dinâmico do Focus"
     },
     {
-      "Item": "Higienização A/C + recarga de gás R-134a (ref.)",
-      "Preço (R$)": 220.0,
-      "Intervalo (km)": 40000.0,
-      "Tempo": "2 anos",
-      "Observação": "Spray higienizador (~R$ 40 online) + serviço de vácuo/recarga gás R-134a (~R$ 180 em oficina especializada, se houver queda de rendimento ou vazamento)"
+      "Item": "Bateria 12V 60Ah",
+      "Preço (R$)": 580.0,
+      "Intervalo (km)": 50000.0,
+      "Tempo": "3 anos",
+      "Observação": "Moura M60GD ou Heliar 60Ah (caixa baixa 175 mm, polo positivo direito, base de troca); baixa tensão gera alertas falsos no painel"
+    },
+    {
+      "Item": "Palhetas limpador dianteiro (par) + traseira",
+      "Preço (R$)": 140.0,
+      "Intervalo (km)": 15000.0,
+      "Tempo": "1 ano",
+      "Observação": "Bosch Aerotwin/Dyna (engate específico Focus Mk2.5); borracha ressecada risca o para-brisa e prejudica visibilidade sob chuva"
+    },
+    {
+      "Item": "Reparo de solda fria no painel de instrumentos (crônico)",
+      "Preço (R$)": 450.0,
+      "Intervalo (km)": 120000.0,
+      "Tempo": "10 anos",
+      "Observação": "Defeito crônico clássico do Focus Mk2/Mk2.5 (2009–2013): ponteiros caem, alerta 'Falha no motor' falso e bloqueio de partida; ressolda resolve"
     }
   ],
   "agenda": [
@@ -313,7 +512,7 @@
       "Item": "Óleo do motor + filtro de óleo",
       "Última Troca (Data)": "2026-12-11",
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 12.0,
+      "Trocar a cada (meses)": 12,
       "Próxima Troca (km)": null,
       "Data / Observação": "Troquei dia 11/12/2026 (xxx km)"
     },
@@ -321,7 +520,7 @@
       "Item": "Filtro de ar do motor",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 24.0,
+      "Trocar a cada (meses)": 12,
       "Próxima Troca (km)": 234000.0,
       "Data / Observação": ""
     },
@@ -329,15 +528,23 @@
       "Item": "Filtro de combustível",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 12.0,
+      "Trocar a cada (meses)": 12,
       "Próxima Troca (km)": 234000.0,
       "Data / Observação": ""
     },
     {
-      "Item": "Filtro de cabine (ar-condicionado)",
+      "Item": "Filtro de cabine + higienização do A/C",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 12.0,
+      "Trocar a cada (meses)": 12,
+      "Próxima Troca (km)": null,
+      "Data / Observação": ""
+    },
+    {
+      "Item": "Separador de óleo do respiro do cárter (PCV)",
+      "Última Troca (Data)": null,
+      "Km da Última Troca": null,
+      "Trocar a cada (meses)": 24,
       "Próxima Troca (km)": null,
       "Data / Observação": ""
     },
@@ -345,79 +552,47 @@
       "Item": "Velas de ignição (jogo com 4)",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 48.0,
+      "Trocar a cada (meses)": 36,
       "Próxima Troca (km)": 250000.0,
       "Data / Observação": ""
     },
     {
-      "Item": "Cabos de vela de ignição (jogo com 4)",
+      "Item": "Cabos de vela de ignição (jogo)",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 48.0,
+      "Trocar a cada (meses)": 48,
       "Próxima Troca (km)": null,
       "Data / Observação": ""
     },
     {
-      "Item": "Bobina de ignição (3 pinos)",
+      "Item": "Bobina de ignição (monitorar)",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": null,
+      "Trocar a cada (meses)": 72,
       "Próxima Troca (km)": null,
       "Data / Observação": ""
     },
     {
-      "Item": "Bicos injetores (kit reparo + monitoramento)",
+      "Item": "Limpeza de bicos injetores e corpo de borboleta (TBI)",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 48.0,
+      "Trocar a cada (meses)": 24,
       "Próxima Troca (km)": null,
       "Data / Observação": ""
     },
     {
-      "Item": "Junta da tampa de válvulas (crônico)",
+      "Item": "Regulagem de folga de válvulas (Sigma 1.6)",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": null,
-      "Próxima Troca (km)": null,
-      "Data / Observação": "A cada 60.000 km · 4 anos"
-    },
-    {
-      "Item": "Separador de óleo / antichamas PCV (crônico Sigma)",
-      "Última Troca (Data)": null,
-      "Km da Última Troca": null,
-      "Trocar a cada (meses)": 48.0,
+      "Trocar a cada (meses)": 96,
       "Próxima Troca (km)": null,
       "Data / Observação": ""
     },
     {
-      "Item": "Kit correia dentada + tensor",
+      "Item": "Líquido de arrefecimento (limpeza e troca)",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 48.0,
-      "Próxima Troca (km)": null,
-      "Data / Observação": ""
-    },
-    {
-      "Item": "Kit correias de acessórios Poly-V elásticas (2 un.)",
-      "Última Troca (Data)": null,
-      "Km da Última Troca": null,
-      "Trocar a cada (meses)": 48.0,
-      "Próxima Troca (km)": null,
-      "Data / Observação": ""
-    },
-    {
-      "Item": "Bomba d'água (crônico)",
-      "Última Troca (Data)": null,
-      "Km da Última Troca": null,
-      "Trocar a cada (meses)": 48.0,
-      "Próxima Troca (km)": 250000.0,
-      "Data / Observação": ""
-    },
-    {
-      "Item": "Cavalete + válvula termostática + flange (crônico)",
-      "Última Troca (Data)": null,
-      "Km da Última Troca": null,
-      "Trocar a cada (meses)": 60.0,
+      "Trocar a cada (meses)": 36,
       "Próxima Troca (km)": null,
       "Data / Observação": ""
     },
@@ -425,199 +600,199 @@
       "Item": "Reservatório de expansão + tampa (crônico)",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 60.0,
+      "Trocar a cada (meses)": 60,
       "Próxima Troca (km)": null,
       "Data / Observação": ""
     },
     {
-      "Item": "Aditivo de arrefecimento orgânico + água desmineralizada",
+      "Item": "Carcaça da válvula termostática + sensor (crônico)",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 36.0,
+      "Trocar a cada (meses)": 60,
       "Próxima Troca (km)": null,
       "Data / Observação": ""
     },
     {
-      "Item": "Mangueiras e conexões de arrefecimento (crônico)",
+      "Item": "Bomba d'água (preventiva c/ dentada)",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": null,
+      "Trocar a cada (meses)": 60,
+      "Próxima Troca (km)": 250000.0,
+      "Data / Observação": ""
+    },
+    {
+      "Item": "Kit correia dentada + tensor (correia seca)",
+      "Última Troca (Data)": null,
+      "Km da Última Troca": null,
+      "Trocar a cada (meses)": 60,
       "Próxima Troca (km)": null,
       "Data / Observação": ""
     },
     {
-      "Item": "Óleo do câmbio manual IB5 (3 frascos de 1 L)",
+      "Item": "Correia de acessórios (Poly-V) + tensor",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 60.0,
+      "Trocar a cada (meses)": 48,
       "Próxima Troca (km)": null,
       "Data / Observação": ""
     },
     {
-      "Item": "Kit embreagem (platô + disco)",
+      "Item": "Junta da tampa de válvulas (monitorar)",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": null,
+      "Trocar a cada (meses)": 60,
       "Próxima Troca (km)": null,
-      "Data / Observação": "A cada 100.000 km · 5 a 7 anos"
+      "Data / Observação": "A cada 60.000 km · 4 anos"
     },
     {
-      "Item": "Atuador hidráulico de embreagem (colar, crônico)",
+      "Item": "Óleo do câmbio manual IB5",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": null,
-      "Próxima Troca (km)": null,
-      "Data / Observação": ""
-    },
-    {
-      "Item": "Buchas e cabos do trambulador câmbio IB5 (crônico)",
-      "Última Troca (Data)": null,
-      "Km da Última Troca": null,
-      "Trocar a cada (meses)": null,
+      "Trocar a cada (meses)": 60,
       "Próxima Troca (km)": null,
       "Data / Observação": ""
     },
     {
-      "Item": "Coxim hidráulico do motor + coxins auxiliares (crônico)",
+      "Item": "Kit embreagem + atuador hidráulico",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": null,
+      "Trocar a cada (meses)": 84,
       "Próxima Troca (km)": null,
       "Data / Observação": ""
     },
     {
-      "Item": "Pastilhas de freio dianteiras (jogo com 4)",
+      "Item": "Sangria do atuador hidráulico da embreagem",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 24.0,
+      "Trocar a cada (meses)": 24,
       "Próxima Troca (km)": null,
       "Data / Observação": ""
     },
     {
-      "Item": "Discos de freio dianteiros ventilados 278 mm (par)",
+      "Item": "Coxim hidráulico direito do motor (crônico)",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 48.0,
+      "Trocar a cada (meses)": 60,
       "Próxima Troca (km)": null,
       "Data / Observação": ""
     },
     {
-      "Item": "Sapatas/lonas + cilindros de roda traseiros (tambor)",
+      "Item": "Coxim do câmbio + limitador inferior (raquete)",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 48.0,
+      "Trocar a cada (meses)": 72,
       "Próxima Troca (km)": null,
       "Data / Observação": ""
     },
     {
-      "Item": "Tambores de freio traseiros 228 mm (par)",
+      "Item": "Semieixo (tulipa + trizeta + coifas - por lado)",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": null,
+      "Trocar a cada (meses)": 84,
       "Próxima Troca (km)": null,
       "Data / Observação": ""
     },
     {
-      "Item": "Fluido de freio/embreagem DOT 4 LV (1 L)",
+      "Item": "Fluido de freio DOT 4 (troca completa)",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 24.0,
+      "Trocar a cada (meses)": 24,
       "Próxima Troca (km)": null,
       "Data / Observação": ""
     },
     {
-      "Item": "Amortecedores dianteiros (par + kit batente/coxim)",
+      "Item": "Discos e pastilhas de freio dianteiros",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 60.0,
+      "Trocar a cada (meses)": 36,
       "Próxima Troca (km)": null,
       "Data / Observação": ""
     },
     {
-      "Item": "Amortecedores traseiros (par + kit batente/coifa)",
+      "Item": "Freio traseiro a tambor (lona + cilindros)",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 60.0,
+      "Trocar a cada (meses)": 60,
       "Próxima Troca (km)": null,
       "Data / Observação": ""
     },
     {
-      "Item": "Buchas bandeja dianteira + bieletas + estabilizadora",
+      "Item": "Fluido da direção hidráulica + inspeção",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": null,
+      "Trocar a cada (meses)": 48,
       "Próxima Troca (km)": null,
       "Data / Observação": ""
     },
     {
-      "Item": "Kit 14 buchas suspensão traseira Multilink (crônico)",
+      "Item": "Amortecedores dianteiros (par) + kits",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": null,
+      "Trocar a cada (meses)": 72,
       "Próxima Troca (km)": null,
       "Data / Observação": ""
     },
     {
-      "Item": "Terminais de direção + barras axiais (par)",
+      "Item": "Amortecedores traseiros (par) + kits",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": null,
+      "Trocar a cada (meses)": 72,
       "Próxima Troca (km)": null,
       "Data / Observação": ""
     },
     {
-      "Item": "Fluido da direção hidráulica (1 L) + checar bomba",
+      "Item": "Bieletas, terminais de direção e buchas dianteiras",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 48.0,
+      "Trocar a cada (meses)": 48,
       "Próxima Troca (km)": null,
       "Data / Observação": ""
     },
     {
-      "Item": "Jogo de pneus 205/55 R16 (4 unidades)",
+      "Item": "Buchas traseiras Multilink (inclui facão - crônico)",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 60.0,
+      "Trocar a cada (meses)": 60,
       "Próxima Troca (km)": null,
       "Data / Observação": ""
     },
     {
-      "Item": "Bateria 60 Ah (polo positivo direito)",
+      "Item": "Jogo de 4 pneus 205/55 R16 + montagem",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 36.0,
+      "Trocar a cada (meses)": 60,
       "Próxima Troca (km)": null,
       "Data / Observação": ""
     },
     {
-      "Item": "Cubo de roda dianteiro com rolamento + anel ABS (un.)",
+      "Item": "Alinhamento 3D (4 rodas) + balanceamento + rodízio",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": null,
+      "Trocar a cada (meses)": 12,
       "Próxima Troca (km)": null,
       "Data / Observação": ""
     },
     {
-      "Item": "Palhetas limpador (par dianteiro + traseira)",
+      "Item": "Bateria 12V 60Ah",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 12.0,
+      "Trocar a cada (meses)": 36,
       "Próxima Troca (km)": null,
       "Data / Observação": ""
     },
     {
-      "Item": "Vedação lanternas/churrasqueira + partida fria (crônico)",
+      "Item": "Palhetas limpador dianteiro (par) + traseira",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": null,
+      "Trocar a cada (meses)": 12,
       "Próxima Troca (km)": null,
       "Data / Observação": ""
     },
     {
-      "Item": "Higienização A/C + recarga de gás R-134a (ref.)",
+      "Item": "Reparo de solda fria no painel de instrumentos (crônico)",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 24.0,
+      "Trocar a cada (meses)": 120,
       "Próxima Troca (km)": null,
       "Data / Observação": ""
     }
