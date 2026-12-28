@@ -211,12 +211,26 @@ CSS_GLOBAL = """
     .cg-misto-card.win .cg-misto-val {
         color: #4ADE80;
     }
-    /* Expanders */
+    /* Expanders (abertura e fechamento instantâneos sem vazamento visual) */
+    div[data-testid="stExpander"],
+    div[data-testid="stExpander"] > details,
+    div[data-testid="stExpander"] > details > div,
+    div[data-testid="stExpander"] [data-testid="stExpanderDetails"] {
+        animation: none !important;
+        transition: none !important;
+    }
     div[data-testid="stExpander"] {
         border: 1px solid rgba(56, 189, 248, 0.36) !important;
         border-radius: 13px !important;
         background: linear-gradient(180deg, rgba(8, 25, 52, 0.95), rgba(6, 18, 38, 0.97)) !important;
         box-shadow: 0 8px 24px rgba(2, 6, 23, 0.42), inset 0 1px 0 rgba(147, 197, 253, 0.08);
+        overflow: hidden !important;
+    }
+    div[data-testid="stExpander"] > details:not([open]) > div,
+    div[data-testid="stExpander"] > details:not([open]) [data-testid="stExpanderDetails"] {
+        display: none !important;
+        overflow: hidden !important;
+        height: 0 !important;
     }
     div[data-testid="stExpander"] > details > summary {
         background: transparent !important;
@@ -390,12 +404,12 @@ CSS_GLOBAL = """
         overflow: hidden !important;
         display: none !important;
     }
-    html body:not(#_cg) div[data-testid="stExpander"]:has(.cg-sb-float-host),
-    html body:not(#_cg) div[data-testid="stExpander"]:has(.cg-sb-float-host) > details,
-    html body:not(#_cg) div[data-testid="stExpander"]:has(.cg-sb-float-host) [data-testid="stExpanderDetails"],
-    html body:not(#_cg) [data-testid="stVerticalBlock"]:has(.cg-sb-float-host),
-    html body:not(#_cg) div[data-testid="stHorizontalBlock"]:has(.cg-sb-float-host),
-    html body:not(#_cg) div[data-testid="stColumn"]:has(.cg-sb-float-host) {
+    html body:not(#_cg) div[data-testid="stExpander"]:has(> details[open] .cg-sb-float-host),
+    html body:not(#_cg) div[data-testid="stExpander"] > details[open]:has(.cg-sb-float-host),
+    html body:not(#_cg) div[data-testid="stExpander"] > details[open]:has(.cg-sb-float-host) > [data-testid="stExpanderDetails"],
+    html body:not(#_cg) div[data-testid="stExpander"] > details[open] [data-testid="stVerticalBlock"]:has(.cg-sb-float-host),
+    html body:not(#_cg) div[data-testid="stExpander"] > details[open] div[data-testid="stHorizontalBlock"]:has(.cg-sb-float-host),
+    html body:not(#_cg) div[data-testid="stExpander"] > details[open] div[data-testid="stColumn"]:has(.cg-sb-float-host) {
         overflow: visible !important;
     }
     html body:not(#_cg) [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .cg-pbox-host):has(.cg-sb-float-host) {
@@ -8550,6 +8564,21 @@ def main() -> None:
             prepararAbasFixas();
             aplicarBarrasDuplas();
             prepararTabelasInterativas();
+            if (!pWin.__cgExpanderAnimGuard) {
+              pWin.__cgExpanderAnimGuard = true;
+              if (pWin.Element && pWin.Element.prototype && typeof pWin.Element.prototype.animate === 'function') {
+                var origAnimExp = pWin.Element.prototype.animate;
+                pWin.Element.prototype.animate = function () {
+                  var anim = origAnimExp.apply(this, arguments);
+                  try {
+                    if (this && this.matches && this.matches('div[data-testid="stExpander"], div[data-testid="stExpander"] details, div[data-testid="stExpander"] details > div, div[data-testid="stExpander"] [data-testid="stExpanderDetails"]')) {
+                      if (anim && typeof anim.finish === 'function') anim.finish();
+                    }
+                  } catch (_) {}
+                  return anim;
+                };
+              }
+            }
           } catch (_) {}
         })();
         </script>
