@@ -3122,6 +3122,294 @@ def _renderizar_ponte_tampermonkey_manut(
     components.html(html_comp, height=58)
 
 
+def _montar_prompt_consumo_ia(veiculo_nome: str, obs_extra: str = "") -> str:
+    hoje_str = datetime.now().strftime("%d/%m/%Y")
+    veic_limpo = str(veiculo_nome or "").strip() or "Carro de passeio flex no Brasil"
+    bloco_obs = f"\nOBSERVAÇÕES / CONDIÇÕES DO USUÁRIO: {obs_extra.strip()}\n" if obs_extra.strip() else ""
+    return (
+        f"Ative a pesquisa na web (Google Search) e busque o consumo oficial/real de combustível no Brasil "
+        f"(data de referência: {hoje_str}) para o seguinte veículo:\n"
+        f"VEÍCULO: {veic_limpo}\n"
+        f"{bloco_obs}\n"
+        "REGRAS DE PRECISÃO:\n"
+        "1. Priorize dados oficiais do **INMETRO / PBEV** (Programa Brasileiro de Etiquetagem Veicular). "
+        "Se o carro for anterior ao INMETRO ou não constar na tabela, use ficha técnica oficial da montadora ou média confiável de testes (Quatro Rodas, Carros na Web, Motor1 Brasil, Mobilidade Estadão) e indique isso em \"fonte\".\n"
+        "2. Respeite exatamente o motor, potência, câmbio (manual, automático, CVT, automatizado), ano/geração e combustível (Flex, Gasolina, Diesel, Híbrido, etc.) informados.\n"
+        "3. Se o carro for **Flex**, informe TODOS os 4 valores em km/L: cidade gasolina, rodovia gasolina, cidade etanol e rodovia etanol.\n"
+        "4. Se o carro for **somente Gasolina / Diesel / Híbrido a gasolina** (não flex), informe `cidade_gas` e `rodovia_gas` e defina `cidade_eta` e `rodovia_eta` como `null`.\n"
+        "5. Use números decimais puros com ponto (ex.: 9.7, 12.9) — sem \"km/L\".\n"
+        "6. Retorne EXCLUSIVAMENTE um bloco JSON válido dentro de ```json ... ``` (sem texto fora do JSON e sem comentários).\n\n"
+        "SCHEMA JSON OBRIGATÓRIO:\n"
+        "```json\n"
+        "{\n"
+        f'  "veiculo": "{veic_limpo}",\n'
+        '  "combustivel": "Flex | Gasolina | Diesel | Híbrido | Elétrico",\n'
+        '  "cidade_gas": 9.7,\n'
+        '  "rodovia_gas": 12.9,\n'
+        '  "cidade_eta": 6.5,\n'
+        '  "rodovia_eta": 8.7,\n'
+        '  "fonte": "INMETRO/PBEV (ano) ou Ficha técnica / Carros na Web / Quatro Rodas",\n'
+        '  "observacao": "Resumo curto sobre versão/motor/câmbio considerado e dica de consumo real",\n'
+        '  "dados": [\n'
+        f'    {{"veiculo": "{veic_limpo}", "cidade_gas": 9.7, "rodovia_gas": 12.9, "cidade_eta": 6.5, "rodovia_eta": 8.7}}\n'
+        "  ]\n"
+        "}\n"
+        "```"
+    )
+
+
+def _aplicar_json_consumo_ia(obj_parsed: Any, veiculo_fallback: str = "") -> Dict[str, Any]:
+    alvo: Optional[Dict[str, Any]] = None
+    if isinstance(obj_parsed, list):
+        for el in obj_parsed:
+            if isinstance(el, dict):
+                alvo = el
+                break
+    elif isinstance(obj_parsed, dict):
+        alvo = dict(obj_parsed)
+        if not any(k in alvo for k in ("cidade_gas", "rodovia_gas", "consumo_cidade_gas")):
+            for ch in ("dados", "itens", "items", "data"):
+                lst = alvo.get(ch)
+                if isinstance(lst, list) and lst and isinstance(lst[0], dict):
+                    merged = dict(alvo)
+                    merged.update(lst[0])
+                    alvo = merged
+                    break
+    if not alvo:
+        raise ValueError("JSON de consumo inválido ou vazio.")
+
+    def _num_opt(aliases: Tuple[str, ...]) -> Optional[float]:
+        mapa_low = {_norm_busca(k): v for k, v in alvo.items()}
+        for al in aliases:
+            val = mapa_low.get(_norm_busca(al))
+            if val is None or str(val).strip() == "" or str(val).strip().lower() in ("null", "none", "n/a", "-"):
+                continue
+            s = re.sub(r"[^\d.,]", "", str(val))
+            if not s:
+                continue
+            v = _parse_brl(s)
+            if v > 0:
+                return round(float(v), 1)
+        return None
+
+    def _txt_opt(aliases: Tuple[str, ...]) -> str:
+        mapa_low = {_norm_busca(k): v for k, v in alvo.items()}
+        for al in aliases:
+            val = mapa_low.get(_norm_busca(al))
+            t = _texto_limpo_celula(val)
+            if t:
+                return t
+        return ""
+
+    cid_gas = _num_opt(("cidade_gas", "consumo_cidade_gas", "urbano_gas", "urbano_gasolina", "cidade_gasolina", "gas_cidade"))
+    rod_gas = _num_opt(("rodovia_gas", "consumo_rodovia_gas", "estrada_gas", "estrada_gasolina", "rodovia_gasolina", "gas_rodovia"))
+    cid_eta = _num_opt(("cidade_eta", "consumo_cidade_eta", "urbano_eta", "urbano_etanol", "cidade_etanol", "eta_cidade", "cidade_alcool"))
+    rod_eta = _num_opt(("rodovia_eta", "consumo_rodovia_eta", "estrada_eta", "estrada_etanol", "rodovia_etanol", "eta_rodovia", "rodovia_alcool"))
+
+    if cid_gas is None and rod_gas is None and cid_eta is None and rod_eta is None:
+        raise ValueError("Nenhum valor numérico de consumo encontrado no JSON (ex.: cidade_gas, rodovia_gas).")
+
+    veic_nm = _txt_opt(("veiculo", "modelo", "carro", "nome")) or str(veiculo_fallback or "").strip()
+    comb = _txt_opt(("combustivel", "tipo_combustivel")) or ("Flex" if (cid_eta or rod_eta) else "Gasolina")
+    fonte = _txt_opt(("fonte", "origem", "referencia")) or "Google AI Studio (pesquisa web)"
+    obs = _txt_opt(("observacao", "obs", "resumo", "nota"))
+
+    return {
+        "veiculo": veic_nm,
+        "combustivel": comb,
+        "cid_gas": cid_gas,
+        "rod_gas": rod_gas,
+        "cid_eta": cid_eta,
+        "rod_eta": rod_eta,
+        "fonte": fonte,
+        "observacao": obs,
+        "atualizado_em": datetime.now().strftime("%d/%m/%Y %H:%M"),
+    }
+
+
+def _renderizar_ponte_tampermonkey_consumo(
+    prompt_texto: str,
+    veiculo_nome: str,
+    obs_usuario: str = "",
+) -> None:
+    seq = int(st.session_state.get("_consumo_ia_bridge_seq") or 1)
+    catalogo_ai = obter_catalogo_modelos_ai_studio()
+    modelos_cat = catalogo_ai.get("modelos") or _MODELOS_AI_STUDIO_FALLBACK
+    modelos_gratis = [m for m in modelos_cat if m.get("free")]
+    modelos_pagos = [m for m in modelos_cat if not m.get("free")]
+    ids_gratis = [m["id"] for m in modelos_gratis]
+    mapa_nomes = {m["id"]: m["nome"] for m in modelos_cat}
+
+    pulados = [mid for mid in (st.session_state.get("_consumo_ai_pulados") or []) if mid in ids_gratis]
+    fila_disp = [mid for mid in ids_gratis if mid not in pulados]
+    if not fila_disp and ids_gratis:
+        pulados = []
+        fila_disp = list(ids_gratis)
+        st.session_state["_consumo_ai_pulados"] = []
+
+    topo_gratis = fila_disp[0] if fila_disp else ""
+    topo_nome = mapa_nomes.get(topo_gratis, topo_gratis)
+
+    opcoes_mod: List[Tuple[str, str]] = [
+        ("auto_free", f"⚡ Auto — Melhor IA grátis ({topo_nome})" if topo_nome else "⚡ Auto — Melhor IA grátis")
+    ]
+    for idx_g, m in enumerate(modelos_gratis):
+        opcoes_mod.append((m["id"], f"{m['nome']}{' · #1 grátis' if idx_g == 0 else ' · Grátis'}"))
+    for m in modelos_pagos:
+        opcoes_mod.append((m["id"], f"{m['nome']} · Pago / Plano"))
+    opcoes_mod.append(("", "Padrão do AI Studio (sem fixar modelo)"))
+
+    cods_mod = [m[0] for m in opcoes_mod]
+    nomes_mod = {m[0]: m[1] for m in opcoes_mod}
+    mod_atual = st.session_state.get("_consumo_ai_modelo", "auto_free")
+    if mod_atual not in cods_mod:
+        mod_atual = "auto_free"
+
+    c_sel, c_skip, c_ref = st.columns([5.0, 1.0, 0.6], vertical_alignment="bottom")
+    modelo_sel = c_sel.selectbox(
+        "Modelo no Google AI Studio",
+        options=cods_mod,
+        index=cods_mod.index(mod_atual),
+        format_func=lambda c: nomes_mod.get(c, c),
+        key="sel_modelo_ai_consumo",
+        on_change=lambda: st.session_state.update({"_consumo_ia_exp_aberto": True}),
+        help="Sincronizado automaticamente com os modelos grátis ativos do Google AI Studio.",
+    )
+    st.session_state["_consumo_ai_modelo"] = modelo_sel
+
+    if modelo_sel == "auto_free":
+        modelo_efetivo, fila_envio, modelo_modo = topo_gratis, list(fila_disp), "auto_free"
+    elif modelo_sel in ids_gratis:
+        modelo_efetivo = modelo_sel
+        fila_envio = [modelo_sel] + [mid for mid in fila_disp if mid != modelo_sel]
+        modelo_modo = "fixo_com_fallback"
+    else:
+        modelo_efetivo = modelo_sel
+        fila_envio = [modelo_sel] if modelo_sel else list(fila_disp)
+        modelo_modo = "fixo"
+
+    def _pular_mod_cons() -> None:
+        st.session_state["_consumo_ia_exp_aberto"] = True
+        p = list(st.session_state.get("_consumo_ai_pulados") or [])
+        if modelo_efetivo and modelo_efetivo not in p:
+            p.append(modelo_efetivo)
+        if ids_gratis and all(mid in p for mid in ids_gratis):
+            p = []
+        st.session_state["_consumo_ai_pulados"] = p
+        st.session_state["_consumo_ai_modelo"] = "auto_free"
+        st.session_state.pop("sel_modelo_ai_consumo", None)
+
+    def _atualizar_mods_cons() -> None:
+        st.session_state["_consumo_ia_exp_aberto"] = True
+        obter_catalogo_modelos_ai_studio.clear()
+        st.session_state["_consumo_ai_pulados"] = []
+
+    c_skip.button(
+        "⏭️ Próximo",
+        key="btn_skip_modelo_ai_consumo",
+        use_container_width=True,
+        disabled=len(ids_gratis) < 2,
+        on_click=_pular_mod_cons,
+    )
+    c_ref.button(
+        "🔄",
+        key="btn_ref_modelos_ai_consumo",
+        use_container_width=True,
+        on_click=_atualizar_mods_cons,
+    )
+
+    url_ai = (
+        f"https://aistudio.google.com/prompts/new_chat?model={modelo_efetivo}#tm_manut_auto=1"
+        if modelo_efetivo
+        else "https://aistudio.google.com/prompts/new_chat#tm_manut_auto=1"
+    )
+    sig_hash = hashlib.md5(f"cons|{seq}|{veiculo_nome}|{modelo_efetivo}|{len(prompt_texto)}".encode("utf-8")).hexdigest()[:12]
+    payload_bridge = {
+        "sig": sig_hash,
+        "load_seq": seq,
+        "target_app": "calculadora-km-carro",
+        "tipo_tarefa": "consumo",
+        "modo_envio": "consumo_veiculo",
+        "tema": f"Consumo: {veiculo_nome[:65]}",
+        "veiculo": veiculo_nome,
+        "paises_lote": 1,
+        "total_paises": 1,
+        "lote_atual": 1,
+        "total_lotes": 1,
+        "concluido": False,
+        "pedido_usuario": obs_usuario.strip(),
+        "prompt": prompt_texto,
+        "imagens": [],
+        "modelo": modelo_efetivo,
+        "modelo_modo": modelo_modo,
+        "modelo_selecionado": modelo_efetivo,
+        "modelos_fila": fila_envio,
+        "url_ai": url_ai,
+    }
+    json_seguro = json.dumps(payload_bridge, ensure_ascii=False).replace("</", "<\\/")
+    label_btn = html.escape(f"🚀 Abrir Google AI Studio e Buscar Consumo: {veiculo_nome[:48] or 'Digite o carro'} ↗")
+    html_comp = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8" />
+      <style>
+        body {{ margin: 0; padding: 3px 1px; background: transparent; font-family: system-ui, -apple-system, sans-serif; }}
+        .btn-ai {{
+          display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+          width: 100%; box-sizing: border-box; padding: 12px 18px; border-radius: 10px;
+          background: linear-gradient(180deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0) 46%), linear-gradient(90deg, #0EA5E9 0%, #2563EB 52%, #1D4ED8 100%);
+          color: #FFFFFF; font-weight: 700; font-size: 14px; text-decoration: none;
+          border: 1px solid rgba(125,211,252,0.65);
+          box-shadow: 0 4px 18px rgba(14,165,233,0.42), inset 0 1px 0 rgba(255,255,255,0.32);
+          cursor: pointer; transition: filter 0.15s ease;
+        }}
+        .btn-ai:hover {{ filter: brightness(1.09); }}
+      </style>
+    </head>
+    <body>
+      <script id="km-consumo-pr-data" type="application/json">{json_seguro}</script>
+      <a id="lnk-ai-km-consumo" class="btn-ai" href="{url_ai}" data-model="{html.escape(modelo_efetivo, quote=True)}" data-model-mode="{html.escape(modelo_modo, quote=True)}" target="_blank" rel="noopener noreferrer">{label_btn}</a>
+      <script>
+        (function () {{
+          var lnk = document.getElementById("lnk-ai-km-consumo");
+          var dataEl = document.getElementById("km-consumo-pr-data");
+          if (!lnk || !dataEl) return;
+          lnk.addEventListener("pointerdown", function () {{
+            try {{
+              var pDoc = window.parent && window.parent.document;
+              if (!pDoc) return;
+              var ae = pDoc.activeElement;
+              if (ae && (ae.tagName === "TEXTAREA" || ae.tagName === "INPUT") && ae.blur) ae.blur();
+            }} catch (_) {{}}
+          }}, true);
+          lnk.addEventListener("click", function () {{
+            try {{
+              var pDoc = window.parent && window.parent.document;
+              if (!pDoc) return;
+              var inp = pDoc.querySelector('input[aria-label*="Nome completo do carro"]');
+              var liveVeic = inp && typeof inp.value === "string" ? inp.value.trim() : "";
+              if (!liveVeic) return;
+              var payload = JSON.parse(dataEl.textContent || "{{}}");
+              if (liveVeic === String(payload.veiculo || "").trim()) return;
+              var pTxt = String(payload.prompt || "");
+              pTxt = pTxt.replace(/VEÍCULO:\\s*[^\\n]+/, "VEÍCULO: " + liveVeic);
+              pTxt = pTxt.replace(/"veiculo":\\s*"[^"]*"/g, '"veiculo": ' + JSON.stringify(liveVeic));
+              payload.prompt = pTxt;
+              payload.veiculo = liveVeic;
+              payload.tema = "Consumo: " + liveVeic.slice(0, 65);
+              payload.sig = String(payload.sig || "c") + "_" + Date.now();
+              dataEl.textContent = JSON.stringify(payload);
+            }} catch (_) {{}}
+          }}, true);
+        }})();
+      </script>
+    </body>
+    </html>
+    """
+    components.html(html_comp, height=58)
+
+
 TOLL_PASS_OPCOES: Dict[str, str] = {
     "Dinheiro / Padrão": "",
     "Sem Parar": "BR_SEM_PARAR",
@@ -4121,6 +4409,126 @@ def main() -> None:
                             st.caption(
                                 f"✏️ **Consumo editado manualmente** (referência {lbl_fonte_v}: Gas.: {fmt_num(ref_inm_at['cid_gas'], 1)}/{fmt_num(ref_inm_at['rod_gas'], 1)} km/L{txt_ref_eta})."
                             )
+
+                _info_cons_ia = cfg.get("_consumo_ia_info")
+                if isinstance(_info_cons_ia, dict) and str(_info_cons_ia.get("veiculo") or "") == str(cfg.get("veiculo") or ""):
+                    _txt_eta_ia = (
+                        f" · Eta.: {fmt_num(float(_info_cons_ia['cid_eta']), 1)}/{fmt_num(float(_info_cons_ia['rod_eta']), 1)} km/L"
+                        if (_info_cons_ia.get("cid_eta") or _info_cons_ia.get("rod_eta"))
+                        else f" · {_info_cons_ia.get('combustivel', '')}"
+                    )
+                    st.caption(
+                        f"🤖 **Consumo obtido por IA** ({_info_cons_ia.get('fonte', 'AI Studio')}): "
+                        f"Gas.: {fmt_num(float(_info_cons_ia.get('cid_gas') or 0), 1)}/{fmt_num(float(_info_cons_ia.get('rod_gas') or 0), 1)} km/L"
+                        f"{_txt_eta_ia}"
+                        + (f" — {_info_cons_ia['observacao']}" if _info_cons_ia.get("observacao") else "")
+                    )
+
+                _exp_cons_def = bool(st.session_state.get("_consumo_ia_exp_aberto", False))
+                _exp_cons_kw: Dict[str, Any] = {}
+                _exp_p_c = inspect.signature(st.expander).parameters
+                if ("key" in _exp_p_c) and ("on_change" in _exp_p_c):
+                    def _ao_toggle_exp_cons() -> None:
+                        st.session_state["_consumo_ia_exp_aberto"] = bool(st.session_state.get("exp_consumo_ia_main"))
+                    _exp_cons_kw["key"] = "exp_consumo_ia_main"
+                    _exp_cons_kw["on_change"] = _ao_toggle_exp_cons
+                    if "exp_consumo_ia_main" not in st.session_state:
+                        _exp_cons_kw["expanded"] = _exp_cons_def
+                else:
+                    _exp_cons_kw["expanded"] = _exp_cons_def
+
+                with st.expander("🤖 Digitar carro completo e puxar consumo via Tampermonkey (Google AI Studio)", **_exp_cons_kw):
+                    st.markdown(
+                        '<div class="cg-ai-note">'
+                        '<span class="cg-ai-badge">Ai</span>'
+                        '<span>Digite o <strong>nome completo do carro</strong> (marca, modelo, motor, versão, câmbio, ano e combustível) '
+                        'para buscar automaticamente o consumo (<strong>Cidade/Rodovia — Gasolina e Etanol</strong>) no Google AI Studio.</span>'
+                        '</div>',
+                        unsafe_allow_html=True,
+                    )
+                    _veic_c_sig = hashlib.md5(veic_atual_str.encode("utf-8")).hexdigest()[:8]
+                    cc_i1, cc_i2 = st.columns([2.0, 1.3], vertical_alignment="bottom")
+                    veic_cons_in = cc_i1.text_input(
+                        "🚗 Nome completo do carro (marca, modelo, motor, câmbio, ano)",
+                        value=veic_atual_str,
+                        placeholder="Ex.: Honda Civic EXL 2.0 16V Flex CVT 2020",
+                        key=f"inp_cons_ia_veic_{_veic_c_sig}",
+                        on_change=lambda: st.session_state.update({"_consumo_ia_exp_aberto": True}),
+                    ).strip()
+                    obs_cons_in = cc_i2.text_input(
+                        "📍 Observação / versão extra (opcional)",
+                        value=str(st.session_state.get("_consumo_ia_obs") or ""),
+                        placeholder="Ex.: câmbio manual, ar-condicionado ligado...",
+                        key="inp_cons_ia_obs",
+                        on_change=lambda: st.session_state.update({"_consumo_ia_exp_aberto": True}),
+                    )
+                    st.session_state["_consumo_ia_obs"] = obs_cons_in
+
+                    veic_cons_efetivo = veic_cons_in or veic_atual_str
+                    if veic_cons_efetivo:
+                        prompt_cons = _montar_prompt_consumo_ia(veic_cons_efetivo, obs_cons_in)
+                        _renderizar_ponte_tampermonkey_consumo(
+                            prompt_texto=prompt_cons,
+                            veiculo_nome=veic_cons_efetivo,
+                            obs_usuario=obs_cons_in,
+                        )
+                    else:
+                        st.info("✍️ Digite acima o nome completo do carro (marca, modelo, motor, câmbio e ano) para liberar o botão do Google AI Studio.")
+
+                    if st.session_state.pop("_limpar_ta_consumo_ia_json", False):
+                        st.session_state["ta_consumo_ia_json"] = ""
+                    flash_c_ia = st.session_state.pop("_consumo_ia_flash", "")
+                    if flash_c_ia:
+                        st.success(flash_c_ia)
+
+                    json_cons_colado = st.text_area(
+                        "Cole aqui o JSON do Consumo (Google AI Studio)",
+                        placeholder="Tampermonkey: o JSON de consumo retornado pelo Google AI Studio é colado aqui automaticamente (ou cole manualmente)...",
+                        height=90,
+                        key="ta_consumo_ia_json",
+                        on_change=lambda: st.session_state.update({"_consumo_ia_exp_aberto": True}),
+                    )
+                    if st.button(
+                        "Carregar Consumo nos Campos",
+                        type="primary",
+                        use_container_width=True,
+                        key="btn_carregar_consumo_ia",
+                        on_click=lambda: st.session_state.update({"_consumo_ia_exp_aberto": True}),
+                    ):
+                        obj_c, err_c = _reparar_e_parsear_json_ia(json_cons_colado)
+                        if err_c or obj_c is None:
+                            st.error(err_c or "JSON inválido.")
+                        else:
+                            try:
+                                _registrar_snapshot_undo()
+                                res_c = _aplicar_json_consumo_ia(obj_c, veic_cons_efetivo)
+                                nome_final_c = veic_cons_efetivo or res_c["veiculo"] or veic_atual_str
+                                cfg["veiculo"] = nome_final_c
+                                res_c["veiculo"] = nome_final_c
+                                cfg.pop("_veiculo_ref_obj", None)
+                                cfg["_consumo_ia_info"] = res_c
+                                if res_c.get("cid_gas"):
+                                    cfg["consumo_cidade_gas"] = float(res_c["cid_gas"])
+                                if res_c.get("rod_gas"):
+                                    cfg["consumo_rodovia_gas"] = float(res_c["rod_gas"])
+                                if res_c.get("cid_eta"):
+                                    cfg["consumo_cidade_eta"] = float(res_c["cid_eta"])
+                                if res_c.get("rod_eta"):
+                                    cfg["consumo_rodovia_eta"] = float(res_c["rod_eta"])
+                                st.session_state["_consumo_ia_bridge_seq"] = int(st.session_state.get("_consumo_ia_bridge_seq") or 1) + 1
+                                st.session_state["wseq"] += 1
+                                st.session_state["_persist_sig_local"] = ""
+                                st.session_state["_persist_sig_cloud"] = ""
+                                st.session_state["_limpar_ta_consumo_ia_json"] = True
+                                st.session_state["_consumo_ia_flash"] = (
+                                    f"✅ Consumo atualizado para {nome_final_c}! "
+                                    f"(Gas: {fmt_num(float(cfg['consumo_cidade_gas']), 1)}/{fmt_num(float(cfg['consumo_rodovia_gas']), 1)} · "
+                                    f"Eta: {fmt_num(float(cfg['consumo_cidade_eta']), 1)}/{fmt_num(float(cfg['consumo_rodovia_eta']), 1)} km/L)"
+                                )
+                                st.toast("Consumo preenchido pela IA!", icon="⛽")
+                                st.rerun()
+                            except Exception as exc_c:
+                                st.error(f"Erro ao aplicar consumo: {exc_c}")
 
             b2_esq, b2_dir = st.columns(2, gap="medium")
             with b2_esq:
