@@ -5267,48 +5267,103 @@ def main() -> None:
             unsafe_allow_html=True,
         )
 
-        urgentes_top = [x for x in registros_ag if x["grupo_ord"] in (0, 1, 2)][:3]
-        if urgentes_top:
-            cards_urg = []
-            for ug in urgentes_top:
-                g_ord = ug["grupo_ord"]
-                cor_lbl = "Atrasado!" if g_ord == 0 else ("Próximo!" if g_ord == 1 else "Mais próximo")
-                if g_ord == 0:
-                    card_st = (
-                        "border:1.5px solid rgba(248,113,113,0.82);"
-                        "box-shadow:0 4px 18px rgba(239,68,68,0.16),inset 0 1px 0 rgba(254,202,202,0.08);"
-                    )
-                    lbl_cor = "#FCA5A5"
-                elif g_ord == 1:
-                    card_st = (
-                        "border:1.5px solid rgba(251,191,36,0.72);"
-                        "box-shadow:0 4px 18px rgba(245,158,11,0.14),inset 0 1px 0 rgba(253,230,138,0.08);"
-                    )
-                    lbl_cor = "#FDE68A"
-                else:
-                    card_st = "border:1px solid rgba(56,189,248,0.44);"
-                    lbl_cor = "#7DD3FC"
+        def _montar_card_item_urg(ug: Dict[str, Any]) -> str:
+            g_ord = ug["grupo_ord"]
+            cor_lbl = "Atrasado!" if g_ord == 0 else ("Próximo!" if g_ord == 1 else "Mais próximo")
+            if g_ord == 0:
+                card_st = (
+                    "border:1.5px solid rgba(248,113,113,0.82);"
+                    "box-shadow:0 4px 18px rgba(239,68,68,0.16),inset 0 1px 0 rgba(254,202,202,0.08);"
+                )
+                lbl_cor = "#FCA5A5"
+            elif g_ord == 1:
+                card_st = (
+                    "border:1.5px solid rgba(251,191,36,0.72);"
+                    "box-shadow:0 4px 18px rgba(245,158,11,0.14),inset 0 1px 0 rgba(253,230,138,0.08);"
+                )
+                lbl_cor = "#FDE68A"
+            else:
+                card_st = "border:1px solid rgba(56,189,248,0.44);"
+                lbl_cor = "#7DD3FC"
 
-                ref_princ = ug["prox_km_txt"] if ug["prox_km_txt"] != "—" else ug["prox_dt_txt"]
-                sub_extras: List[str] = []
-                if ug["prox_km_txt"] != "—" and ug["prox_dt_txt"] != "—":
-                    sub_extras.append(f"Data: {ug['prox_dt_txt']}")
-                if ug["km_badge"] and ug["tempo_badge_html"] and "cg-pill" in ug["tempo_badge_html"]:
-                    sub_b = f"<div style='margin-top:8px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;'>{ug['km_badge']}{ug['tempo_badge_html']}</div>"
+            # Linha principal: sempre quilometragem prevista + badge de quanto falta
+            if ug["prox_km_txt"] != "—" and ug["falta_km"] is not None:
+                km_val_html = f'<div class="cg-misto-val" style="font-size:1.38rem;margin-top:6px;">{html.escape(ug["prox_km_txt"])}</div>'
+                f_km = float(ug["falta_km"])
+                if f_km < 0:
+                    km_pill = f'<span class="cg-pill cg-pill-bad">Vencido ({fmt_num(abs(f_km), 0)} km)</span>'
+                elif f_km <= 5000:
+                    km_pill = f'<span class="cg-pill cg-pill-warn">Faltam {fmt_num(f_km, 0)} km</span>'
                 else:
-                    sub_b = f"<div style='margin-top:8px;'>{ug['badge_geral']}</div>"
-                sub_dt_line = f"<div style='font-size:0.78rem;color:#93C5FD;margin-top:3px;'>{' · '.join(sub_extras)}</div>" if sub_extras else ""
-                cards_urg.append(
-                    f'<div class="cg-misto-card" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px 16px;min-height:132px;box-sizing:border-box;{card_st}">'
-                    f'<div class="cg-misto-label" style="color:{lbl_cor};">{cor_lbl} · {html.escape(ug["item_s"])}</div>'
-                    f'<div class="cg-misto-val" style="font-size:1.38rem;margin-top:6px;">{html.escape(ref_princ)}</div>'
-                    f'{sub_dt_line}{sub_b}'
+                    km_pill = f'<span class="cg-pill cg-pill-ok">Faltam {fmt_num(f_km, 0)} km</span>'
+            else:
+                km_val_html = '<div class="cg-misto-val" style="font-size:1.12rem;margin-top:6px;color:#94A3B8;">Km não definido</div>'
+                km_pill = '<span class="cg-pill cg-pill-info">Definir km</span>'
+
+            # Linha inferior: sempre data da troca + tempo restante conforme a data
+            if ug["prox_dt_txt"] != "—" and ug["tempo_badge_html"] and "cg-pill" in ug["tempo_badge_html"]:
+                dt_bloco = (
+                    f'<div style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(148,163,184,0.18);'
+                    f'width:100%;display:flex;flex-direction:column;align-items:center;gap:5px;">'
+                    f'<div style="font-size:0.82rem;color:#BFDBFE;font-weight:600;">Data: {html.escape(ug["prox_dt_txt"])}</div>'
+                    f'{ug["tempo_badge_html"]}'
                     f'</div>'
                 )
-            st.markdown(
-                f'<div class="cg-misto-grid" style="margin:0 0 16px 0;padding-bottom:0;gap:14px;">{"".join(cards_urg)}</div>',
-                unsafe_allow_html=True,
+            else:
+                dt_bloco = (
+                    '<div style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(148,163,184,0.18);'
+                    'width:100%;text-align:center;font-size:0.80rem;color:#64748B;">Data: —</div>'
+                )
+
+            return (
+                f'<div class="cg-misto-card" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px 16px;min-height:158px;box-sizing:border-box;{card_st}">'
+                f'<div class="cg-misto-label" style="color:{lbl_cor};text-align:center;">{cor_lbl} · {html.escape(ug["item_s"])}</div>'
+                f'{km_val_html}'
+                f'<div style="margin-top:7px;">{km_pill}</div>'
+                f'{dt_bloco}'
+                f'</div>'
             )
+
+        vencidos_ag = [x for x in registros_ag if x["grupo_ord"] == 0]
+        cards_urg: List[str] = []
+        usados_orig_idx: set = set()
+
+        # Slot 1: mais vencido ou aviso de "Sem vencimentos"
+        if vencidos_ag:
+            ug_v = vencidos_ag[0]
+            usados_orig_idx.add(ug_v["orig_idx"])
+            cards_urg.append(_montar_card_item_urg(ug_v))
+        else:
+            cards_urg.append(
+                '<div class="cg-misto-card" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px 16px;min-height:158px;box-sizing:border-box;'
+                'border:1px solid rgba(52,211,153,0.42);box-shadow:0 4px 18px rgba(16,185,129,0.10),inset 0 1px 0 rgba(167,243,208,0.06);">'
+                '<div class="cg-misto-label" style="color:#86EFAC;text-align:center;">Vencidos</div>'
+                '<div class="cg-misto-val" style="font-size:1.30rem;margin-top:6px;">Sem vencimentos</div>'
+                '<div style="margin-top:8px;"><span class="cg-pill cg-pill-ok">Tudo em dia!</span></div>'
+                '<div style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(148,163,184,0.18);width:100%;text-align:center;font-size:0.80rem;color:#94A3B8;">Nenhum item atrasado por km ou data</div>'
+                '</div>'
+            )
+
+        # Slots 2 e 3: próximos itens mais urgentes (ou placeholder se ainda não houver preenchimento)
+        proximos_rest = [x for x in registros_ag if x["grupo_ord"] in (0, 1, 2) and x["orig_idx"] not in usados_orig_idx][:2]
+        for ug_p in proximos_rest:
+            cards_urg.append(_montar_card_item_urg(ug_p))
+
+        while len(cards_urg) < 3:
+            cards_urg.append(
+                '<div class="cg-misto-card" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px 16px;min-height:158px;box-sizing:border-box;'
+                'border:1px solid rgba(56,189,248,0.28);">'
+                '<div class="cg-misto-label" style="color:#7DD3FC;text-align:center;">Próxima revisão</div>'
+                '<div class="cg-misto-val" style="font-size:1.12rem;margin-top:6px;color:#94A3B8;">Km não definido</div>'
+                '<div style="margin-top:8px;"><span class="cg-pill cg-pill-info">Definir data / km</span></div>'
+                '<div style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(148,163,184,0.18);width:100%;text-align:center;font-size:0.80rem;color:#64748B;">Data: —</div>'
+                '</div>'
+            )
+
+        st.markdown(
+            f'<div class="cg-misto-grid" style="margin:0 0 16px 0;padding-bottom:0;gap:14px;">{"".join(cards_urg)}</div>',
+            unsafe_allow_html=True,
+        )
 
         # Exportação Excel da Agenda (preserva exatamente o mesmo esquema de colunas)
         ag_export_rows: List[Dict[str, Any]] = []
