@@ -4221,18 +4221,13 @@ def main() -> None:
             else:
                 st.info("Não há colunas extras para remover.")
 
-        # Prepara exibição de Preço (R$) no formato brasileiro exato (ex.: R$ 1.300,00)
+        # Prepara exibição de Preço (R$) como número real para ordenação numérica correta
         df_manut_view = df_manut_base.copy()
         for col_txt in ("Tempo", "Observação"):
             if col_txt in df_manut_view.columns:
                 df_manut_view[col_txt] = df_manut_view[col_txt].apply(_texto_limpo_celula)
         if "Preço (R$)" in df_manut_view.columns:
-            def _fmt_celula_brl(v: Any) -> str:
-                if v is None or (isinstance(v, float) and math.isnan(v)) or str(v).strip() == "":
-                    return ""
-                return fmt_brl(_parse_brl(v), 2)
-
-            df_manut_view["Preço (R$)"] = df_manut_view["Preço (R$)"].apply(_fmt_celula_brl)
+            df_manut_view["Preço (R$)"] = df_manut_view["Preço (R$)"].apply(_parse_brl).astype(float)
 
         # Campo de busca ao vivo: filtra a tabela diretamente conforme digita (sem dropdown e sem precisar apertar Enter)
         def _buscar_itens_manut_live(termo: str) -> List[str]:
@@ -4310,10 +4305,13 @@ def main() -> None:
 
         col_cfg_manut_base: Dict[str, Any] = {
             "Item": st.column_config.TextColumn("Item de manutenção", width=_col_w(280, "large")),
-            "Preço (R$)": st.column_config.TextColumn(
+            "Preço (R$)": st.column_config.NumberColumn(
                 "Preço (R$)",
+                min_value=0.0,
+                step=10.0,
+                format="R$ %.2f",
                 width=_col_w(130, "medium"),
-                help="Formato brasileiro: R$ 1.300,00 (você pode digitar ex.: 1300, 1300,50 ou R$ 1.300,00).",
+                help="Valor numérico em Real (ordena numericamente: 0 primeiro na crescente e último na decrescente).",
             ),
             "Intervalo (km)": st.column_config.NumberColumn("Km que será rodado", min_value=0.0, step=1000.0, format="%.0f km", width=_col_w(150, "medium")),
             "Tempo": st.column_config.TextColumn("Tempo", width=_col_w(135, "small"), help="Prazo máximo de uso (ex.: 1 ano, 2 anos, 5 anos)."),
@@ -4351,8 +4349,6 @@ def main() -> None:
         else:
             st.session_state["df_manut"] = df_manut_ed_parte
             df_manut_ed = df_manut_ed_parte
-
-        _render_reordenador_linhas("df_manut", "_manut_col_seq", "manut", sub_col="Preço (R$)")
 
         df_manut_calc = calcular_manutencao(df_manut_ed)
         custo_manut_km = float(df_manut_calc["Custo / km (R$)"].sum()) if not df_manut_calc.empty else 0.0
@@ -4913,8 +4909,6 @@ def main() -> None:
             st.session_state["df_agenda"] = df_ag_completo
         else:
             st.session_state["df_agenda"] = df_ag_ed_parte
-
-        _render_reordenador_linhas("df_agenda", "_agenda_col_seq", "agenda", sub_col="Data / Observação")
 
     # ==========================================================================
     # ABA 4 — SALVAR / IMPORTAR / EXPORTAR
