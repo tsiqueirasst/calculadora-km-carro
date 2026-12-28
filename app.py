@@ -1734,7 +1734,11 @@ def _ler_config_github_persist() -> Dict[str, str]:
     token = _ler_secret_texto("GITHUB_TOKEN") or _ler_secret_texto("GH_TOKEN")
     repo = _ler_secret_texto("GITHUB_REPO") or GITHUB_REPO_PADRAO
     branch = _ler_secret_texto("GITHUB_DATA_BRANCH") or GITHUB_BRANCH_DADOS_PADRAO
-    path = _ler_secret_texto("GITHUB_DATA_PATH") or GITHUB_ARQ_DADOS_PADRAO
+    u_hash = str(st.session_state.get("_auth_loaded_user_hash") or "").strip()
+    if u_hash:
+        path = f"dados_usuarios/{u_hash}.json"
+    else:
+        path = _ler_secret_texto("GITHUB_DATA_PATH") or GITHUB_ARQ_DADOS_PADRAO
     return {"token": token, "repo": repo, "branch": branch, "path": path}
 
 
@@ -1743,7 +1747,9 @@ def _caminho_dados_usuario() -> str:
         base_dir = os.path.dirname(os.path.abspath(__file__))
     except Exception:
         base_dir = "."
-    return os.path.join(base_dir, ".cg_dados_usuario.json")
+    u_hash = str(st.session_state.get("_auth_loaded_user_hash") or "").strip()
+    nome = f".cg_dados_usuario_{u_hash}.json" if u_hash else ".cg_dados_usuario.json"
+    return os.path.join(base_dir, nome)
 
 
 def _limpar_para_json(obj: Any) -> Any:
@@ -2715,6 +2721,17 @@ def inicializar_estado() -> None:
                 raw_carregado = _carregar_dados_github(cfg_gh)
                 if raw_carregado:
                     st.session_state["_persist_origem_carga"] = "GitHub"
+                else:
+                    owner_em = _ler_secret_texto("AUTH_OWNER_EMAIL").lower()
+                    usr_em = str(st.session_state.get("_auth_loaded_user_email") or "").strip().lower()
+                    if owner_em and usr_em == owner_em:
+                        cfg_legado = dict(cfg_gh)
+                        cfg_legado["path"] = _ler_secret_texto("GITHUB_DATA_PATH") or GITHUB_ARQ_DADOS_PADRAO
+                        raw_leg = _carregar_dados_github(cfg_legado)
+                        if isinstance(raw_leg, dict):
+                            raw_carregado = raw_leg
+                            st.session_state["_persist_gh_sha"] = ""
+                            st.session_state["_persist_origem_carga"] = "GitHub (legado)"
             except Exception as exc_gh:
                 st.session_state["_persist_erro_cloud"] = str(exc_gh)
         if raw_carregado is None:
@@ -4500,7 +4517,9 @@ def _caminho_enderecos_usuario() -> str:
         base_dir = os.path.dirname(os.path.abspath(__file__))
     except Exception:
         base_dir = "."
-    return os.path.join(base_dir, ".cg_enderecos_usuario.json")
+    u_hash = str(st.session_state.get("_auth_loaded_user_hash") or "").strip()
+    nome = f".cg_enderecos_usuario_{u_hash}.json" if u_hash else ".cg_enderecos_usuario.json"
+    return os.path.join(base_dir, nome)
 
 
 def _carregar_enderecos_usuario() -> Dict[str, List[Dict[str, str]]]:
@@ -5770,6 +5789,18 @@ def _modal_trocar_senha(usr_atual: Dict[str, str]) -> None:
 # 4. APLICAÇÃO PRINCIPAL
 # ==============================================================================
 def main() -> None:
+    _auth_sincronizar_cookie_js()
+    usr_ativo = _auth_obter_usuario_ativo()
+    if not usr_ativo:
+        _renderizar_tela_login()
+        return
+
+    u_hash_at = str(usr_ativo.get("user_hash") or "")
+    if st.session_state.get("_auth_loaded_user_hash") != u_hash_at:
+        _auth_limpar_estado_usuario()
+        st.session_state["_auth_loaded_user_hash"] = u_hash_at
+        st.session_state["_auth_loaded_user_email"] = str(usr_ativo.get("email") or "").strip().lower()
+
     inicializar_estado()
     cfg = st.session_state["cfg"]
     wseq = st.session_state["wseq"]
@@ -5870,10 +5901,24 @@ def main() -> None:
     _html_hdr_ini, _sig_hdr_ini = _gerar_html_header(cfg)
     ph_header.markdown(_html_hdr_ini, unsafe_allow_html=True)
 
-    # Renderiza barra Desfazer imediatamente no topo para evitar pulo vertical ao digitar
+    # Barra superior de conta (e-mail, trocar senha, sair) + Desfazer
     _qtd_undo_topo = max(0, len(st.session_state.get("_undo_stack") or []) - 1)
-    u_sp, u_btn = st.columns([4.2, 1.15], vertical_alignment="center")
     _lbl_undo_topo = f"↩️ Desfazer ({_qtd_undo_topo}) · Ctrl+Z" if _qtd_undo_topo > 0 else "↩️ Desfazer · Ctrl+Z"
+    u_acc, u_pwd, u_out, u_btn = st.columns([2.9, 0.95, 0.85, 1.15], vertical_alignment="center")
+    _prov_ico = "G" if usr_ativo.get("provedor") == "google" else "✉️"
+    u_acc.markdown(
+        f'<span class="cg-badge" style="font-size:0.82rem;padding:6px 12px;">'
+        f'{_prov_ico} {html.escape(str(usr_ativo.get("email") or ""))}</span>',
+        unsafe_allow_html=True,
+    )
+    with u_pwd:
+        st.markdown("<span class='cg-btn-pwd-host' style='display:none;'></span>", unsafe_allow_html=True)
+        if st.button("🔑 Senha", use_container_width=True, key="btn_trocar_senha_top", help="Trocar ou definir senha de e-mail"):
+            _modal_trocar_senha(usr_ativo)
+    with u_out:
+        st.markdown("<span class='cg-btn-logout-host' style='display:none;'></span>", unsafe_allow_html=True)
+        if st.button("🚪 Sair", use_container_width=True, key="btn_logout_global", help="Sair desta conta"):
+            _auth_fazer_logout(usr_ativo)
     u_btn.button(
         _lbl_undo_topo,
         disabled=(_qtd_undo_topo == 0),
@@ -8947,8 +8992,8 @@ def main() -> None:
             else:
                 txt_hr = f" (último save: `{ult_cloud.replace('T', ' ')}`)" if ult_cloud else ""
                 sc1.success(
-                    f"☁️ **Gravação permanente ATIVA!** Tudo que você altera é salvo automaticamente no GitHub "
-                    f"(`{cfg_gh_info['repo']}` · branch `{cfg_gh_info['branch']}` — não reinicia o app){txt_hr}."
+                    f"☁️ **Gravação permanente ATIVA para sua conta!** Tudo que você altera é salvo isoladamente no GitHub "
+                    f"(`{cfg_gh_info['repo']}` · branch `{cfg_gh_info['branch']}` · `{cfg_gh_info['path']}` — não reinicia o app){txt_hr}."
                 )
             if sc2.button("☁️ Salvar agora", use_container_width=True, key="btn_salvar_nuvem_agora"):
                 _salvar_dados_persistidos(_montar_pacote_dados(cfg), forcar_cloud=True)
