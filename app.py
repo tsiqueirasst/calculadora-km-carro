@@ -5718,6 +5718,43 @@ def main() -> None:
               if (!tabList.classList.contains('cg-sticky-tablist')) {
                 tabList.classList.add('cg-sticky-tablist');
               }
+
+              // Salva aba clicada pelo usuário e restaura automaticamente ao dar F5 / atualizar a página
+              var tabsArr = Array.prototype.slice.call(tabList.querySelectorAll('[role="tab"], button[data-baseweb="tab"]'));
+              tabsArr.forEach(function (tabBtn, idxTab) {
+                if (tabBtn.dataset.cgTabSaveHook !== '1') {
+                  tabBtn.dataset.cgTabSaveHook = '1';
+                  tabBtn.addEventListener('click', function (ev) {
+                    if (ev && ev.isTrusted === false) return;
+                    pWin.__cgAbaRestaurada = true;
+                    try {
+                      if (pWin.localStorage) pWin.localStorage.setItem('cg_aba_ativa', String(idxTab));
+                    } catch (_) {}
+                  }, true);
+                }
+              });
+              if (!pWin.__cgAbaRestaurada && tabsArr.length > 1) {
+                var savedTabIdx = 0;
+                try {
+                  savedTabIdx = parseInt((pWin.localStorage && pWin.localStorage.getItem('cg_aba_ativa')) || '0', 10);
+                } catch (_) { savedTabIdx = 0; }
+                if (isNaN(savedTabIdx) || savedTabIdx <= 0 || savedTabIdx >= tabsArr.length) {
+                  pWin.__cgAbaRestaurada = true;
+                } else {
+                  var alvoTab = tabsArr[savedTabIdx];
+                  var jaAtiva = alvoTab.getAttribute('aria-selected') === 'true' || alvoTab.getAttribute('data-selected') === 'true';
+                  if (jaAtiva) {
+                    pWin.__cgAbaRestaurada = true;
+                  } else {
+                    pWin.__cgAbaRestTries = (pWin.__cgAbaRestTries || 0) + 1;
+                    alvoTab.click();
+                    if (pWin.__cgAbaRestTries >= 6) {
+                      pWin.__cgAbaRestaurada = true;
+                    }
+                  }
+                }
+              }
+
               // Oculta qualquer barra/linha indicadora fina (<= 6px) abaixo da aba selecionada
               mainTabs.querySelectorAll('*').forEach(function (node) {
                 if (!node.closest || !node.matches) return;
@@ -5967,8 +6004,8 @@ def main() -> None:
 
             pWin.__cgAplicarBarrasDuplas = aplicarBarrasDuplas;
             pWin.__cgPrepararAbasFixas = prepararAbasFixas;
-            if (!pWin.__cgDualScrollV5) {
-              pWin.__cgDualScrollV5 = true;
+            if (!pWin.__cgDualScrollV6) {
+              pWin.__cgDualScrollV6 = true;
               if (pWin.__cgDualScrollTimer) {
                 pWin.clearInterval(pWin.__cgDualScrollTimer);
               }
