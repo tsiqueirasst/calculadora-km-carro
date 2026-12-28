@@ -739,11 +739,46 @@ CSS_GLOBAL = """
         margin-top: 0 !important;
         border-top: none !important;
     }
-    .cg-top-scroll-ed {
+    .cg-top-scroll-shell {
+        box-sizing: border-box;
+        width: 100%;
+        height: 12px;
+        min-height: 12px;
+        background: #0B1933;
         border: 1px solid rgba(56, 189, 248, 0.28);
-        border-radius: 8px;
-        background: #091630;
-        margin: 0 0 4px 0;
+        border-bottom: 1px solid rgba(56, 189, 248, 0.14);
+        border-radius: 10px 10px 0 0;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden;
+        box-shadow: none;
+    }
+    .cg-top-scroll-ed {
+        height: 10px;
+        min-height: 10px;
+        border: none;
+        border-radius: 0;
+        background: #0B1933;
+        margin: 0;
+        padding: 0;
+    }
+    html body:not(#_cg) div[data-testid="stElementContainer"]:has(> div.cg-top-scroll-shell) {
+        gap: 0 !important;
+    }
+    html body:not(#_cg) div.cg-top-scroll-shell:not([style*="display: none"]) + div[data-testid="stDataEditor"],
+    html body:not(#_cg) div.cg-top-scroll-shell:not([style*="display: none"]) + div[data-testid="stDataFrame"] {
+        margin-top: 0 !important;
+        padding-top: 0 !important;
+    }
+    html body:not(#_cg) div.cg-top-scroll-shell:not([style*="display: none"]) + div[data-testid="stDataEditor"] div[data-testid="stDataFrameResizable"],
+    html body:not(#_cg) div.cg-top-scroll-shell:not([style*="display: none"]) + div[data-testid="stDataFrame"] div[data-testid="stDataFrameResizable"] {
+        border-top: none !important;
+        border-top-left-radius: 0 !important;
+        border-top-right-radius: 0 !important;
+    }
+    html body:not(#_cg) div.cg-top-scroll-shell:not([style*="display: none"]) + div[data-testid="stDataEditor"] div[data-testid="stElementToolbar"],
+    html body:not(#_cg) div.cg-top-scroll-shell:not([style*="display: none"]) + div[data-testid="stDataFrame"] div[data-testid="stElementToolbar"] {
+        translate: 0 -14px !important;
     }
     .cg-top-scroll-inner {
         height: 1px;
@@ -4921,7 +4956,7 @@ def main() -> None:
               return null;
             }
 
-            function sincronizarPar(topBar, scroller, larguraConteudo, larguraVisivel, larguraBarra) {
+            function sincronizarPar(shell, topBar, scroller, larguraConteudo, larguraVisivel, larguraBarra) {
               var inner = topBar.firstElementChild;
               if (!inner) {
                 inner = pDoc.createElement('div');
@@ -4929,13 +4964,14 @@ def main() -> None:
                 topBar.appendChild(inner);
               }
               var precisa = larguraConteudo > larguraVisivel + 2 && larguraVisivel > 40;
-              topBar.style.display = precisa ? 'block' : 'none';
+              shell.style.display = precisa ? 'block' : 'none';
               if (precisa) {
                 if (larguraBarra && larguraBarra > 40) {
-                  topBar.style.width = larguraBarra + 'px';
+                  shell.style.width = larguraBarra + 'px';
                 } else {
-                  topBar.style.width = '100%';
+                  shell.style.width = '100%';
                 }
+                topBar.style.width = Math.max(40, larguraVisivel) + 'px';
                 inner.style.width = larguraConteudo + 'px';
                 if (Math.abs(topBar.scrollLeft - scroller.scrollLeft) > 1) {
                   topBar.scrollLeft = scroller.scrollLeft;
@@ -4971,34 +5007,50 @@ def main() -> None:
                 if (bar.parentNode) bar.parentNode.removeChild(bar);
               });
 
-              // 2) Tabelas editáveis / dataframe (stDataEditor e stDataFrame — Imagens 1 e 2)
+              // 2) Tabelas editáveis / dataframe (stDataEditor e stDataFrame)
               pDoc.querySelectorAll('div[data-testid="stDataEditor"], div[data-testid="stDataFrame"]').forEach(function (ed) {
                 // Garante que nunca exista barra injetada dentro da árvore React de ed
-                ed.querySelectorAll('.cg-top-scroll-ed').forEach(function (antiga) {
+                ed.querySelectorAll('.cg-top-scroll-ed, .cg-top-scroll-shell').forEach(function (antiga) {
                   if (antiga.parentNode) antiga.parentNode.removeChild(antiga);
                 });
 
-                var scroller = acharScrollerInterno(ed);
+                // Remove barras antigas avulsas (sem moldura .cg-top-scroll-shell)
                 var prev = ed.previousElementSibling;
-                var topBar = (prev && prev.classList.contains('cg-top-scroll-ed')) ? prev : null;
+                while (prev && prev.classList.contains('cg-top-scroll-ed')) {
+                  var rm = prev;
+                  prev = prev.previousElementSibling;
+                  if (rm.parentNode) rm.parentNode.removeChild(rm);
+                }
+
+                var scroller = acharScrollerInterno(ed);
+                var shell = (prev && prev.classList.contains('cg-top-scroll-shell')) ? prev : null;
 
                 if (!scroller) {
-                  if (topBar) topBar.style.display = 'none';
+                  if (shell) shell.style.display = 'none';
                   return;
                 }
 
-                if (!topBar && ed.parentNode) {
+                if (!shell && ed.parentNode) {
+                  shell = pDoc.createElement('div');
+                  shell.className = 'cg-top-scroll-shell';
+                  var novaBar = pDoc.createElement('div');
+                  novaBar.className = 'cg-top-scroll cg-top-scroll-ed';
+                  shell.appendChild(novaBar);
+                  ed.parentNode.insertBefore(shell, ed);
+                }
+                if (!shell) return;
+                var topBar = shell.querySelector('.cg-top-scroll-ed');
+                if (!topBar) {
                   topBar = pDoc.createElement('div');
                   topBar.className = 'cg-top-scroll cg-top-scroll-ed';
-                  ed.parentNode.insertBefore(topBar, ed);
+                  shell.appendChild(topBar);
                 }
-                if (!topBar) return;
 
                 var dvnInner = scroller.querySelector('.dvn-scroll-inner, [class*="dvn-scroll-inner"]');
                 var largCont = Math.max(scroller.scrollWidth, dvnInner ? dvnInner.offsetWidth : 0);
                 var resz = ed.querySelector('div[data-testid="stDataFrameResizable"]');
-                var largBarra = resz ? resz.offsetWidth : scroller.clientWidth;
-                sincronizarPar(topBar, scroller, largCont, scroller.clientWidth, largBarra);
+                var largBarra = resz ? Math.round(resz.getBoundingClientRect().width) : scroller.offsetWidth;
+                sincronizarPar(shell, topBar, scroller, largCont, scroller.clientWidth, largBarra);
               });
             }
 
@@ -5152,13 +5204,26 @@ def main() -> None:
               });
             }
 
-            if (!pWin.__cgDualScrollV3) {
-              pWin.__cgDualScrollV3 = true;
-              pWin.setInterval(function () {
-                aplicarBarrasDuplas();
+            pWin.__cgAplicarBarrasDuplas = aplicarBarrasDuplas;
+            if (!pWin.__cgDualScrollV4) {
+              pWin.__cgDualScrollV4 = true;
+              if (pWin.__cgDualScrollTimer) {
+                pWin.clearInterval(pWin.__cgDualScrollTimer);
+              }
+              pWin.__cgDualScrollTimer = pWin.setInterval(function () {
+                if (typeof pWin.__cgAplicarBarrasDuplas === 'function') {
+                  pWin.__cgAplicarBarrasDuplas();
+                }
                 prepararTabelasInterativas();
               }, 300);
-              pWin.addEventListener('resize', aplicarBarrasDuplas, { passive: true });
+              if (!pWin.__cgDualScrollResizeHooked) {
+                pWin.__cgDualScrollResizeHooked = true;
+                pWin.addEventListener('resize', function () {
+                  if (typeof pWin.__cgAplicarBarrasDuplas === 'function') {
+                    pWin.__cgAplicarBarrasDuplas();
+                  }
+                }, { passive: true });
+              }
             }
             aplicarBarrasDuplas();
             prepararTabelasInterativas();
