@@ -1,8 +1,8 @@
 {
   "versao": 2,
-  "salvo_em": "2026-12-28T19:04:50",
+  "salvo_em": "2026-12-28T19:05:48",
   "cfg": {
-    "veiculo": "vectra",
+    "veiculo": "astr",
     "km_atual": 227300.0,
     "preco_gasolina": 6.34,
     "preco_etanol": 4.09,
