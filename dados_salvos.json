@@ -1,6 +1,6 @@
 {
   "versao": 2,
-  "salvo_em": "2026-12-28T18:52:42",
+  "salvo_em": "2026-12-28T18:52:49",
   "cfg": {
     "veiculo": "Ford Focus Hatch 1.6 16V Flex Manual (2009–2013)",
     "km_atual": 227300.0,
@@ -8,7 +8,7 @@
     "preco_etanol": 4.09,
     "consumo_cidade_gas": 9.7,
     "consumo_cidade_eta": 6.5,
-    "consumo_rodovia_gas": 12.9,
+    "consumo_rodovia_gas": 11.7,
     "consumo_rodovia_eta": 9.2,
     "km_viagem": 485.0,
     "pedagios": 40.1,
