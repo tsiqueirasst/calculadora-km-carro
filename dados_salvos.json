@@ -1,8 +1,8 @@
 {
   "versao": 2,
-  "salvo_em": "2026-12-28T19:01:46",
+  "salvo_em": "2026-12-28T19:01:51",
   "cfg": {
-    "veiculo": "citr",
+    "veiculo": "citroe",
     "km_atual": 227300.0,
     "preco_gasolina": 6.34,
     "preco_etanol": 4.09,
