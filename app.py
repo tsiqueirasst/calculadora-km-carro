@@ -45,19 +45,20 @@ CSS_GLOBAL = """
     html, body, [data-testid="stAppViewContainer"], [data-testid="stMain"], .block-container {
         overflow-anchor: none !important;
     }
-    header[data-testid="stHeader"],
-    header[data-testid="stHeader"] > div {
+    html body:not(#_cg) header[data-testid="stHeader"] {
         background: transparent !important;
+    }
+    html body:not(#_cg) header[data-testid="stHeader"],
+    html body:not(#_cg) header[data-testid="stHeader"] *,
+    html body:not(#_cg) div[data-testid="stDecoration"] {
         pointer-events: none !important;
     }
-    header[data-testid="stHeader"] [data-testid="stToolbar"],
-    header[data-testid="stHeader"] [data-testid="stToolbar"] *,
-    header[data-testid="stHeader"] [data-testid="stHeaderActionElements"],
-    header[data-testid="stHeader"] [data-testid="stHeaderActionElements"] *,
-    header[data-testid="stHeader"] [data-testid="stExpandSidebarButton"],
-    header[data-testid="stHeader"] [data-testid="stExpandSidebarButton"] *,
-    header[data-testid="stHeader"] button,
-    header[data-testid="stHeader"] a {
+    html body:not(#_cg) header[data-testid="stHeader"] button,
+    html body:not(#_cg) header[data-testid="stHeader"] button *,
+    html body:not(#_cg) header[data-testid="stHeader"] a,
+    html body:not(#_cg) header[data-testid="stHeader"] a *,
+    html body:not(#_cg) header[data-testid="stHeader"] [role="button"],
+    html body:not(#_cg) header[data-testid="stHeader"] [role="button"] * {
         pointer-events: auto !important;
     }
     html body:not(#_cg) [data-testid="stAppViewContainer"],
@@ -227,7 +228,7 @@ CSS_GLOBAL = """
     html body:not(#_cg) .cg-sticky-tablist {
         position: sticky !important;
         top: 0 !important;
-        z-index: 950 !important;
+        z-index: 9999 !important;
         pointer-events: auto !important;
         background: rgba(2, 11, 24, 0.96) !important;
         backdrop-filter: blur(8px) !important;
@@ -237,7 +238,8 @@ CSS_GLOBAL = """
         margin-top: 0 !important;
     }
     html body:not(#_cg) .cg-sticky-tablist button,
-    html body:not(#_cg) .cg-sticky-tablist [role="tab"] {
+    html body:not(#_cg) .cg-sticky-tablist [role="tab"],
+    html body:not(#_cg) .cg-sticky-tablist [role="tab"] * {
         pointer-events: auto !important;
         cursor: pointer !important;
     }
