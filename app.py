@@ -5082,36 +5082,71 @@ def main() -> None:
             )
         registros_ag.sort(key=lambda x: x["chave_ord"])
 
-        # Resumo rápido de prioridades no topo da Agenda
-        ak1, ak2, ak3, ak4 = st.columns(4)
-        ak1.metric("🔴 Vencidos", qtd_venc)
-        ak2.metric("🟡 Próximos (km ou data)", qtd_prox)
-        ak3.metric("🟢 Em dia", qtd_em_dia)
-        ak4.metric("🔵 Definir data / km", qtd_sem_ref)
+        # Resumo rápido de prioridades no topo da Agenda (cards arredondados no padrão da Imagem 2)
+        st.markdown(
+            f"""
+            <div class="cg-manut-kpi-row" style="margin:4px 0 12px 0;">
+                <div class="cg-manut-kpi-card">
+                    <div class="cg-manut-kpi-label">🔴 Vencidos</div>
+                    <div class="cg-manut-kpi-value">{qtd_venc}</div>
+                </div>
+                <div class="cg-manut-kpi-card">
+                    <div class="cg-manut-kpi-label">🟡 Próximos (km ou data)</div>
+                    <div class="cg-manut-kpi-value">{qtd_prox}</div>
+                </div>
+                <div class="cg-manut-kpi-card">
+                    <div class="cg-manut-kpi-label">🟢 Em dia</div>
+                    <div class="cg-manut-kpi-value">{qtd_em_dia}</div>
+                </div>
+                <div class="cg-manut-kpi-card">
+                    <div class="cg-manut-kpi-label">🔵 Definir data / km</div>
+                    <div class="cg-manut-kpi-value">{qtd_sem_ref}</div>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
         urgentes_top = [x for x in registros_ag if x["grupo_ord"] in (0, 1, 2)][:3]
         if urgentes_top:
             cards_urg = []
             for ug in urgentes_top:
-                cor_lbl = "Atrasado!" if ug["grupo_ord"] == 0 else ("Próximo!" if ug["grupo_ord"] == 1 else "Mais próximo")
+                g_ord = ug["grupo_ord"]
+                cor_lbl = "Atrasado!" if g_ord == 0 else ("Próximo!" if g_ord == 1 else "Mais próximo")
+                if g_ord == 0:
+                    card_st = (
+                        "border:1.5px solid rgba(248,113,113,0.82);"
+                        "box-shadow:0 4px 18px rgba(239,68,68,0.16),inset 0 1px 0 rgba(254,202,202,0.08);"
+                    )
+                    lbl_cor = "#FCA5A5"
+                elif g_ord == 1:
+                    card_st = (
+                        "border:1.5px solid rgba(251,191,36,0.72);"
+                        "box-shadow:0 4px 18px rgba(245,158,11,0.14),inset 0 1px 0 rgba(253,230,138,0.08);"
+                    )
+                    lbl_cor = "#FDE68A"
+                else:
+                    card_st = "border:1px solid rgba(56,189,248,0.44);"
+                    lbl_cor = "#7DD3FC"
+
                 ref_princ = ug["prox_km_txt"] if ug["prox_km_txt"] != "—" else ug["prox_dt_txt"]
                 sub_extras: List[str] = []
                 if ug["prox_km_txt"] != "—" and ug["prox_dt_txt"] != "—":
                     sub_extras.append(f"Data: {ug['prox_dt_txt']}")
                 if ug["km_badge"] and ug["tempo_badge_html"] and "cg-pill" in ug["tempo_badge_html"]:
-                    sub_b = f"<div style='margin-top:6px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;'>{ug['km_badge']}{ug['tempo_badge_html']}</div>"
+                    sub_b = f"<div style='margin-top:8px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;'>{ug['km_badge']}{ug['tempo_badge_html']}</div>"
                 else:
-                    sub_b = f"<div style='margin-top:6px;'>{ug['badge_geral']}</div>"
-                sub_dt_line = f"<div style='font-size:0.78rem;color:#93C5FD;margin-top:2px;'>{' · '.join(sub_extras)}</div>" if sub_extras else ""
+                    sub_b = f"<div style='margin-top:8px;'>{ug['badge_geral']}</div>"
+                sub_dt_line = f"<div style='font-size:0.78rem;color:#93C5FD;margin-top:3px;'>{' · '.join(sub_extras)}</div>" if sub_extras else ""
                 cards_urg.append(
-                    f'<div class="cg-misto-card">'
-                    f'<div class="cg-misto-label">{cor_lbl} · {html.escape(ug["item_s"])}</div>'
-                    f'<div class="cg-misto-val" style="font-size:1.15rem;">{html.escape(ref_princ)}</div>'
+                    f'<div class="cg-misto-card" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px 16px;min-height:132px;box-sizing:border-box;{card_st}">'
+                    f'<div class="cg-misto-label" style="color:{lbl_cor};">{cor_lbl} · {html.escape(ug["item_s"])}</div>'
+                    f'<div class="cg-misto-val" style="font-size:1.38rem;margin-top:6px;">{html.escape(ref_princ)}</div>'
                     f'{sub_dt_line}{sub_b}'
                     f'</div>'
                 )
             st.markdown(
-                f'<div class="cg-misto-grid" style="margin:8px 0 12px 0;">{"".join(cards_urg)}</div>',
+                f'<div class="cg-misto-grid" style="margin:0 0 16px 0;padding-bottom:0;gap:14px;">{"".join(cards_urg)}</div>',
                 unsafe_allow_html=True,
             )
 
