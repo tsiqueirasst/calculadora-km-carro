@@ -5388,6 +5388,160 @@ def main() -> None:
             _ref_m_cfg = cfg.get("_veiculo_ref_obj")
             if isinstance(_ref_m_cfg, dict) and str(_ref_m_cfg.get("nome") or "") == str(cfg.get("veiculo") or ""):
                 _veic_ref_manut = _ref_m_cfg
+
+        _veic_cfg_nome = str(cfg.get("veiculo") or "").strip()
+        _veic_ia_key_sig = hashlib.md5(_veic_cfg_nome.encode("utf-8")).hexdigest()[:8]
+        _exp_ia_manut_def = bool(st.session_state.get("_manut_ia_exp_aberto", False))
+        _exp_ia_manut_kw: Dict[str, Any] = {}
+        _exp_params_m = inspect.signature(st.expander).parameters
+        if ("key" in _exp_params_m) and ("on_change" in _exp_params_m):
+            def _ao_toggle_exp_manut_ia() -> None:
+                st.session_state["_manut_ia_exp_aberto"] = bool(st.session_state.get("exp_manut_ia_main"))
+            _exp_ia_manut_kw["key"] = "exp_manut_ia_main"
+            _exp_ia_manut_kw["on_change"] = _ao_toggle_exp_manut_ia
+            if "exp_manut_ia_main" not in st.session_state:
+                _exp_ia_manut_kw["expanded"] = _exp_ia_manut_def
+        else:
+            _exp_ia_manut_kw["expanded"] = _exp_ia_manut_def
+
+        with st.expander("🤖 Atualizar Tabela com IA (Google AI Studio + Tampermonkey)", **_exp_ia_manut_kw):
+            st.markdown(
+                '<div class="cg-ai-note">'
+                '<span class="cg-ai-badge">Ai</span>'
+                '<span>Busca preços médios reais no Brasil, intervalos e observações técnicas para o '
+                '<strong>veículo selecionado na aba Calculadora</strong> '
+                f'(<code>{html.escape(_veic_cfg_nome or "não informado")}</code> · '
+                f'<code>{html.escape(fmt_num(float(cfg.get("km_atual") or 0), 0))} km</code>).</span>'
+                '</div>',
+                unsafe_allow_html=True,
+            )
+
+            ia_c1, ia_c2 = st.columns([1.85, 1.45], vertical_alignment="bottom")
+            veic_ia_busca = ia_c1.text_input(
+                "🚗 Veículo para pesquisar (automático da Calculadora)",
+                value=_veic_cfg_nome,
+                placeholder="Ex.: Ford Focus Hatch 1.6 16V Flex Manual (2009–2013)",
+                key=f"inp_manut_ia_veic_{_veic_ia_key_sig}",
+                on_change=lambda: st.session_state.update({"_manut_ia_exp_aberto": True}),
+                help="Vem preenchido automaticamente com o carro escolhido na aba Calculadora. Você pode complementar a versão se quiser.",
+            ).strip()
+            obs_ia_busca = ia_c2.text_input(
+                "📍 Região / Preferência (opcional)",
+                value=str(st.session_state.get("_manut_ia_obs") or ""),
+                placeholder="Ex.: SP capital, oficina independente, uso severo...",
+                key="inp_manut_ia_obs",
+                on_change=lambda: st.session_state.update({"_manut_ia_exp_aberto": True}),
+            )
+            st.session_state["_manut_ia_obs"] = obs_ia_busca
+
+            op_modos_manut_ia = [
+                "🔄 Atualizar itens existentes + completar (Padrão)",
+                "♻️ Substituir toda a tabela",
+                "➕ Apenas adicionar itens novos",
+            ]
+            modo_ia_m_lbl = st.radio(
+                "📥 Como aplicar a resposta da IA na tabela:",
+                options=op_modos_manut_ia,
+                index=0,
+                horizontal=True,
+                key="rad_manut_ia_modo",
+                on_change=lambda: st.session_state.update({"_manut_ia_exp_aberto": True}),
+            )
+            if modo_ia_m_lbl.startswith("♻️"):
+                modo_ia_m = "substituir"
+            elif modo_ia_m_lbl.startswith("➕"):
+                modo_ia_m = "adicionar"
+            else:
+                modo_ia_m = "atualizar"
+
+            veic_efetivo_ia = veic_ia_busca or _veic_cfg_nome or "Carro de passeio flex no Brasil"
+            prompt_manut_ia = _montar_prompt_manutencao_ia(
+                veiculo_nome=veic_efetivo_ia,
+                km_atual=float(cfg.get("km_atual") or 0.0),
+                df_manut_atual=df_manut_base,
+                modo_aplicacao=modo_ia_m,
+                obs_extra=obs_ia_busca,
+            )
+            _renderizar_ponte_tampermonkey_manut(
+                prompt_texto=prompt_manut_ia,
+                veiculo_nome=veic_efetivo_ia,
+                qtd_itens=max(1, len(df_manut_base)),
+                obs_usuario=obs_ia_busca,
+            )
+
+            st.markdown("---")
+            if st.session_state.pop("_limpar_ta_manut_ia_json", False):
+                st.session_state["ta_manut_ia_json"] = ""
+            flash_m_ia = st.session_state.pop("_manut_ia_flash", "")
+            if flash_m_ia:
+                st.success(flash_m_ia)
+
+            json_manut_colado = st.text_area(
+                "Cole aqui o JSON da Manutenção (Google AI Studio)",
+                placeholder="Tampermonkey: o JSON retornado pelo Google AI Studio é colado aqui automaticamente (ou cole manualmente)...",
+                height=100,
+                key="ta_manut_ia_json",
+                on_change=lambda: st.session_state.update({"_manut_ia_exp_aberto": True}),
+            )
+            if st.button(
+                "Carregar na Tabela de Manutenção",
+                type="primary",
+                use_container_width=True,
+                key="btn_carregar_manut_ia",
+                on_click=lambda: st.session_state.update({"_manut_ia_exp_aberto": True}),
+            ):
+                obj_m, err_m = _reparar_e_parsear_json_ia(json_manut_colado)
+                if err_m or obj_m is None:
+                    st.error(err_m or "JSON inválido.")
+                else:
+                    try:
+                        _registrar_snapshot_undo()
+                        pag_m = obj_m.get("paginacao") if isinstance(obj_m, dict) else None
+                        etapa_m = int(pag_m.get("etapa_atual", 1)) if isinstance(pag_m, dict) else 1
+                        modo_aplicar_ef = "adicionar" if etapa_m > 1 else modo_ia_m
+                        df_nova_m, q_upd, q_add, resumo_ia = _aplicar_json_manutencao_ia(
+                            obj_parsed=obj_m,
+                            df_atual=df_manut_base,
+                            veiculo_nome=veic_efetivo_ia,
+                            modo_aplicacao=modo_aplicar_ef,
+                        )
+                        st.session_state["df_manut"] = df_nova_m
+                        cfg["_manut_perfil_veiculo"] = veic_efetivo_ia
+                        cfg["_manut_perfil_resumo"] = resumo_ia
+                        cfg["_manut_v2_migrado"] = True
+                        cfg["_manut_v3_reset_completo"] = True
+                        st.session_state["_manut_col_seq"] = manut_col_seq + 1
+                        st.session_state["_manut_ia_bridge_seq"] = int(st.session_state.get("_manut_ia_bridge_seq") or 1) + 1
+                        st.session_state["_persist_sig_local"] = ""
+                        st.session_state["_persist_sig_cloud"] = ""
+                        st.session_state["_limpar_ta_manut_ia_json"] = True
+                        if isinstance(pag_m, dict) and pag_m.get("tem_mais"):
+                            st.session_state["_manut_ia_pag_pend"] = pag_m
+                        else:
+                            st.session_state["_manut_ia_pag_pend"] = None
+                        msg_res_m = (
+                            f"✅ Tabela atualizada para {veic_efetivo_ia}! "
+                            f"({q_upd} atualizado(s), {q_add} adicionado(s), total: {len(df_nova_m)} itens)"
+                        )
+                        st.session_state["_manut_ia_flash"] = msg_res_m
+                        st.toast("Tabela de manutenção atualizada pela IA!", icon="🤖")
+                        st.rerun()
+                    except Exception as exc_m:
+                        st.error(f"Erro ao aplicar JSON na tabela: {exc_m}")
+
+            pag_m_pend = st.session_state.get("_manut_ia_pag_pend")
+            if isinstance(pag_m_pend, dict) and pag_m_pend.get("tem_mais"):
+                prox_et_m = int(pag_m_pend.get("etapa_atual", 1)) + 1
+                rec_m_txt = f" ({pag_m_pend['proximo_recorte']})" if pag_m_pend.get("proximo_recorte") else ""
+                st.info(f"📦 Lote parcial carregado — há mais itens pendentes{rec_m_txt}. Peça a continuação no AI Studio:")
+                st.code(
+                    f"Envie agora EXCLUSIVAMENTE a Etapa {prox_et_m}: retorne apenas um bloco ```json ... ``` válido com \"dados\" (próximos itens inéditos de manutenção para {veic_efetivo_ia}) e \"paginacao\" atualizada.",
+                    language="text",
+                )
+
+            _res_m_ia = str(cfg.get("_manut_perfil_resumo") or "")
+            if _res_m_ia.startswith("IA ("):
+                st.caption(f"Última atualização por IA: **{_res_m_ia}** · Veículo: **{cfg.get('_manut_perfil_veiculo', _veic_cfg_nome)}**")
         mb_sp, mb_est, mb_comp, mb_row, mb_add, mb_rem = st.columns([1.65, 1.18, 1.05, 0.72, 0.76, 0.76], vertical_alignment="center")
         mb_sp.markdown(
             f'<div class="cg-col-bar-hint">📐 Colunas: <strong>{len(df_manut_base.columns)}</strong> · Itens: <strong>{len(df_manut_base)}</strong> · clique no título da coluna para ordenar.</div>',
