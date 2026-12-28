@@ -4820,11 +4820,12 @@ def main() -> None:
         help="Volta a última alteração feita no site (atalho: Ctrl+Z ou Cmd+Z).",
     )
 
-    aba_calc, aba_manut, aba_agenda, aba_dados = st.tabs(
+    aba_calc, aba_manut, aba_agenda, aba_ficha, aba_dados = st.tabs(
         [
             "🧮 Calculadora de Km & Viagem",
             "🔧 Manutenção (R$/km)",
             "📅 Agenda (Trocar com o Km)",
+            "📋 Ficha Técnica",
             "💾 Salvar / Exportar",
         ]
     )
@@ -7676,6 +7677,177 @@ def main() -> None:
             on_change=_cb_editar_agenda_unificada,
             args=(chave_ed_a,),
         )
+
+    # ==========================================================================
+    # ABA 4 — FICHA TÉCNICA COMPLETA (CARROS NA WEB / IA + TAMPERMONKEY)
+    # ==========================================================================
+    with aba_ficha:
+        _ficha_salva = cfg.get("_ficha_tecnica_ia")
+        _tem_ficha = isinstance(_ficha_salva, dict) and bool(_ficha_salva.get("veiculo") or _ficha_salva.get("motor") or _ficha_salva.get("geral"))
+        _veic_ft_cfg = str(cfg.get("veiculo") or "").strip()
+        _veic_ft_sig = hashlib.md5(_veic_ft_cfg.encode("utf-8")).hexdigest()[:8]
+
+        _exp_ft_def = bool(st.session_state.get("_ficha_ia_exp_aberto", not _tem_ficha))
+        _exp_ft_kw: Dict[str, Any] = {}
+        _exp_p_ft = inspect.signature(st.expander).parameters
+        if ("key" in _exp_p_ft) and ("on_change" in _exp_p_ft):
+            def _ao_toggle_exp_ft() -> None:
+                st.session_state["_ficha_ia_exp_aberto"] = bool(st.session_state.get("exp_ficha_ia_main"))
+            _exp_ft_kw["key"] = "exp_ficha_ia_main"
+            _exp_ft_kw["on_change"] = _ao_toggle_exp_ft
+            if "exp_ficha_ia_main" not in st.session_state:
+                _exp_ft_kw["expanded"] = _exp_ft_def
+        else:
+            _exp_ft_kw["expanded"] = _exp_ft_def
+
+        with st.expander("🤖 Buscar Ficha Técnica Completa com IA (Google AI Studio + Tampermonkey)", **_exp_ft_kw):
+            st.markdown(
+                '<div class="cg-ai-note">'
+                '<span class="cg-ai-badge">Ai</span>'
+                '<span>Puxa <strong>Resumo Geral</strong>, <strong>Motor</strong>, <strong>Transmissão</strong>, '
+                '<strong>Suspensão</strong>, <strong>Freios</strong>, <strong>Direção</strong>, <strong>Pneus</strong>, '
+                '<strong>Dimensões</strong>, <strong>Aerodinâmica</strong>, <strong>Desempenho</strong>, '
+                '<strong>Consumo</strong>, <strong>Autonomia</strong>, <strong>Equipamentos</strong> e <strong>Fotos</strong> '
+                f'para o veículo (<code>{html.escape(_veic_ft_cfg or "não informado")}</code>).</span>'
+                '</div>',
+                unsafe_allow_html=True,
+            )
+
+            ft_c1, ft_c2 = st.columns([1.95, 1.35], vertical_alignment="bottom")
+            veic_ft_in = ft_c1.text_input(
+                "🚗 Veículo para ficha técnica (automático da Calculadora)",
+                value=_veic_ft_cfg,
+                placeholder="Ex.: Ford Focus GL 1.6 16V Flex 2013",
+                key=f"inp_ficha_ia_veic_{_veic_ft_sig}",
+                on_change=lambda: st.session_state.update({"_ficha_ia_exp_aberto": True}),
+            ).strip()
+            obs_ft_in = ft_c2.text_input(
+                "📍 Versão / detalhe extra (opcional)",
+                value=str(st.session_state.get("_ficha_ia_obs") or ""),
+                placeholder="Ex.: hatch, manual 5 marchas, flex...",
+                key="inp_ficha_ia_obs",
+                on_change=lambda: st.session_state.update({"_ficha_ia_exp_aberto": True}),
+            )
+            st.session_state["_ficha_ia_obs"] = obs_ft_in
+
+            aplicar_cons_ft = st.checkbox(
+                "⛽ Também atualizar nome do carro e consumo (Cidade/Rodovia) na aba Calculadora",
+                value=bool(st.session_state.get("_ficha_ia_apl_consumo", True)),
+                key="chk_ficha_ia_apl_consumo",
+                on_change=lambda: st.session_state.update({"_ficha_ia_exp_aberto": True}),
+            )
+            st.session_state["_ficha_ia_apl_consumo"] = aplicar_cons_ft
+
+            veic_ft_efetivo = veic_ft_in or _veic_ft_cfg
+            if veic_ft_efetivo:
+                prompt_ft = _montar_prompt_ficha_tecnica_ia(veic_ft_efetivo, obs_ft_in)
+                _renderizar_ponte_tampermonkey_ficha(
+                    prompt_texto=prompt_ft,
+                    veiculo_nome=veic_ft_efetivo,
+                    obs_usuario=obs_ft_in,
+                )
+            else:
+                st.info("✍️ Digite acima o nome do veículo para liberar o botão do Google AI Studio.")
+
+            st.markdown("---")
+            if st.session_state.pop("_limpar_ta_ficha_ia_json", False):
+                st.session_state["ta_ficha_ia_json"] = ""
+            flash_ft_ia = st.session_state.pop("_ficha_ia_flash", "")
+            if flash_ft_ia:
+                st.success(flash_ft_ia)
+
+            json_ft_colado = st.text_area(
+                "Cole aqui o JSON da Ficha Técnica (Google AI Studio)",
+                placeholder="Tampermonkey: o JSON completo da Ficha Técnica é colado aqui automaticamente (ou cole manualmente)...",
+                height=100,
+                key="ta_ficha_ia_json",
+                on_change=lambda: st.session_state.update({"_ficha_ia_exp_aberto": True}),
+            )
+            if st.button(
+                "Carregar Ficha Técnica",
+                type="primary",
+                use_container_width=True,
+                key="btn_carregar_ficha_ia",
+                on_click=lambda: st.session_state.update({"_ficha_ia_exp_aberto": True}),
+            ):
+                _raw_ft_in = json_ft_colado if (json_ft_colado and json_ft_colado.strip()) else str(st.session_state.get("ta_ficha_ia_json") or "")
+                obj_ft, err_ft = _reparar_e_parsear_json_ia(_raw_ft_in)
+                if err_ft or obj_ft is None:
+                    st.error(err_ft or "JSON inválido.")
+                else:
+                    try:
+                        _registrar_snapshot_undo()
+                        ficha_norm = _normalizar_ficha_tecnica_ia(obj_ft, veic_ft_efetivo)
+                        cfg["_ficha_tecnica_ia"] = ficha_norm
+                        suf_c_ft = ""
+                        if aplicar_cons_ft:
+                            nome_ft_fin = str(ficha_norm.get("veiculo") or "").strip() or veic_ft_efetivo
+                            if nome_ft_fin:
+                                cfg["veiculo"] = nome_ft_fin
+                            cn = ficha_norm.get("consumo_numerico") or {}
+                            if cn.get("cidade_gas"):
+                                cfg["consumo_cidade_gas"] = float(cn["cidade_gas"])
+                            if cn.get("rodovia_gas"):
+                                cfg["consumo_rodovia_gas"] = float(cn["rodovia_gas"])
+                            if cn.get("cidade_eta"):
+                                cfg["consumo_cidade_eta"] = float(cn["cidade_eta"])
+                            if cn.get("rodovia_eta"):
+                                cfg["consumo_rodovia_eta"] = float(cn["rodovia_eta"])
+                            if any(cn.get(k) for k in ("cidade_gas", "rodovia_gas", "cidade_eta", "rodovia_eta")):
+                                cfg.pop("_veiculo_ref_obj", None)
+                                cfg["_consumo_ia_info"] = {
+                                    "veiculo": cfg["veiculo"],
+                                    "combustivel": str((ficha_norm.get("geral") or {}).get("Combustível") or ""),
+                                    "cid_gas": cn.get("cidade_gas"),
+                                    "rod_gas": cn.get("rodovia_gas"),
+                                    "cid_eta": cn.get("cidade_eta"),
+                                    "rod_eta": cn.get("rodovia_eta"),
+                                    "fonte": ficha_norm.get("fonte") or "Ficha Técnica IA",
+                                    "observacao": "",
+                                    "atualizado_em": ficha_norm.get("data_referencia") or "",
+                                }
+                                st.session_state["wseq"] += 1
+                                suf_c_ft = " · Consumo aplicado na Calculadora!"
+                        st.session_state["_ficha_ia_bridge_seq"] = int(st.session_state.get("_ficha_ia_bridge_seq") or 1) + 1
+                        st.session_state["_persist_sig_local"] = ""
+                        st.session_state["_persist_sig_cloud"] = ""
+                        st.session_state["_limpar_ta_ficha_ia_json"] = True
+                        st.session_state["_ficha_ia_exp_aberto"] = False
+                        st.session_state["_ficha_ia_flash"] = f"✅ Ficha Técnica carregada para {ficha_norm.get('veiculo', veic_ft_efetivo)}!{suf_c_ft}"
+                        st.toast(f"Ficha Técnica de {ficha_norm.get('veiculo', veic_ft_efetivo)} carregada!", icon="📋")
+                        st.rerun()
+                    except Exception as exc_ft:
+                        st.error(f"Erro ao carregar ficha técnica: {exc_ft}")
+
+        if _tem_ficha:
+            fb1, fb2, fb3 = st.columns([3.0, 1.4, 0.9], vertical_alignment="center")
+            _cn_ft = _ficha_salva.get("consumo_numerico") or {}
+            if any(_cn_ft.get(k) for k in ("cidade_gas", "rodovia_gas")):
+                if fb2.button("⛽ Aplicar consumo na Calc.", use_container_width=True, key="btn_ft_apl_cons"):
+                    _registrar_snapshot_undo()
+                    if _cn_ft.get("cidade_gas"):
+                        cfg["consumo_cidade_gas"] = float(_cn_ft["cidade_gas"])
+                    if _cn_ft.get("rodovia_gas"):
+                        cfg["consumo_rodovia_gas"] = float(_cn_ft["rodovia_gas"])
+                    if _cn_ft.get("cidade_eta"):
+                        cfg["consumo_cidade_eta"] = float(_cn_ft["cidade_eta"])
+                    if _cn_ft.get("rodovia_eta"):
+                        cfg["consumo_rodovia_eta"] = float(_cn_ft["rodovia_eta"])
+                    st.session_state["wseq"] += 1
+                    st.session_state["_persist_sig_local"] = ""
+                    st.session_state["_persist_sig_cloud"] = ""
+                    st.toast("Consumo da Ficha Técnica aplicado na Calculadora!", icon="⛽")
+                    st.rerun()
+            if fb3.button("🗑️ Limpar", use_container_width=True, key="btn_ft_limpar"):
+                _registrar_snapshot_undo()
+                cfg.pop("_ficha_tecnica_ia", None)
+                st.session_state["_ficha_ia_exp_aberto"] = True
+                st.session_state["_persist_sig_local"] = ""
+                st.session_state["_persist_sig_cloud"] = ""
+                st.rerun()
+            _renderizar_html_ficha_tecnica(_ficha_salva)
+        else:
+            st.info("👆 Clique em **Abrir Google AI Studio e Buscar Ficha Técnica Completa ↗** acima para preencher todos os dados técnicos, equipamentos e fotos deste veículo.")
 
     # ==========================================================================
     # ABA 4 — SALVAR / IMPORTAR / EXPORTAR
