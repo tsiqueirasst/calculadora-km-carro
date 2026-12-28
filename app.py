@@ -5142,25 +5142,25 @@ def main() -> None:
                     txt_t = f"Vencido há {_fmt_dias_restantes(dias_faltam)}"
                     tempo_badge_html = f'<span class="cg-pill cg-pill-bad">{html.escape(txt_t)}</span>'
                     tempo_status_txt = txt_t
-                    tempo_ed_txt = f"🔴 {txt_t}"
+                    tempo_ed_txt = f"🔴 {prox_dt_txt} · {txt_t}"
                 elif dias_faltam == 0:
                     grupo_tempo = 1
                     txt_t = "Vence hoje!"
                     tempo_badge_html = '<span class="cg-pill cg-pill-warn">Vence hoje!</span>'
                     tempo_status_txt = txt_t
-                    tempo_ed_txt = f"🟡 {txt_t}"
+                    tempo_ed_txt = f"🟡 {prox_dt_txt} · {txt_t}"
                 elif dias_faltam <= 45:
                     grupo_tempo = 1
                     txt_t = f"Faltam {_fmt_dias_restantes(dias_faltam)}"
                     tempo_badge_html = f'<span class="cg-pill cg-pill-warn">{html.escape(txt_t)}</span>'
                     tempo_status_txt = txt_t
-                    tempo_ed_txt = f"🟡 {txt_t}"
+                    tempo_ed_txt = f"🟡 {prox_dt_txt} · {txt_t}"
                 else:
                     grupo_tempo = 2
                     txt_t = f"Faltam {_fmt_dias_restantes(dias_faltam)}"
                     tempo_badge_html = f'<span class="cg-pill cg-pill-ok">{html.escape(txt_t)}</span>'
                     tempo_status_txt = txt_t
-                    tempo_ed_txt = f"🟢 {txt_t}"
+                    tempo_ed_txt = f"🟢 {prox_dt_txt} · {txt_t}"
 
             # 3) Status geral combinado (Km + Tempo — o que vencer primeiro)
             grupos_validos = [g for g in (grupo_km, grupo_tempo) if g is not None]
@@ -5462,8 +5462,7 @@ def main() -> None:
 
         mapa_reg_por_idx = {reg["orig_idx"]: reg for reg in registros_ag}
         col_status_ag = f"Status Geral (vs {fmt_num(km_atual, 0)} km)"
-        col_tempo_ag = "Tempo Restante"
-        col_prox_dt_ag = "Próx. Troca (Data)"
+        col_tempo_ag = "Próx. Troca (Data / Tempo)"
 
         col_map_ag: Dict[str, str] = {
             "Item": "Item",
@@ -5495,7 +5494,6 @@ def main() -> None:
                 "Próx. Troca (km)": r_raw.get("Próxima Troca (km)"),
                 "A cada": r_raw.get("Trocar a cada (meses)"),
                 "Última Troca (Data)": ult_dt_ed,
-                col_prox_dt_ag: reg_r["prox_dt_txt"] if reg_r else "—",
             }
             if tem_obs_ag:
                 row_disp["Observação"] = obs_v
@@ -5507,7 +5505,7 @@ def main() -> None:
             linhas_ed_ag.append(row_disp)
             idxs_exib_orig.append(idx_r)
 
-        cols_ordem_ag = ["Item", col_status_ag, col_tempo_ag, "Km na Troca", "Próx. Troca (km)", "A cada", "Última Troca (Data)", col_prox_dt_ag]
+        cols_ordem_ag = ["Item", col_status_ag, col_tempo_ag, "Km na Troca", "Próx. Troca (km)", "A cada", "Última Troca (Data)"]
         if tem_obs_ag:
             cols_ordem_ag.append("Observação")
         cols_ordem_ag.extend(str(ce) for ce in cols_ag_extras_prev)
@@ -5642,8 +5640,8 @@ def main() -> None:
             ),
             col_tempo_ag: st.column_config.TextColumn(
                 col_tempo_ag,
-                width=_col_w(210, "medium"),
-                help="Calculado automaticamente com base em Última Troca (Data) + A cada (meses).",
+                width=_col_w(300, "large"),
+                help="Calculado automaticamente com base em Última Troca (Data) + A cada (meses). Exibe a data prevista e o tempo restante.",
             ),
             "Km na Troca": st.column_config.NumberColumn(
                 "Km na Troca",
@@ -5674,11 +5672,6 @@ def main() -> None:
                 width=_col_w(140, "small"),
                 help="Aceita 11/12/2026, 11/12/26, 11122026, 111226 ou hoje.",
             ),
-            col_prox_dt_ag: st.column_config.TextColumn(
-                col_prox_dt_ag,
-                width=_col_w(140, "small"),
-                help="Calculada automaticamente (Última Troca + A cada).",
-            ),
         }
         if tem_obs_ag:
             col_cfg_ag["Observação"] = st.column_config.TextColumn("Observação", width=_col_w(420, "large"))
@@ -5695,7 +5688,7 @@ def main() -> None:
             hide_index=True,
             key=chave_ed_a,
             column_config=col_cfg_ag,
-            disabled=[col_status_ag, col_tempo_ag, col_prox_dt_ag],
+            disabled=[col_status_ag, col_tempo_ag],
             on_change=_cb_editar_agenda_unificada,
             args=(chave_ed_a,),
         )
