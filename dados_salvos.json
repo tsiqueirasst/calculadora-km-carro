@@ -1,6 +1,6 @@
 {
   "versao": 2,
-  "salvo_em": "2026-12-28T19:54:15",
+  "salvo_em": "2026-12-28T19:54:30",
   "cfg": {
     "veiculo": "Ford Focus Hatch 1.6 16V Flex Manual (2009–2013)",
     "km_atual": 227300.0,
@@ -649,7 +649,7 @@
       "Item": "Bateria automotiva (60 Ah)",
       "Última Troca (Data)": "2024-03-11",
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 1,
+      "Trocar a cada (meses)": 36,
       "Próxima Troca (km)": null,
       "Data / Observação": "Troquei 11/03/24"
     },
