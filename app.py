@@ -2772,50 +2772,66 @@ def _montar_prompt_manutencao_ia(
     )
     if modo_aplicacao == "substituir":
         regra_modo = (
-            "MODO SUBSTITUIR TABELA COMPLETA: Retorne TODOS os itens de manutenção preventiva recomendados "
-            f"para o veículo **{veic_limpo}** (mantendo os itens essenciais da lista atual e adaptando/removendo o que não se aplicar — ex.: se usar corrente de comando no lugar de correia dentada, explique na Observação ou substitua corretamente)."
+            "MODO MONTAR LISTA COMPLETA DO ZERO PARA ESTE MODELO: Pesquise e retorne TODOS os itens de manutenção preventiva "
+            f"e componentes que DEVEM SER MONITORADOS para possível troca no veículo **{veic_limpo}** "
+            "(cobrindo tanto os essenciais aplicáveis quanto itens específicos do motor/câmbio/suspensão/arrefecimento e "
+            "problemas crônicos conhecidos desse modelo/ano no Brasil — não inclua peças que o carro não possui)."
         )
     elif modo_aplicacao == "adicionar":
         regra_modo = (
-            "MODO ADICIONAR NOVOS ITENS: Retorne itens de manutenção preventiva específicos/importantes para o "
-            f"**{veic_limpo}** que ainda NÃO estão na lista abaixo."
+            "MODO DESCOBRIR E ADICIONAR ITENS FALTANTES: Pesquise e retorne EXCLUSIVAMENTE os itens de manutenção preventiva, "
+            f"peças de desgaste e problemas crônicos conhecidos que devem ser monitorados para possível troca no **{veic_limpo}** "
+            "e que ainda NÃO estão na lista abaixo."
         )
     else:
         regra_modo = (
-            f"MODO ATUALIZAR TODOS OS ITENS: Retorne TODOS os {len(itens_atuais_lista)} itens da lista abaixo "
-            f"com preços reais atualizados no Brasil, intervalos em km e prazos de tempo específicos para o **{veic_limpo}** "
-            "(mantenha exatamente o nome de cada item em \"Item\" para casar automaticamente com a tabela)."
+            f"MODO ATUALIZAR TODOS + DESCOBRIR ITENS ESPECÍFICOS DO MODELO: "
+            f"(A) Retorne TODOS os {len(itens_atuais_lista)} itens da lista abaixo atualizados com preços reais no Brasil, "
+            f"intervalos em km, prazos de tempo e observações técnicas específicas para o **{veic_limpo}** "
+            "(mantendo exatamente o nome de cada item em \"Item\" para casar automaticamente com a tabela); "
+            f"(B) E TAMBÉM pesquise e ADICIONE no final da lista TODOS os demais itens importantes que devem ser monitorados "
+            f"para possível troca nesse **{veic_limpo}** (peças específicas do motor/câmbio/arrefecimento/suspensão/elétrica e "
+            "problemas crônicos conhecidos desse modelo/ano no Brasil, especialmente a partir da quilometragem atual)."
         )
     bloco_obs = f"\nPREFERÊNCIAS / CONTEXTO DO USUÁRIO: {obs_extra.strip()}\n" if obs_extra.strip() else ""
     return (
-        f"Ative a pesquisa na web (Google Search) e atualize a tabela completa de manutenção preventiva automotiva no Brasil "
-        f"(data de referência: {hoje_str}) para o seguinte veículo:\n"
+        f"Ative a pesquisa na web (Google Search) e levante a lista COMPLETA de manutenção preventiva e itens a monitorar "
+        f"para possível troca no Brasil (data de referência: {hoje_str}) para o seguinte veículo:\n"
         f"VEÍCULO: {veic_limpo}\n"
         f"QUILOMETRAGEM ATUAL: {fmt_num(km_atual, 0)} km\n"
         f"{bloco_obs}\n"
         f"{regra_modo}\n\n"
+        "SISTEMAS QUE DEVEM SER VERIFICADOS PARA NÃO ESQUECER NENHUM ITEM DE MONITORAMENTO:\n"
+        "- Motor, lubrificação, filtros, velas/bobinas/cabos, injeção (bicos, TBI, sensores, sonda lambda, catalisador, PCV)\n"
+        "- Arrefecimento específico do modelo (fluido, bomba d'água, válvula/carcaça termostática, reservatório/tampa, mangueiras, radiador, ventoinha)\n"
+        "- Distribuição (correia dentada + tensor OU corrente de comando + tensor/guias/variador) e correia de acessórios\n"
+        "- Transmissão / câmbio (manual, automático, CVT, automatizado: óleo/filtro/trocador de calor, embreagem/atuador, coxins, homocinéticas)\n"
+        "- Freios (pastilhas, discos, lonas/tambores ou discos traseiros, fluido, flexíveis, pinças, freio de mão)\n"
+        "- Suspensão, direção e pneus (amortecedores, kits/coxins, molas, buchas, pivôs, bieletas, terminais/axiais, caixa de direção elétrica/hidráulica, rolamentos, alinhamento/pneus)\n"
+        "- Elétrica, ar-condicionado e segurança (bateria com Ah correto, alternador, motor de partida, lâmpadas, palhetas, gás/evaporador/compressor do A/C, fechaduras/borrachas/escapamento)\n"
+        f"- **Pontos críticos e defeitos crônicos conhecidos do {veic_limpo}** (peças com troca recorrente relatadas por donos/mecânicos, especialmente acima de {fmt_num(km_atual, 0)} km)\n\n"
         "REGRAS DE PRECISÃO:\n"
         "1. Pesquise preços médios reais NO BRASIL (peça de boa qualidade/OEM + mão de obra média em oficina independente, salvo indicação contrária acima).\n"
         "2. Respeite as características técnicas REAIS deste modelo/motor/ano/câmbio:\n"
         "   - Óleo (viscosidade, norma e litros), velas (convencional/irídio), correia dentada vs. corrente de comando, direção hidráulica vs. elétrica, freio traseiro tambor vs. disco, câmbio manual vs. automático/CVT/DSG, medida típica de pneu e bateria (Ah).\n"
-        "   - Se algum item da lista não se aplicar ao carro (ex.: correia dentada em motor com corrente, ou óleo de direção hidráulica em direção elétrica), coloque `\"Preço (R$)\": 0` e explique claramente em `\"Observação\"`.\n"
+        "   - Se algum item da lista atual não se aplicar ao carro (ex.: correia dentada em motor com corrente, ou óleo de direção hidráulica em direção elétrica), coloque `\"Preço (R$)\": 0` e explique claramente em `\"Observação\"` (ou remova se estiver no modo substituir).\n"
         "3. `\"Preço (R$)\"` deve ser número puro em reais (ex.: 320.00, sem \"R$\").\n"
         "4. `\"Intervalo (km)\"` deve ser número inteiro em km (ex.: 10000, 40000).\n"
         "5. `\"Tempo\"` deve ser texto curto (ex.: \"15 dias\", \"6 meses\", \"1 ano\", \"2 a 3 anos\", \"5 anos\").\n"
-        "6. `\"Observação\"` deve ser objetiva e útil para este carro específico (especificação técnica, sintomas ou dica de economia).\n"
+        "6. `\"Observação\"` deve ser objetiva e útil para este carro específico (especificação técnica, sinais/sintomas de troca, se é problema crônico do modelo ou dica de economia).\n"
         "7. Retorne EXCLUSIVAMENTE um bloco JSON válido dentro de ```json ... ``` (sem texto fora do JSON, sem comentários // e sem NaN).\n"
-        "8. Compacte cada objeto em 1 linha dentro de `\"dados\"` para não truncar a resposta. Se a lista ficar muito extensa, use `\"paginacao\"` com `\"tem_mais\": true` e entregue em lotes de ~30 itens.\n\n"
+        "8. Compacte cada objeto em 1 linha dentro de `\"dados\"` para não truncar a resposta. Se a lista ficar extensa (acima de ~35 itens), divida em lotes de ~30 itens usando `\"paginacao\"` com `\"tem_mais\": true` e `\"proximo_recorte\"` indicando os próximos sistemas/itens.\n\n"
         "LISTA ATUAL DE ITENS DA TABELA:\n"
         f"{bloco_itens}\n\n"
         "SCHEMA JSON OBRIGATÓRIO:\n"
         "{\n"
-        f'  "titulo": "Manutenção Preventiva — {veic_limpo}",\n'
+        f'  "titulo": "Manutenção e Monitoramento — {veic_limpo}",\n'
         '  "veiculo": "Nome/versão pesquisada",\n'
         '  "data_referencia": "Mês/Ano da pesquisa",\n'
-        '  "resumo": "Resumo curto das características deste veículo e critérios de preço",\n'
-        '  "fontes": ["Mercado Livre / AutoPeças / Tabelas de Revisão / Fóruns especializados"],\n'
+        '  "resumo": "Resumo curto das características técnicas e principais pontos crônicos a monitorar neste veículo",\n'
+        '  "fontes": ["Manual do proprietário / Mercado Livre / AutoPeças / Oficinas e fóruns especializados"],\n'
         '  "dados": [\n'
-        '    {"Item": "Nome exato do item", "Preço (R$)": 320.00, "Intervalo (km)": 10000, "Tempo": "1 ano", "Observação": "Especificação e dica para este carro"}\n'
+        '    {"Item": "Nome exato do item", "Preço (R$)": 320.00, "Intervalo (km)": 10000, "Tempo": "1 ano", "Observação": "Especificação, sintomas de troca e dica para este carro"}\n'
         "  ],\n"
         '  "paginacao": {"etapa_atual": 1, "total_etapas_estimado": 1, "tem_mais": false, "proximo_recorte": ""}\n'
         "}"
@@ -5404,11 +5420,12 @@ def main() -> None:
         else:
             _exp_ia_manut_kw["expanded"] = _exp_ia_manut_def
 
-        with st.expander("🤖 Atualizar Tabela com IA (Google AI Studio + Tampermonkey)", **_exp_ia_manut_kw):
+        with st.expander("🤖 Atualizar Tabela e Itens a Monitorar com IA (Google AI Studio + Tampermonkey)", **_exp_ia_manut_kw):
             st.markdown(
                 '<div class="cg-ai-note">'
                 '<span class="cg-ai-badge">Ai</span>'
-                '<span>Busca preços médios reais no Brasil, intervalos e observações técnicas para o '
+                '<span>Pesquisa preços reais no Brasil, intervalos, observações técnicas e '
+                '<strong>todos os itens que devem ser monitorados para possível troca</strong> (inclusive crônicos) do '
                 '<strong>veículo selecionado na aba Calculadora</strong> '
                 f'(<code>{html.escape(_veic_cfg_nome or "não informado")}</code> · '
                 f'<code>{html.escape(fmt_num(float(cfg.get("km_atual") or 0), 0))} km</code>).</span>'
@@ -5435,9 +5452,9 @@ def main() -> None:
             st.session_state["_manut_ia_obs"] = obs_ia_busca
 
             op_modos_manut_ia = [
-                "🔄 Atualizar itens existentes + completar (Padrão)",
-                "♻️ Substituir toda a tabela",
-                "➕ Apenas adicionar itens novos",
+                "🔄 Atualizar todos + descobrir itens do modelo (Padrão)",
+                "♻️ Montar lista completa do zero p/ o modelo",
+                "➕ Só buscar itens novos/crônicos a monitorar",
             ]
             modo_ia_m_lbl = st.radio(
                 "📥 Como aplicar a resposta da IA na tabela:",
@@ -5447,6 +5464,13 @@ def main() -> None:
                 key="rad_manut_ia_modo",
                 on_change=lambda: st.session_state.update({"_manut_ia_exp_aberto": True}),
             )
+            sinc_agenda_ia = st.checkbox(
+                "📅 Sincronizar também a aba Agenda ('Trocar com o Km') preservando minhas datas e km já anotados",
+                value=bool(st.session_state.get("_manut_ia_sinc_agenda", True)),
+                key="chk_manut_ia_sinc_agenda",
+                on_change=lambda: st.session_state.update({"_manut_ia_exp_aberto": True}),
+            )
+            st.session_state["_manut_ia_sinc_agenda"] = sinc_agenda_ia
             if modo_ia_m_lbl.startswith("♻️"):
                 modo_ia_m = "substituir"
             elif modo_ia_m_lbl.startswith("➕"):
@@ -5506,6 +5530,15 @@ def main() -> None:
                             modo_aplicacao=modo_aplicar_ef,
                         )
                         st.session_state["df_manut"] = df_nova_m
+                        suf_ag_ia = ""
+                        if sinc_agenda_ia:
+                            df_ag_sync, ag_novos, ag_prazos, ag_rem, ag_pres = _sincronizar_agenda_total_com_manutencao(
+                                st.session_state["df_agenda"],
+                                df_nova_m,
+                            )
+                            st.session_state["df_agenda"] = df_ag_sync
+                            st.session_state["_agenda_col_seq"] = int(st.session_state.get("_agenda_col_seq") or 0) + 1
+                            suf_ag_ia = f" · Agenda sincronizada (+{ag_novos} novo(s), {ag_pres} anotado(s) preservado(s))"
                         cfg["_manut_perfil_veiculo"] = veic_efetivo_ia
                         cfg["_manut_perfil_resumo"] = resumo_ia
                         cfg["_manut_v2_migrado"] = True
@@ -5521,10 +5554,10 @@ def main() -> None:
                             st.session_state["_manut_ia_pag_pend"] = None
                         msg_res_m = (
                             f"✅ Tabela atualizada para {veic_efetivo_ia}! "
-                            f"({q_upd} atualizado(s), {q_add} adicionado(s), total: {len(df_nova_m)} itens)"
+                            f"({q_upd} atualizado(s), {q_add} adicionado(s), total: {len(df_nova_m)} itens{suf_ag_ia})"
                         )
                         st.session_state["_manut_ia_flash"] = msg_res_m
-                        st.toast("Tabela de manutenção atualizada pela IA!", icon="🤖")
+                        st.toast("Tabela de manutenção e Agenda atualizadas pela IA!", icon="🤖")
                         st.rerun()
                     except Exception as exc_m:
                         st.error(f"Erro ao aplicar JSON na tabela: {exc_m}")
