@@ -45,8 +45,20 @@ CSS_GLOBAL = """
     html, body, [data-testid="stAppViewContainer"], [data-testid="stMain"], .block-container {
         overflow-anchor: none !important;
     }
-    header[data-testid="stHeader"] {
+    header[data-testid="stHeader"],
+    header[data-testid="stHeader"] > div {
         background: transparent !important;
+        pointer-events: none !important;
+    }
+    header[data-testid="stHeader"] [data-testid="stToolbar"],
+    header[data-testid="stHeader"] [data-testid="stToolbar"] *,
+    header[data-testid="stHeader"] [data-testid="stHeaderActionElements"],
+    header[data-testid="stHeader"] [data-testid="stHeaderActionElements"] *,
+    header[data-testid="stHeader"] [data-testid="stExpandSidebarButton"],
+    header[data-testid="stHeader"] [data-testid="stExpandSidebarButton"] *,
+    header[data-testid="stHeader"] button,
+    header[data-testid="stHeader"] a {
+        pointer-events: auto !important;
     }
     html body:not(#_cg) [data-testid="stAppViewContainer"],
     html body:not(#_cg) [data-testid="stApp"] {
@@ -216,12 +228,18 @@ CSS_GLOBAL = """
         position: sticky !important;
         top: 0 !important;
         z-index: 950 !important;
+        pointer-events: auto !important;
         background: rgba(2, 11, 24, 0.96) !important;
         backdrop-filter: blur(8px) !important;
         -webkit-backdrop-filter: blur(8px) !important;
         padding-top: 8px !important;
         padding-bottom: 2px !important;
         margin-top: 0 !important;
+    }
+    html body:not(#_cg) .cg-sticky-tablist button,
+    html body:not(#_cg) .cg-sticky-tablist [role="tab"] {
+        pointer-events: auto !important;
+        cursor: pointer !important;
     }
     .stTabs [data-baseweb="tab-border"],
     .stTabs [data-baseweb="tab-highlight"] {
