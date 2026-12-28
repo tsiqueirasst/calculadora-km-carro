@@ -1192,6 +1192,40 @@ CSS_GLOBAL = """
         border: 1px solid rgba(96, 165, 250, 0.36);
         color: #BAE6FD;
     }
+    .cg-ai-note {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        font-size: 0.86rem;
+        color: #93C5FD;
+        margin: 2px 0 10px 0;
+        line-height: 1.4;
+    }
+    .cg-ai-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1px 6px;
+        border-radius: 5px;
+        font-size: 0.74rem;
+        font-weight: 700;
+        color: #7DD3FC;
+        background: rgba(30, 58, 138, 0.55);
+        border: 1px solid rgba(56, 189, 248, 0.40);
+    }
+    .cg-ai-note strong {
+        color: #E2E8F0;
+        font-weight: 600;
+    }
+    .cg-ai-note code {
+        background: rgba(23, 37, 84, 0.72);
+        border: 1px solid rgba(96, 165, 250, 0.30);
+        color: #7DD3FC;
+        border-radius: 5px;
+        padding: 1px 6px;
+        font-size: 0.80rem;
+    }
     button[data-testid="stBaseButton-primary"],
     button[kind="primary"] {
         background: linear-gradient(90deg, #38BDF8 0%, #0EA5E9 50%, #0284C7 100%) !important;
@@ -2449,6 +2483,629 @@ def calcular_manutencao(df_raw: pd.DataFrame) -> pd.DataFrame:
     df["Custo / km (R$)"] = custo_km
     df["% do Total"] = np.where(total > 0, (custo_km / total) * 100.0, 0.0)
     return df
+
+
+# ==============================================================================
+# 3B. PONTE TAMPERMONKEY / GOOGLE AI STUDIO — ATUALIZAÇÃO DA MANUTENÇÃO POR IA
+# ==============================================================================
+_MODELOS_AI_STUDIO_FALLBACK: List[Dict[str, Any]] = [
+    {"id": "gemini-helium", "nome": "Gemini Helium", "free": True, "score": 4125},
+    {"id": "gemini-4-hydrogen", "nome": "Gemini 4 Hydrogen", "free": True, "score": 4100},
+    {"id": "gemini-3.8-flash", "nome": "Gemini 3.8 Flash", "free": True, "score": 3880},
+    {"id": "gemini-3.6-flash", "nome": "Gemini 3.6 Flash", "free": True, "score": 3680},
+    {"id": "gemini-3.5-flash-lite", "nome": "Gemini 3.5 Flash-Lite", "free": True, "score": 3520},
+    {"id": "gemini-3.1-flash-lite", "nome": "Gemini 3.1 Flash-Lite", "free": True, "score": 3120},
+    {"id": "gemini-4-carbon", "nome": "Gemini 4 Carbon", "free": False, "score": 4900},
+    {"id": "gemini-4-neon", "nome": "Gemini 4 Neon", "free": False, "score": 4700},
+]
+
+_EXCLUIR_MODELO_AI_TOKENS = (
+    "image", "banana", "tts", "transcribe", "live", "audio", "video",
+    "omni", "veo", "lyria", "music", "embed", "robotics", "decision",
+    "computer-use", "cyber", "translate", "gemma", "custom", "tuning",
+    "aqa", "bison", "gecko", "deep-research", "antigravity",
+)
+
+
+def _limpar_texto_celula_md(txt: str) -> str:
+    txt = re.sub(r"<[^>]+>", " ", txt or "")
+    txt = html.unescape(txt)
+    return re.sub(r"\s+", " ", txt).strip()
+
+
+def _pontuar_modelo_ai_studio(model_id: str, nome: str, preco_input: float) -> int:
+    mid = (model_id or "").lower()
+    nm = (nome or "").lower()
+    score = 0
+    m_ver = re.search(r"gemini-(\d+)(?:\.(\d+))?", mid)
+    if m_ver:
+        maj = int(m_ver.group(1))
+        min_v = int(m_ver.group(2)) if m_ver.group(2) else 0
+        score += maj * 1000 + min_v * 100
+    elif any(el in mid for el in ("helium", "hydrogen", "neon", "carbon", "argon")):
+        score += 4000
+    if "carbon" in mid:
+        score += 320
+    elif "neon" in mid:
+        score += 240
+    elif "helium" in mid:
+        score += 125
+    elif "hydrogen" in mid:
+        score += 100
+    if "pro" in mid and "flash" not in mid:
+        score += 180
+    elif "flash-lite" in mid or "flash lite" in nm:
+        score -= 40
+    elif "flash" in mid:
+        score += 60
+    if preco_input > 0:
+        score += min(500, int(round(preco_input * 40)))
+    if "preview" in mid or "exp" in mid:
+        score -= 25
+    return score
+
+
+def _parsear_modelos_pricing_md(md_text: str) -> List[Dict[str, Any]]:
+    if not md_text:
+        return []
+    secoes = re.split(r"(?m)^##\s+", md_text)
+    encontrados: Dict[str, Dict[str, Any]] = {}
+    for sec in secoes[1:]:
+        linhas = sec.splitlines()
+        if not linhas:
+            continue
+        titulo_raw = linhas[0].strip()
+        titulo = re.sub(r"\s*\{#[^}]+\}\s*$", "", titulo_raw)
+        titulo = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", titulo).strip()
+        titulo_low = titulo.lower()
+        if not titulo or not titulo_low.startswith("gemini"):
+            continue
+        if any(tok in titulo_low for tok in (
+            "deprecated", "shut down", "shutdown", "legacy", "tts", "live",
+            "translate", "transcribe", "image", "video", "music", "audio",
+            "decision", "nano banana", "veo", "lyria", "omni", "embedding",
+            "robotics", "cyber", "computer use", "gemma",
+        )):
+            continue
+        corpo = "\n".join(linhas[1:140])
+        cabecalho = corpo[:700]
+        if re.search(
+            r"\b(deprecated|shut\s*down|no longer available to select|automatically routed to)\b",
+            cabecalho,
+            re.I,
+        ):
+            continue
+        m_id = re.search(r"prompts/new_chat\?model=([a-z0-9][a-z0-9._-]{2,64})", cabecalho)
+        if not m_id:
+            m_id = re.search(r"`(gemini-[a-z0-9][a-z0-9._-]{1,64})`", cabecalho)
+        if not m_id:
+            continue
+        model_id = m_id.group(1).strip().lower()
+        if any(tok in model_id for tok in _EXCLUIR_MODELO_AI_TOKENS):
+            continue
+        if re.match(r"^gemini-(1\.|2\.0)", model_id) or model_id in encontrados:
+            continue
+        corpo_low = corpo.lower()
+        is_free: Optional[bool] = None
+        if re.search(r"not available on the free tier|paid tier only|requires?\s+(?:a\s+)?paid", corpo_low):
+            is_free = False
+        preco_input = 0.0
+        for tr_m in re.finditer(r"<tr[^>]*>(.*?)</tr>", corpo, re.S | re.I):
+            cels = [
+                _limpar_texto_celula_md(c)
+                for c in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", tr_m.group(1), re.S | re.I)
+            ]
+            if len(cels) >= 2 and "input price" in cels[0].lower():
+                free_cel = cels[1].lower()
+                if is_free is None:
+                    if "free of charge" in free_cel:
+                        is_free = True
+                    elif "not available" in free_cel or free_cel in ("-", "—", "n/a"):
+                        is_free = False
+                if len(cels) >= 3:
+                    precos = [float(p) for p in re.findall(r"\$(\d+(?:\.\d+)?)", cels[2])]
+                    if precos:
+                        preco_input = max(precos)
+                break
+        if is_free is None or preco_input == 0.0:
+            for ln in linhas[1:140]:
+                if "|" in ln and "input price" in ln.lower():
+                    cels = [_limpar_texto_celula_md(c) for c in ln.strip().strip("|").split("|")]
+                    if len(cels) >= 2:
+                        free_cel = cels[1].lower()
+                        if is_free is None:
+                            if "free of charge" in free_cel:
+                                is_free = True
+                            elif "not available" in free_cel or free_cel in ("-", "—", "n/a"):
+                                is_free = False
+                        if preco_input == 0.0 and len(cels) >= 3:
+                            precos = [float(p) for p in re.findall(r"\$(\d+(?:\.\d+)?)", cels[2])]
+                            if precos:
+                                preco_input = max(precos)
+                        break
+        encontrados[model_id] = {
+            "id": model_id,
+            "nome": titulo,
+            "free": bool(is_free),
+            "preco_input": preco_input,
+            "score": _pontuar_modelo_ai_studio(model_id, titulo, preco_input),
+        }
+    gratis = sorted([m for m in encontrados.values() if m["free"]], key=lambda m: (m["score"], m["id"]), reverse=True)
+    pagos = sorted([m for m in encontrados.values() if not m["free"]], key=lambda m: (m["score"], m["id"]), reverse=True)
+    return gratis + pagos
+
+
+@st.cache_data(ttl=21600, show_spinner=False)
+def obter_catalogo_modelos_ai_studio() -> Dict[str, Any]:
+    url_pricing = "https://aistudio.google.com/docs/pricing.md"
+    try:
+        req = urllib.request.Request(url_pricing, headers={"User-Agent": "calculadora-km-carro/1.0"})
+        with urllib.request.urlopen(req, timeout=4.5) as resp:
+            if getattr(resp, "status", 200) == 200:
+                md_text = resp.read().decode("utf-8", errors="replace")
+                modelos = _parsear_modelos_pricing_md(md_text)
+                if sum(1 for m in modelos if m.get("free")) >= 2:
+                    return {
+                        "modelos": modelos,
+                        "fonte": "online",
+                        "atualizado_em": datetime.now().strftime("%d/%m %H:%M"),
+                    }
+    except Exception:
+        pass
+    return {"modelos": list(_MODELOS_AI_STUDIO_FALLBACK), "fonte": "fallback", "atualizado_em": ""}
+
+
+def _remover_comentarios_fora_strings_ia(texto: str) -> str:
+    out: List[str] = []
+    i, n = 0, len(texto)
+    em_str = escapado = False
+    while i < n:
+        ch = texto[i]
+        if em_str:
+            out.append(ch)
+            if escapado:
+                escapado = False
+            elif ch == "\\":
+                escapado = True
+            elif ch == '"':
+                em_str = False
+            i += 1
+        elif ch == '"':
+            em_str = True
+            out.append(ch)
+            i += 1
+        elif ch == "/" and i + 1 < n and texto[i + 1] == "/":
+            i += 2
+            while i < n and texto[i] != "\n":
+                i += 1
+        elif ch == "/" and i + 1 < n and texto[i + 1] == "*":
+            i += 2
+            while i + 1 < n and not (texto[i] == "*" and texto[i + 1] == "/"):
+                i += 1
+            i += 2
+        else:
+            out.append(ch)
+            i += 1
+    return "".join(out)
+
+
+def _fechar_json_truncado_ia(texto: str) -> str:
+    pilha: List[str] = []
+    em_str = escapado = False
+    for ch in texto:
+        if em_str:
+            if escapado:
+                escapado = False
+            elif ch == "\\":
+                escapado = True
+            elif ch == '"':
+                em_str = False
+        else:
+            if ch == '"':
+                em_str = True
+            elif ch == "{":
+                pilha.append("}")
+            elif ch == "[":
+                pilha.append("]")
+            elif ch in ("}", "]") and pilha and pilha[-1] == ch:
+                pilha.pop()
+    res = texto.rstrip()
+    if em_str:
+        res += '"'
+    res = re.sub(r",\s*$", "", res)
+    if pilha:
+        res += "".join(reversed(pilha))
+    return res
+
+
+def _reparar_e_parsear_json_ia(texto_bruto: str) -> Tuple[Optional[Any], Optional[str]]:
+    if not texto_bruto or not isinstance(texto_bruto, str):
+        return None, "Cole um JSON válido antes de carregar."
+    txt = texto_bruto.lstrip("\ufeff").strip()
+    m_fence = re.search(r"```(?:json)?\s*([\s\S]*?)(?:```|$)", txt, re.IGNORECASE)
+    if m_fence and ("{" in m_fence.group(1) or "[" in m_fence.group(1)):
+        txt = m_fence.group(1).strip()
+    idx_obj, idx_arr = txt.find("{"), txt.find("[")
+    if idx_obj == -1 and idx_arr == -1:
+        return None, "Nenhum bloco JSON ({...} ou [...]) encontrado."
+    if idx_obj != -1 and (idx_arr == -1 or idx_obj < idx_arr):
+        txt = txt[idx_obj:]
+        ultimo = txt.rfind("}")
+    else:
+        txt = txt[idx_arr:]
+        ultimo = txt.rfind("]")
+    cand = txt[: ultimo + 1] if ultimo > 0 else txt
+    for tentativa in (cand, txt):
+        limpo = _remover_comentarios_fora_strings_ia(tentativa)
+        limpo = re.sub(r"\b(?:NaN|-?Infinity|undefined)\b", "null", limpo)
+        limpo = re.sub(r",(\s*[}\]])", r"\1", limpo)
+        try:
+            return json.loads(limpo), None
+        except json.JSONDecodeError:
+            rep = re.sub(r",(\s*[}\]])", r"\1", _fechar_json_truncado_ia(limpo))
+            try:
+                return json.loads(rep), None
+            except json.JSONDecodeError:
+                pass
+    return None, "Não foi possível ler/reparar o JSON retornado pela IA."
+
+
+def _montar_prompt_manutencao_ia(
+    veiculo_nome: str,
+    km_atual: float,
+    df_manut_atual: pd.DataFrame,
+    modo_aplicacao: str = "atualizar",
+    obs_extra: str = "",
+) -> str:
+    hoje_str = datetime.now().strftime("%d/%m/%Y")
+    veic_limpo = str(veiculo_nome or "").strip() or "Carro de passeio flex no Brasil"
+    itens_atuais_lista: List[str] = []
+    if not df_manut_atual.empty and "Item" in df_manut_atual.columns:
+        for _, row in df_manut_atual.iterrows():
+            nm = _texto_limpo_celula(row.get("Item"))
+            if nm:
+                itens_atuais_lista.append(nm)
+    bloco_itens = (
+        "\n".join(f"- {nm}" for nm in itens_atuais_lista)
+        if itens_atuais_lista
+        else "- (Tabela vazia: crie uma lista completa de manutenção preventiva)"
+    )
+    if modo_aplicacao == "substituir":
+        regra_modo = (
+            "MODO SUBSTITUIR TABELA COMPLETA: Retorne TODOS os itens de manutenção preventiva recomendados "
+            f"para o veículo **{veic_limpo}** (mantendo os itens essenciais da lista atual e adaptando/removendo o que não se aplicar — ex.: se usar corrente de comando no lugar de correia dentada, explique na Observação ou substitua corretamente)."
+        )
+    elif modo_aplicacao == "adicionar":
+        regra_modo = (
+            "MODO ADICIONAR NOVOS ITENS: Retorne itens de manutenção preventiva específicos/importantes para o "
+            f"**{veic_limpo}** que ainda NÃO estão na lista abaixo."
+        )
+    else:
+        regra_modo = (
+            f"MODO ATUALIZAR TODOS OS ITENS: Retorne TODOS os {len(itens_atuais_lista)} itens da lista abaixo "
+            f"com preços reais atualizados no Brasil, intervalos em km e prazos de tempo específicos para o **{veic_limpo}** "
+            "(mantenha exatamente o nome de cada item em \"Item\" para casar automaticamente com a tabela)."
+        )
+    bloco_obs = f"\nPREFERÊNCIAS / CONTEXTO DO USUÁRIO: {obs_extra.strip()}\n" if obs_extra.strip() else ""
+    return (
+        f"Ative a pesquisa na web (Google Search) e atualize a tabela completa de manutenção preventiva automotiva no Brasil "
+        f"(data de referência: {hoje_str}) para o seguinte veículo:\n"
+        f"VEÍCULO: {veic_limpo}\n"
+        f"QUILOMETRAGEM ATUAL: {fmt_num(km_atual, 0)} km\n"
+        f"{bloco_obs}\n"
+        f"{regra_modo}\n\n"
+        "REGRAS DE PRECISÃO:\n"
+        "1. Pesquise preços médios reais NO BRASIL (peça de boa qualidade/OEM + mão de obra média em oficina independente, salvo indicação contrária acima).\n"
+        "2. Respeite as características técnicas REAIS deste modelo/motor/ano/câmbio:\n"
+        "   - Óleo (viscosidade, norma e litros), velas (convencional/irídio), correia dentada vs. corrente de comando, direção hidráulica vs. elétrica, freio traseiro tambor vs. disco, câmbio manual vs. automático/CVT/DSG, medida típica de pneu e bateria (Ah).\n"
+        "   - Se algum item da lista não se aplicar ao carro (ex.: correia dentada em motor com corrente, ou óleo de direção hidráulica em direção elétrica), coloque `\"Preço (R$)\": 0` e explique claramente em `\"Observação\"`.\n"
+        "3. `\"Preço (R$)\"` deve ser número puro em reais (ex.: 320.00, sem \"R$\").\n"
+        "4. `\"Intervalo (km)\"` deve ser número inteiro em km (ex.: 10000, 40000).\n"
+        "5. `\"Tempo\"` deve ser texto curto (ex.: \"15 dias\", \"6 meses\", \"1 ano\", \"2 a 3 anos\", \"5 anos\").\n"
+        "6. `\"Observação\"` deve ser objetiva e útil para este carro específico (especificação técnica, sintomas ou dica de economia).\n"
+        "7. Retorne EXCLUSIVAMENTE um bloco JSON válido dentro de ```json ... ``` (sem texto fora do JSON, sem comentários // e sem NaN).\n"
+        "8. Compacte cada objeto em 1 linha dentro de `\"dados\"` para não truncar a resposta. Se a lista ficar muito extensa, use `\"paginacao\"` com `\"tem_mais\": true` e entregue em lotes de ~30 itens.\n\n"
+        "LISTA ATUAL DE ITENS DA TABELA:\n"
+        f"{bloco_itens}\n\n"
+        "SCHEMA JSON OBRIGATÓRIO:\n"
+        "{\n"
+        f'  "titulo": "Manutenção Preventiva — {veic_limpo}",\n'
+        '  "veiculo": "Nome/versão pesquisada",\n'
+        '  "data_referencia": "Mês/Ano da pesquisa",\n'
+        '  "resumo": "Resumo curto das características deste veículo e critérios de preço",\n'
+        '  "fontes": ["Mercado Livre / AutoPeças / Tabelas de Revisão / Fóruns especializados"],\n'
+        '  "dados": [\n'
+        '    {"Item": "Nome exato do item", "Preço (R$)": 320.00, "Intervalo (km)": 10000, "Tempo": "1 ano", "Observação": "Especificação e dica para este carro"}\n'
+        "  ],\n"
+        '  "paginacao": {"etapa_atual": 1, "total_etapas_estimado": 1, "tem_mais": false, "proximo_recorte": ""}\n'
+        "}"
+    )
+
+
+def _aplicar_json_manutencao_ia(
+    obj_parsed: Any,
+    df_atual: pd.DataFrame,
+    veiculo_nome: str,
+    modo_aplicacao: str = "atualizar",
+) -> Tuple[pd.DataFrame, int, int, str]:
+    itens_raw: List[Any] = []
+    meta_resumo = ""
+    meta_data_ref = ""
+    if isinstance(obj_parsed, list):
+        itens_raw = obj_parsed
+    elif isinstance(obj_parsed, dict):
+        meta_resumo = _texto_limpo_celula(obj_parsed.get("resumo") or obj_parsed.get("resumo_contexto") or "")
+        meta_data_ref = _texto_limpo_celula(obj_parsed.get("data_referencia") or "")
+        for chave_lista in ("dados", "itens", "items", "data", "manutencao"):
+            if isinstance(obj_parsed.get(chave_lista), list):
+                itens_raw = obj_parsed[chave_lista]
+                break
+    if not itens_raw:
+        raise ValueError("O JSON não contém a lista de itens em 'dados' ou 'itens'.")
+
+    def _pegar(d: Dict[str, Any], aliases: Tuple[str, ...]) -> Any:
+        mapa_low = {_norm_busca(k): v for k, v in d.items()}
+        for al in aliases:
+            val = mapa_low.get(_norm_busca(al))
+            if val is not None:
+                return val
+        return None
+
+    novos_registros: List[Dict[str, Any]] = []
+    for r in itens_raw:
+        if not isinstance(r, dict):
+            continue
+        item_nm = _texto_limpo_celula(_pegar(r, ("Item", "Item de manutenção", "item", "nome", "servico", "serviço", "descricao")))
+        if not item_nm:
+            continue
+        preco_val = _parse_brl(_pegar(r, ("Preço (R$)", "preco", "preço", "valor", "custo", "price", "preco_brl")))
+        km_raw = _pegar(r, ("Intervalo (km)", "Km que será rodado", "intervalo_km", "km", "intervalo", "quilometragem"))
+        if km_raw is None or str(km_raw).strip() == "":
+            km_val = 0.0
+        elif isinstance(km_raw, (int, float, np.integer, np.floating)):
+            km_val = 0.0 if (math.isnan(float(km_raw)) or math.isinf(float(km_raw))) else max(0.0, float(km_raw))
+        else:
+            km_s = re.sub(r"[^\d.,]", "", str(km_raw))
+            km_val = _parse_brl(km_s)
+        tempo_val = _texto_limpo_celula(_pegar(r, ("Tempo", "tempo", "prazo", "validade", "periodicidade")))
+        obs_val = _texto_limpo_celula(_pegar(r, ("Observação", "observacao", "obs", "detalhes", "nota", "notas")))
+        novos_registros.append({
+            "Item": item_nm,
+            "Preço (R$)": round(float(preco_val), 2),
+            "Intervalo (km)": round(float(km_val), 0),
+            "Tempo": tempo_val,
+            "Observação": obs_val,
+        })
+    if not novos_registros:
+        raise ValueError("Nenhum item válido encontrado no JSON.")
+
+    cols_extras = [c for c in df_atual.columns if c not in ("Item", "Preço (R$)", "Intervalo (km)", "Tempo", "Observação")]
+    qtd_upd = 0
+    qtd_add = 0
+
+    if modo_aplicacao == "substituir" or df_atual.empty:
+        df_res = pd.DataFrame(novos_registros)
+        for ce in cols_extras:
+            df_res[ce] = np.nan if pd.api.types.is_numeric_dtype(df_atual[ce]) else ""
+        qtd_add = len(df_res)
+    else:
+        df_res = df_atual.copy()
+        for col_ob in ("Item", "Preço (R$)", "Intervalo (km)", "Tempo", "Observação"):
+            if col_ob not in df_res.columns:
+                df_res[col_ob] = 0.0 if col_ob in ("Preço (R$)", "Intervalo (km)") else ""
+        idx_canon: Dict[str, Any] = {}
+        idx_norm: Dict[str, Any] = {}
+        for idx_r, row_r in df_res.iterrows():
+            nm_r = _texto_limpo_celula(row_r.get("Item"))
+            if nm_r:
+                idx_canon[_chave_canonica_item(nm_r)] = idx_r
+                idx_norm[_norm_busca(nm_r)] = idx_r
+        linhas_add: List[Dict[str, Any]] = []
+        for reg in novos_registros:
+            k_n = _norm_busca(reg["Item"])
+            k_c = _chave_canonica_item(reg["Item"])
+            alvo_idx = idx_norm.get(k_n)
+            if alvo_idx is None:
+                alvo_idx = idx_canon.get(k_c)
+            if alvo_idx is not None:
+                if modo_aplicacao == "atualizar":
+                    df_res.at[alvo_idx, "Preço (R$)"] = reg["Preço (R$)"]
+                    if reg["Intervalo (km)"] > 0:
+                        df_res.at[alvo_idx, "Intervalo (km)"] = reg["Intervalo (km)"]
+                    if reg["Tempo"]:
+                        df_res.at[alvo_idx, "Tempo"] = reg["Tempo"]
+                    if reg["Observação"]:
+                        df_res.at[alvo_idx, "Observação"] = reg["Observação"]
+                    qtd_upd += 1
+            else:
+                nova_l = dict(reg)
+                for ce in cols_extras:
+                    nova_l[ce] = np.nan if pd.api.types.is_numeric_dtype(df_res[ce]) else ""
+                linhas_add.append(nova_l)
+                idx_norm[k_n] = -1
+                idx_canon[k_c] = -1
+                qtd_add += 1
+        if linhas_add:
+            df_res = pd.concat([df_res, pd.DataFrame(linhas_add)], ignore_index=True)
+
+    df_res["Preço (R$)"] = df_res["Preço (R$)"].apply(_parse_brl).astype(float)
+    df_res["Intervalo (km)"] = pd.to_numeric(df_res["Intervalo (km)"], errors="coerce").fillna(0.0).astype(float)
+    for col_t in ("Item", "Tempo", "Observação"):
+        df_res[col_t] = df_res[col_t].apply(_texto_limpo_celula)
+
+    info_resumo = f"IA ({meta_data_ref or datetime.now().strftime('%m/%Y')})"
+    if meta_resumo:
+        info_resumo = f"{info_resumo} — {meta_resumo}"
+    return df_res, qtd_upd, qtd_add, info_resumo
+
+
+def _renderizar_ponte_tampermonkey_manut(
+    prompt_texto: str,
+    veiculo_nome: str,
+    qtd_itens: int,
+    obs_usuario: str = "",
+) -> None:
+    seq = int(st.session_state.get("_manut_ia_bridge_seq") or 1)
+    catalogo_ai = obter_catalogo_modelos_ai_studio()
+    modelos_cat = catalogo_ai.get("modelos") or _MODELOS_AI_STUDIO_FALLBACK
+    modelos_gratis = [m for m in modelos_cat if m.get("free")]
+    modelos_pagos = [m for m in modelos_cat if not m.get("free")]
+    ids_gratis = [m["id"] for m in modelos_gratis]
+    mapa_nomes = {m["id"]: m["nome"] for m in modelos_cat}
+
+    pulados = [mid for mid in (st.session_state.get("_manut_ai_pulados") or []) if mid in ids_gratis]
+    fila_disp = [mid for mid in ids_gratis if mid not in pulados]
+    if not fila_disp and ids_gratis:
+        pulados = []
+        fila_disp = list(ids_gratis)
+        st.session_state["_manut_ai_pulados"] = []
+
+    topo_gratis = fila_disp[0] if fila_disp else ""
+    topo_nome = mapa_nomes.get(topo_gratis, topo_gratis)
+
+    opcoes_mod: List[Tuple[str, str]] = [
+        ("auto_free", f"⚡ Auto — Melhor IA grátis ({topo_nome})" if topo_nome else "⚡ Auto — Melhor IA grátis")
+    ]
+    for idx_g, m in enumerate(modelos_gratis):
+        opcoes_mod.append((m["id"], f"{m['nome']}{' · #1 grátis' if idx_g == 0 else ' · Grátis'}"))
+    for m in modelos_pagos:
+        opcoes_mod.append((m["id"], f"{m['nome']} · Pago / Plano"))
+    opcoes_mod.append(("", "Padrão do AI Studio (sem fixar modelo)"))
+
+    cods_mod = [m[0] for m in opcoes_mod]
+    nomes_mod = {m[0]: m[1] for m in opcoes_mod}
+    mod_atual = st.session_state.get("_manut_ai_modelo", "auto_free")
+    if mod_atual not in cods_mod:
+        mod_atual = "auto_free"
+
+    c_sel, c_skip, c_ref = st.columns([5.0, 1.0, 0.6], vertical_alignment="bottom")
+    modelo_sel = c_sel.selectbox(
+        "Modelo no Google AI Studio",
+        options=cods_mod,
+        index=cods_mod.index(mod_atual),
+        format_func=lambda c: nomes_mod.get(c, c),
+        key="sel_modelo_ai_manut",
+        help="Sincronizado automaticamente com os modelos grátis ativos do Google AI Studio (cache de 6h).",
+    )
+    st.session_state["_manut_ai_modelo"] = modelo_sel
+
+    if modelo_sel == "auto_free":
+        modelo_efetivo, fila_envio, modelo_modo = topo_gratis, list(fila_disp), "auto_free"
+    elif modelo_sel in ids_gratis:
+        modelo_efetivo = modelo_sel
+        fila_envio = [modelo_sel] + [mid for mid in fila_disp if mid != modelo_sel]
+        modelo_modo = "fixo_com_fallback"
+    else:
+        modelo_efetivo = modelo_sel
+        fila_envio = [modelo_sel] if modelo_sel else list(fila_disp)
+        modelo_modo = "fixo"
+
+    def _pular_mod_manut() -> None:
+        st.session_state["_manut_ia_exp_aberto"] = True
+        p = list(st.session_state.get("_manut_ai_pulados") or [])
+        if modelo_efetivo and modelo_efetivo not in p:
+            p.append(modelo_efetivo)
+        if ids_gratis and all(mid in p for mid in ids_gratis):
+            p = []
+        st.session_state["_manut_ai_pulados"] = p
+        st.session_state["_manut_ai_modelo"] = "auto_free"
+        st.session_state.pop("sel_modelo_ai_manut", None)
+
+    def _atualizar_mods_manut() -> None:
+        st.session_state["_manut_ia_exp_aberto"] = True
+        obter_catalogo_modelos_ai_studio.clear()
+        st.session_state["_manut_ai_pulados"] = []
+
+    c_skip.button(
+        "⏭️ Próximo",
+        key="btn_skip_modelo_ai_manut",
+        use_container_width=True,
+        disabled=len(ids_gratis) < 2,
+        on_click=_pular_mod_manut,
+        help="Se acabarem os tokens do modelo atual, desça para o próximo modelo grátis.",
+    )
+    c_ref.button(
+        "🔄",
+        key="btn_ref_modelos_ai_manut",
+        use_container_width=True,
+        on_click=_atualizar_mods_manut,
+        help="Atualizar lista de modelos grátis do Google AI Studio.",
+    )
+
+    if fila_disp:
+        fila_txt = " → ".join(mapa_nomes.get(mid, mid) for mid in fila_disp)
+        origem_txt = f"sync online {catalogo_ai.get('atualizado_em', '')}" if catalogo_ai.get("fonte") == "online" else "lista reserva"
+        pul_txt = f" · pulados: {', '.join(mapa_nomes.get(mid, mid) for mid in pulados)}" if pulados else ""
+        st.caption(f"🎯 Fila grátis ({origem_txt}) · ativo: `{modelo_efetivo}`{pul_txt}: {fila_txt}")
+
+    url_ai = (
+        f"https://aistudio.google.com/prompts/new_chat?model={modelo_efetivo}#tm_estudio_auto=1"
+        if modelo_efetivo
+        else "https://aistudio.google.com/prompts/new_chat#tm_estudio_auto=1"
+    )
+    sig_hash = hashlib.md5(f"{seq}|{veiculo_nome}|{modelo_efetivo}|{len(prompt_texto)}|{prompt_texto[:200]}".encode("utf-8")).hexdigest()[:12]
+    payload_bridge = {
+        "sig": sig_hash,
+        "load_seq": seq,
+        "target_app": "calculadora-km-carro",
+        "modo_envio": "manutencao_veiculo",
+        "tema": f"Manutenção: {veiculo_nome[:65]}",
+        "veiculo": veiculo_nome,
+        "paises_lote": max(1, int(qtd_itens)),
+        "total_paises": max(1, int(qtd_itens)),
+        "lote_atual": 1,
+        "total_lotes": 1,
+        "concluido": False,
+        "pedido_usuario": obs_usuario.strip(),
+        "prompt": prompt_texto,
+        "imagens": [],
+        "modelo": modelo_efetivo,
+        "modelo_modo": modelo_modo,
+        "modelo_selecionado": modelo_efetivo,
+        "modelos_fila": fila_envio,
+        "url_ai": url_ai,
+    }
+    json_seguro = json.dumps(payload_bridge, ensure_ascii=False).replace("</", "<\\/")
+    label_btn = html.escape(f"🚀 Abrir Google AI Studio e Pesquisar Preços: {veiculo_nome[:52]} ↗")
+    html_comp = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8" />
+      <style>
+        body {{ margin: 0; padding: 3px 1px; background: transparent; font-family: system-ui, -apple-system, sans-serif; }}
+        .btn-ai {{
+          display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+          width: 100%; box-sizing: border-box; padding: 12px 18px; border-radius: 10px;
+          background: linear-gradient(180deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0) 46%), linear-gradient(90deg, #0EA5E9 0%, #2563EB 52%, #1D4ED8 100%);
+          color: #FFFFFF; font-weight: 700; font-size: 14px; text-decoration: none;
+          border: 1px solid rgba(125,211,252,0.65);
+          box-shadow: 0 4px 18px rgba(14,165,233,0.42), inset 0 1px 0 rgba(255,255,255,0.32);
+          cursor: pointer; transition: filter 0.15s ease;
+        }}
+        .btn-ai:hover {{ filter: brightness(1.09); }}
+      </style>
+    </head>
+    <body>
+      <script id="cg-estudio-pr-data" type="application/json">{json_seguro}</script>
+      <a id="lnk-ai-cg-estudio" class="btn-ai" href="{url_ai}" data-model="{html.escape(modelo_efetivo, quote=True)}" data-model-mode="{html.escape(modelo_modo, quote=True)}" target="_blank" rel="noopener noreferrer">{label_btn}</a>
+      <script>
+        (function () {{
+          var lnk = document.getElementById("lnk-ai-cg-estudio");
+          var dataEl = document.getElementById("cg-estudio-pr-data");
+          if (!lnk || !dataEl) return;
+          lnk.addEventListener("pointerdown", function () {{
+            try {{
+              var ae = window.parent.document.activeElement;
+              if (ae && (ae.tagName === "TEXTAREA" || ae.tagName === "INPUT") && ae.blur) ae.blur();
+            }} catch (_) {{}}
+          }}, true);
+        }})();
+      </script>
+    </body>
+    </html>
+    """
+    components.html(html_comp, height=58)
 
 
 TOLL_PASS_OPCOES: Dict[str, str] = {
