@@ -3039,9 +3039,9 @@ def _renderizar_ponte_tampermonkey_manut(
         st.caption(f"🎯 Fila grátis ({origem_txt}) · ativo: `{modelo_efetivo}`{pul_txt}: {fila_txt}")
 
     url_ai = (
-        f"https://aistudio.google.com/prompts/new_chat?model={modelo_efetivo}#tm_estudio_auto=1"
+        f"https://aistudio.google.com/prompts/new_chat?model={modelo_efetivo}#tm_manut_auto=1"
         if modelo_efetivo
-        else "https://aistudio.google.com/prompts/new_chat#tm_estudio_auto=1"
+        else "https://aistudio.google.com/prompts/new_chat#tm_manut_auto=1"
     )
     sig_hash = hashlib.md5(f"{seq}|{veiculo_nome}|{modelo_efetivo}|{len(prompt_texto)}|{prompt_texto[:200]}".encode("utf-8")).hexdigest()[:12]
     payload_bridge = {
@@ -3087,12 +3087,12 @@ def _renderizar_ponte_tampermonkey_manut(
       </style>
     </head>
     <body>
-      <script id="cg-estudio-pr-data" type="application/json">{json_seguro}</script>
-      <a id="lnk-ai-cg-estudio" class="btn-ai" href="{url_ai}" data-model="{html.escape(modelo_efetivo, quote=True)}" data-model-mode="{html.escape(modelo_modo, quote=True)}" target="_blank" rel="noopener noreferrer">{label_btn}</a>
+      <script id="km-manut-pr-data" type="application/json">{json_seguro}</script>
+      <a id="lnk-ai-km-manut" class="btn-ai" href="{url_ai}" data-model="{html.escape(modelo_efetivo, quote=True)}" data-model-mode="{html.escape(modelo_modo, quote=True)}" target="_blank" rel="noopener noreferrer">{label_btn}</a>
       <script>
         (function () {{
-          var lnk = document.getElementById("lnk-ai-cg-estudio");
-          var dataEl = document.getElementById("cg-estudio-pr-data");
+          var lnk = document.getElementById("lnk-ai-km-manut");
+          var dataEl = document.getElementById("km-manut-pr-data");
           if (!lnk || !dataEl) return;
           lnk.addEventListener("pointerdown", function () {{
             try {{
