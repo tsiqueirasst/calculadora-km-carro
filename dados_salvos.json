@@ -1,6 +1,6 @@
 {
   "versao": 2,
-  "salvo_em": "2026-12-28T18:21:50",
+  "salvo_em": "2026-12-28T18:24:52",
   "cfg": {
     "veiculo": "FORD FOCUS HATCH 1.6 2013",
     "km_atual": 226000.0,
@@ -1072,12 +1072,17 @@
   "historico_enderecos": [
     {
       "endereco": "Rua Nege Cury, 188, Jardim Brasil, Araçatuba - São Paulo",
-      "numero": "188",
-      "usado_em": "23/12 06:39"
+      "numero": "",
+      "usado_em": "28/12 18:24"
     },
     {
       "endereco": "Rua João Velasco de Andrade, Santa Mônica, Uberlândia - Minas Gerais",
       "numero": "430",
+      "usado_em": "28/12 18:24"
+    },
+    {
+      "endereco": "Rua Nege Cury, 188, Jardim Brasil, Araçatuba - São Paulo",
+      "numero": "188",
       "usado_em": "23/12 06:39"
     },
     {
