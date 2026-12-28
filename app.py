@@ -4146,25 +4146,44 @@ def main() -> None:
             pct_cid = 100 - pct_rod
             km_r = km_v * (pct_rod / 100.0)
             km_c = km_v * (pct_cid / 100.0)
-            tot_misto_gas = km_c * km_cid_gas_cm + km_r * km_rod_gas_cm + ped
-            tot_misto_eta = km_c * km_cid_eta_cm + km_r * km_rod_eta_cm + ped
-            econ = abs(tot_misto_gas - tot_misto_eta)
-            eta_vence = tot_misto_eta < tot_misto_gas
+            tot_misto_gas_sm = km_c * km_cid_gas + km_r * km_rod_gas + ped
+            tot_misto_eta_sm = km_c * km_cid_eta + km_r * km_rod_eta + ped
+            tot_misto_gas_cm = km_c * km_cid_gas_cm + km_r * km_rod_gas_cm + ped
+            tot_misto_eta_cm = km_c * km_cid_eta_cm + km_r * km_rod_eta_cm + ped
+            manut_misto = max(0.0, tot_misto_gas_cm - tot_misto_gas_sm)
+            econ = abs(tot_misto_gas_cm - tot_misto_eta_cm)
+            eta_vence = tot_misto_eta_cm < tot_misto_gas_cm
             melhor_misto = "Etanol" if eta_vence else "Gasolina"
+            cor_sub_gas = "#A7F3D0" if not eta_vence else "#93C5FD"
+            cor_sub_eta = "#A7F3D0" if eta_vence else "#93C5FD"
+            cor_div_gas = "rgba(52, 211, 153, 0.25)" if not eta_vence else "rgba(56, 189, 248, 0.22)"
+            cor_div_eta = "rgba(52, 211, 153, 0.25)" if eta_vence else "rgba(56, 189, 248, 0.22)"
             st.markdown(
                 f"""
                 <div class="cg-misto-grid">
                     <div class="cg-misto-card {'win' if not eta_vence else ''}">
                         <div class="cg-misto-label">Gasolina ({pct_cid}% cid. / {pct_rod}% rod.)</div>
-                        <div class="cg-misto-val">{fmt_brl(tot_misto_gas, 2)}</div>
+                        <div style="font-size:0.75rem;color:{cor_sub_gas};margin-top:4px;opacity:0.9;">Com manutenção</div>
+                        <div class="cg-misto-val" style="margin-top:2px;">{fmt_brl(tot_misto_gas_cm, 2)}</div>
+                        <div style="border-top:1px solid {cor_div_gas};margin:8px 0 6px 0;"></div>
+                        <div style="font-size:0.75rem;color:{cor_sub_gas};opacity:0.88;">Sem manutenção</div>
+                        <div style="font-size:1.12rem;font-weight:700;color:#E2E8F0;font-variant-numeric:tabular-nums;margin-top:2px;">{fmt_brl(tot_misto_gas_sm, 2)}</div>
                     </div>
                     <div class="cg-misto-card {'win' if eta_vence else ''}">
                         <div class="cg-misto-label">Etanol ({pct_cid}% cid. / {pct_rod}% rod.)</div>
-                        <div class="cg-misto-val">{fmt_brl(tot_misto_eta, 2)}</div>
+                        <div style="font-size:0.75rem;color:{cor_sub_eta};margin-top:4px;opacity:0.9;">Com manutenção</div>
+                        <div class="cg-misto-val" style="margin-top:2px;">{fmt_brl(tot_misto_eta_cm, 2)}</div>
+                        <div style="border-top:1px solid {cor_div_eta};margin:8px 0 6px 0;"></div>
+                        <div style="font-size:0.75rem;color:{cor_sub_eta};opacity:0.88;">Sem manutenção</div>
+                        <div style="font-size:1.12rem;font-weight:700;color:#E2E8F0;font-variant-numeric:tabular-nums;margin-top:2px;">{fmt_brl(tot_misto_eta_sm, 2)}</div>
                     </div>
                     <div class="cg-misto-card win">
                         <div class="cg-misto-label">Economia escolhendo {melhor_misto}</div>
-                        <div class="cg-misto-val">{fmt_brl(econ, 2)}</div>
+                        <div style="font-size:0.75rem;color:#A7F3D0;margin-top:4px;opacity:0.9;">Igual com ou sem manutenção</div>
+                        <div class="cg-misto-val" style="margin-top:2px;">{fmt_brl(econ, 2)}</div>
+                        <div style="border-top:1px solid rgba(52, 211, 153, 0.25);margin:8px 0 6px 0;"></div>
+                        <div style="font-size:0.75rem;color:#A7F3D0;opacity:0.88;">Custo de manutenção</div>
+                        <div style="font-size:1.12rem;font-weight:700;color:#E2E8F0;font-variant-numeric:tabular-nums;margin-top:2px;">{fmt_brl(manut_misto, 2)}</div>
                     </div>
                 </div>
                 """,
