@@ -1047,6 +1047,17 @@ CSS_GLOBAL = """
         margin: 8px 0 16px 0;
         box-sizing: border-box;
     }
+    .cg-tbl-scrollable-y {
+        max-height: 440px !important;
+        overflow-y: auto !important;
+        overflow-x: auto !important;
+    }
+    .cg-tbl-scrollable-y thead th {
+        position: sticky !important;
+        top: 0 !important;
+        z-index: 5 !important;
+        box-shadow: 0 2px 4px rgba(2, 6, 23, 0.4) !important;
+    }
     table.cg-tbl {
         width: 100%;
         border-collapse: collapse;
@@ -5150,119 +5161,75 @@ def main() -> None:
                 unsafe_allow_html=True,
             )
 
-        # Monta registros para as duas tabelas lado a lado
-        linhas_tempo_html: List[str] = []
-        linhas_km_html: List[str] = []
+        # Monta registros para a tabela unificada da Agenda
+        linhas_agenda_html: List[str] = []
         ag_export_rows: List[Dict[str, Any]] = []
 
-        # Ordenação inicial: Tempo por dias restantes; Km por km restante
-        regs_tempo = sorted(
-            registros_ag,
-            key=lambda r: (
-                0 if (r["dias_faltam"] is not None and r["dias_faltam"] < 0) else (1 if r["dias_faltam"] is not None else 2),
-                r["dias_faltam"] if r["dias_faltam"] is not None else float("inf"),
-                _norm_busca(r["item_s"]),
-            ),
-        )
-        regs_km = sorted(
-            registros_ag,
-            key=lambda r: (
-                0 if (r["falta_km"] is not None and r["falta_km"] < 0) else (1 if r["falta_km"] is not None else 2),
-                r["falta_km"] if r["falta_km"] is not None else float("inf"),
-                _norm_busca(r["item_s"]),
-            ),
-        )
-
-        for reg in regs_tempo:
+        # Ordenação inicial: registros_ag já vêm ordenados por urgência (Vencidos -> Próximos -> Em dia -> A definir)
+        for reg in registros_ag:
             sv_item = html.escape(_norm_busca(reg["item_s"]))
+            sv_status_km = str(reg["falta_km"]) if reg["falta_km"] is not None else ""
+            sv_dias = str(reg["dias_faltam"]) if reg["dias_faltam"] is not None else ""
+            sv_km_ult = str(reg["km_ult_val"]) if reg["km_ult_val"] is not None else ""
+            sv_prox_km = str(reg["prox_val"]) if reg["prox_val"] is not None else ""
             sv_acada = str(reg["meses_val"]) if reg["meses_val"] is not None else ""
             sv_ult_dt = html.escape(reg["ult_dt_iso"])
             sv_prox_dt = html.escape(reg["prox_dt_iso"])
-            sv_dias = str(reg["dias_faltam"]) if reg["dias_faltam"] is not None else ""
-            linhas_tempo_html.append(
+            sv_obs = html.escape(_norm_busca(reg["obs_s"]))
+            obs_val_txt = html.escape(reg["obs_s"]) if reg["obs_s"] else "—"
+
+            linhas_agenda_html.append(
                 f"<tr>"
                 f'<td data-sort-val="{sv_item}"><strong>{html.escape(reg["item_s"])}</strong></td>'
+                f'<td class="cg-center" data-sort-val="{sv_status_km}">{reg["badge_geral"]}</td>'
+                f'<td class="cg-center" data-sort-val="{sv_dias}">{reg["tempo_badge_html"]}</td>'
+                f'<td class="cg-center" data-sort-val="{sv_km_ult}">{html.escape(reg["km_ult_txt"])}</td>'
+                f'<td class="cg-center" data-sort-val="{sv_prox_km}">{html.escape(reg["prox_km_txt"])}</td>'
                 f'<td class="cg-center" data-sort-val="{sv_acada}">{html.escape(reg["cada_txt"])}</td>'
                 f'<td class="cg-center" data-sort-val="{sv_ult_dt}">{html.escape(reg["ult_dt_txt"])}</td>'
                 f'<td class="cg-center" data-sort-val="{sv_prox_dt}">{html.escape(reg["prox_dt_txt"])}</td>'
-                f'<td class="cg-center" data-sort-val="{sv_dias}">{reg["tempo_badge_html"]}</td>'
-                f"</tr>"
-            )
-
-        for reg in regs_km:
-            sv_item = html.escape(_norm_busca(reg["item_s"]))
-            sv_km_ult = str(reg["km_ult_val"]) if reg["km_ult_val"] is not None else ""
-            sv_prox_km = str(reg["prox_val"]) if reg["prox_val"] is not None else ""
-            sv_status_km = str(reg["falta_km"]) if reg["falta_km"] is not None else ""
-            obs_cell = f'<td data-sort-val="{html.escape(_norm_busca(reg["obs_s"]))}">{html.escape(reg["obs_s"]) if reg["obs_s"] else "—"}</td>' if tem_obs_ag else ""
-            linhas_km_html.append(
-                f"<tr>"
-                f'<td data-sort-val="{sv_item}"><strong>{html.escape(reg["item_s"])}</strong></td>'
-                f'<td class="cg-center" data-sort-val="{sv_km_ult}">{html.escape(reg["km_ult_txt"])}</td>'
-                f'<td class="cg-center" data-sort-val="{sv_prox_km}">{html.escape(reg["prox_km_txt"])}</td>'
-                f'<td class="cg-center" data-sort-val="{sv_status_km}">{reg["badge_geral"]}</td>'
-                f'{obs_cell}'
+                f'<td data-sort-val="{sv_obs}">{obs_val_txt}</td>'
                 f"</tr>"
             )
 
         for reg in registros_ag:
             row_exp: Dict[str, Any] = {
                 "Item": reg["item_s"],
-                "A cada": reg["cada_txt"],
-                "Última Troca (Data)": reg["ult_dt_txt"],
-                "Próxima Data": reg["prox_dt_txt"],
+                "Status Geral": reg["status_txt"],
                 "Tempo Restante": reg["tempo_status_txt"],
                 "Km na Troca": reg["km_ult_val"],
                 "Próxima Troca (km)": reg["prox_val"],
-                "Status Geral": reg["status_txt"],
+                "A cada": reg["cada_txt"],
+                "Última Troca (Data)": reg["ult_dt_txt"],
+                "Próxima Troca (Data)": reg["prox_dt_txt"],
+                "Observação": reg["obs_s"],
             }
-            if tem_obs_ag:
-                row_exp["Data / Observação"] = reg["obs_s"]
             for ce in cols_ag_extras_prev:
                 row_exp[ce] = reg["extras_vals"].get(ce)
             ag_export_rows.append(row_exp)
         df_agenda_calc = pd.DataFrame(ag_export_rows)
 
-        hdr_tempo = [
+        hdr_agenda = [
             '<th data-sort-type="text">Item</th>',
-            '<th data-sort-type="num">A cada</th>',
-            '<th data-sort-type="text">Última Troca</th>',
-            '<th data-sort-type="text">Próx. Data</th>',
+            f'<th data-sort-type="num">Status Geral (vs {fmt_num(km_atual, 0)} km)</th>',
             '<th data-sort-type="num">Tempo Restante</th>',
-        ]
-        hdr_km = [
-            '<th data-sort-type="text">Item</th>',
             '<th data-sort-type="num">Km na Troca</th>',
             '<th data-sort-type="num">Próx. Troca (km)</th>',
-            f'<th data-sort-type="num">Status Geral (vs {fmt_num(km_atual, 0)} km)</th>',
+            '<th data-sort-type="num">A cada</th>',
+            '<th data-sort-type="text">Última Troca (Data)</th>',
+            '<th data-sort-type="text">Próx. Troca (Data)</th>',
+            '<th data-sort-type="text">Observação</th>',
         ]
-        if tem_obs_ag:
-            hdr_km.append('<th data-sort-type="text">Data / Observação</th>')
 
-        col_t1, col_t2 = st.columns(2, gap="medium")
-        with col_t1:
-            st.markdown(
-                f"""
-                <div style="font-weight:700;font-size:0.92rem;color:#7DD3FC;margin-bottom:4px;">⏱️ Troca por Tempo (Data e Meses)</div>
-                <div class="cg-tbl-card">
-                    <table class="cg-tbl" data-cg-interactive="1" data-cg-tbl-id="agenda_tempo">
-                        <thead><tr>{"".join(hdr_tempo)}</tr></thead>
-                        <tbody>{"".join(linhas_tempo_html)}</tbody>
-                    </table>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-        with col_t2:
-            st.markdown(
-                f"""
-                <div style="font-weight:700;font-size:0.92rem;color:#38BDF8;margin-bottom:4px;">🧭 Troca por Quilometragem (Km)</div>
-                <div class="cg-tbl-card">
-                    <table class="cg-tbl" data-cg-interactive="1" data-cg-tbl-id="agenda_km">
-                        <thead><tr>{"".join(hdr_km)}</tr></thead>
-                        <tbody>{"".join(linhas_km_html)}</tbody>
-                    </table>
-                </div>
+        st.markdown(
+            f"""
+            <div style="font-weight:700;font-size:0.95rem;color:#7DD3FC;margin:4px 0 6px 0;">📅 Agenda Unificada de Revisões (Tempo & Quilometragem)</div>
+            <div class="cg-tbl-card cg-tbl-scrollable-y">
+                <table class="cg-tbl" data-cg-interactive="1" data-cg-tbl-id="agenda_unificada">
+                    <thead><tr>{"".join(hdr_agenda)}</tr></thead>
+                    <tbody>{"".join(linhas_agenda_html)}</tbody>
+                </table>
+            </div>
                 """,
                 unsafe_allow_html=True,
             )
