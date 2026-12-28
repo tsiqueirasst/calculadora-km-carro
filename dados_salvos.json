@@ -1,8 +1,8 @@
 {
   "versao": 2,
-  "salvo_em": "2026-12-28T19:24:31",
+  "salvo_em": "2026-12-28T19:24:36",
   "cfg": {
-    "veiculo": "focux=",
+    "veiculo": "Ford Focus Hatch 1.6 16V Flex Manual (2009–2013)",
     "km_atual": 227300.0,
     "preco_gasolina": 6.34,
     "preco_etanol": 4.09,
@@ -20,7 +20,21 @@
     "_agenda_v4_migrado": true,
     "_manut_v3_reset_completo": true,
     "_manut_perfil_veiculo": "Ford Focus Hatch 1.6 16V Flex Manual (2009–2013)",
-    "_manut_perfil_resumo": "Médio · Flex · Manual · Correia dentada · Dir. hidráulica"
+    "_manut_perfil_resumo": "Médio · Flex · Manual · Correia dentada · Dir. hidráulica",
+    "_veiculo_ref_obj": {
+      "nome": "Ford Focus Hatch 1.6 16V Flex Manual (2009–2013)",
+      "marca": "Ford",
+      "modelo": "Focus Hatch",
+      "versao": "1.6 16V Flex Manual",
+      "ano_ini": 2009,
+      "ano_fim": 2013,
+      "combustivel": "Flex",
+      "cid_gas": 9.7,
+      "rod_gas": 12.9,
+      "cid_eta": 6.5,
+      "rod_eta": 8.7,
+      "fonte": "INMETRO"
+    }
   },
   "manutencao": [
     {
