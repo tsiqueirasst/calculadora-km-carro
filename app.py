@@ -4142,7 +4142,7 @@ def main() -> None:
 
         # Simulador extra de trajeto misto
         with st.expander("🛣️ Simular trajeto misto (ex.: % Cidade e % Rodovia)"):
-            pct_rod = st.slider("Percentual rodado em Rodovia (%)", min_value=0, max_value=100, value=60, step=5)
+            pct_rod = st.slider("Percentual rodado em Rodovia (%)", min_value=0, max_value=100, value=95, step=5)
             pct_cid = 100 - pct_rod
             km_r = km_v * (pct_rod / 100.0)
             km_c = km_v * (pct_cid / 100.0)
@@ -4163,19 +4163,19 @@ def main() -> None:
                 <div class="cg-misto-grid">
                     <div class="cg-misto-card {'win' if not eta_vence else ''}">
                         <div class="cg-misto-label">Gasolina ({pct_cid}% cid. / {pct_rod}% rod.)</div>
-                        <div style="font-size:0.75rem;color:{cor_sub_gas};margin-top:4px;opacity:0.9;">Com manutenção</div>
-                        <div class="cg-misto-val" style="margin-top:2px;">{fmt_brl(tot_misto_gas_cm, 2)}</div>
+                        <div style="font-size:0.75rem;color:{cor_sub_gas};margin-top:4px;opacity:0.9;">Sem manutenção</div>
+                        <div class="cg-misto-val" style="margin-top:2px;">{fmt_brl(tot_misto_gas_sm, 2)}</div>
                         <div style="border-top:1px solid {cor_div_gas};margin:8px 0 6px 0;"></div>
-                        <div style="font-size:0.75rem;color:{cor_sub_gas};opacity:0.88;">Sem manutenção</div>
-                        <div style="font-size:1.12rem;font-weight:700;color:#E2E8F0;font-variant-numeric:tabular-nums;margin-top:2px;">{fmt_brl(tot_misto_gas_sm, 2)}</div>
+                        <div style="font-size:0.75rem;color:{cor_sub_gas};opacity:0.88;">Com manutenção</div>
+                        <div style="font-size:1.12rem;font-weight:700;color:#E2E8F0;font-variant-numeric:tabular-nums;margin-top:2px;">{fmt_brl(tot_misto_gas_cm, 2)}</div>
                     </div>
                     <div class="cg-misto-card {'win' if eta_vence else ''}">
                         <div class="cg-misto-label">Etanol ({pct_cid}% cid. / {pct_rod}% rod.)</div>
-                        <div style="font-size:0.75rem;color:{cor_sub_eta};margin-top:4px;opacity:0.9;">Com manutenção</div>
-                        <div class="cg-misto-val" style="margin-top:2px;">{fmt_brl(tot_misto_eta_cm, 2)}</div>
+                        <div style="font-size:0.75rem;color:{cor_sub_eta};margin-top:4px;opacity:0.9;">Sem manutenção</div>
+                        <div class="cg-misto-val" style="margin-top:2px;">{fmt_brl(tot_misto_eta_sm, 2)}</div>
                         <div style="border-top:1px solid {cor_div_eta};margin:8px 0 6px 0;"></div>
-                        <div style="font-size:0.75rem;color:{cor_sub_eta};opacity:0.88;">Sem manutenção</div>
-                        <div style="font-size:1.12rem;font-weight:700;color:#E2E8F0;font-variant-numeric:tabular-nums;margin-top:2px;">{fmt_brl(tot_misto_eta_sm, 2)}</div>
+                        <div style="font-size:0.75rem;color:{cor_sub_eta};opacity:0.88;">Com manutenção</div>
+                        <div style="font-size:1.12rem;font-weight:700;color:#E2E8F0;font-variant-numeric:tabular-nums;margin-top:2px;">{fmt_brl(tot_misto_eta_cm, 2)}</div>
                     </div>
                     <div class="cg-misto-card win">
                         <div class="cg-misto-label">Economia escolhendo {melhor_misto}</div>
