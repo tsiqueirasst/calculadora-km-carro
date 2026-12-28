@@ -2719,7 +2719,7 @@ def _fechar_json_truncado_ia(texto: str) -> str:
 
 
 def _reparar_e_parsear_json_ia(texto_bruto: str) -> Tuple[Optional[Any], Optional[str]]:
-    if not texto_bruto or not isinstance(texto_bruto, str):
+    if not isinstance(texto_bruto, str) or not texto_bruto.strip():
         return None, "Cole um JSON válido antes de carregar."
     txt = texto_bruto.lstrip("\ufeff").strip()
     m_fence = re.search(r"```(?:json)?\s*([\s\S]*?)(?:```|$)", txt, re.IGNORECASE)
@@ -2740,11 +2740,11 @@ def _reparar_e_parsear_json_ia(texto_bruto: str) -> Tuple[Optional[Any], Optiona
         limpo = re.sub(r"\b(?:NaN|-?Infinity|undefined)\b", "null", limpo)
         limpo = re.sub(r",(\s*[}\]])", r"\1", limpo)
         try:
-            return json.loads(limpo), None
+            return json.loads(limpo, strict=False), None
         except json.JSONDecodeError:
             rep = re.sub(r",(\s*[}\]])", r"\1", _fechar_json_truncado_ia(limpo))
             try:
-                return json.loads(rep), None
+                return json.loads(rep, strict=False), None
             except json.JSONDecodeError:
                 pass
     return None, "Não foi possível ler/reparar o JSON retornado pela IA."
@@ -4563,7 +4563,8 @@ def main() -> None:
                         key="btn_carregar_consumo_ia",
                         on_click=lambda: st.session_state.update({"_consumo_ia_exp_aberto": True}),
                     ):
-                        obj_c, err_c = _reparar_e_parsear_json_ia(json_cons_colado)
+                        _raw_c_in = json_cons_colado if (json_cons_colado and json_cons_colado.strip()) else str(st.session_state.get("ta_consumo_ia_json") or "")
+                        obj_c, err_c = _reparar_e_parsear_json_ia(_raw_c_in)
                         if err_c or obj_c is None:
                             st.error(err_c or "JSON inválido.")
                         else:
