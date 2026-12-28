@@ -228,14 +228,16 @@ CSS_GLOBAL = """
         font-weight: 700 !important;
         color: #F8FAFC !important;
     }
-    /* Abas em formato de botões dentro de moldura arredondada (visual da Imagem 2) */
+    /* Abas em formato de botões dentro de moldura arredondada (aplicação imediata via CSS, sem piscar) */
     html body:not(#_cg) .cg-sticky-tabs,
-    html body:not(#_cg) div[data-testid="stTabs"]:first-of-type {
+    html body:not(#_cg) div[data-testid="stTabs"],
+    html body:not(#_cg) div[data-testid="stTabs"] > div,
+    html body:not(#_cg) div[data-testid="stTabs"] [data-baseweb="tabs"] {
         overflow: visible !important;
     }
     html body:not(#_cg) .cg-sticky-tablist,
-    html body:not(#_cg) div[data-testid="stTabs"]:first-of-type [role="tablist"],
-    html body:not(#_cg) div[data-testid="stTabs"]:first-of-type [data-baseweb="tab-list"] {
+    html body:not(#_cg) div[data-testid="stTabs"] [role="tablist"],
+    html body:not(#_cg) div[data-testid="stTabs"] [data-baseweb="tab-list"] {
         position: sticky !important;
         top: 0 !important;
         z-index: 9999 !important;
@@ -258,19 +260,27 @@ CSS_GLOBAL = """
     }
     html body:not(#_cg) .cg-sticky-tablist::after,
     html body:not(#_cg) .cg-sticky-tablist::before,
+    html body:not(#_cg) div[data-testid="stTabs"] [role="tablist"]::after,
+    html body:not(#_cg) div[data-testid="stTabs"] [role="tablist"]::before,
+    html body:not(#_cg) div[data-testid="stTabs"] [role="tablist"] > div:not([role="tab"]):not(button),
+    html body:not(#_cg) .cg-sticky-tablist > div:not([role="tab"]):not(button),
     html body:not(#_cg) .stTabs [data-baseweb="tab-border"],
     html body:not(#_cg) .stTabs [data-baseweb="tab-highlight"],
-    html body:not(#_cg) div[data-testid="stTabs"]:first-of-type [data-baseweb="tab-border"],
-    html body:not(#_cg) div[data-testid="stTabs"]:first-of-type [data-baseweb="tab-highlight"] {
+    html body:not(#_cg) div[data-testid="stTabs"] [data-baseweb="tab-border"],
+    html body:not(#_cg) div[data-testid="stTabs"] [data-baseweb="tab-highlight"],
+    html body:not(#_cg) div[data-testid="stTabs"] [data-testid*="TabBorder"],
+    html body:not(#_cg) div[data-testid="stTabs"] [data-testid*="TabHighlight"] {
         display: none !important;
         height: 0 !important;
+        opacity: 0 !important;
         border: none !important;
+        background: transparent !important;
         content: none !important;
     }
     html body:not(#_cg) .cg-sticky-tablist button,
     html body:not(#_cg) .cg-sticky-tablist [role="tab"],
-    html body:not(#_cg) div[data-testid="stTabs"]:first-of-type button[data-baseweb="tab"],
-    html body:not(#_cg) div[data-testid="stTabs"]:first-of-type [role="tab"] {
+    html body:not(#_cg) div[data-testid="stTabs"] button[data-baseweb="tab"],
+    html body:not(#_cg) div[data-testid="stTabs"] [role="tab"] {
         flex: 1 1 0 !important;
         min-width: 0 !important;
         min-height: 44px !important;
@@ -290,17 +300,19 @@ CSS_GLOBAL = """
         white-space: nowrap !important;
         pointer-events: auto !important;
         cursor: pointer !important;
-        transition: all 0.16s ease !important;
+        transition: none !important;
     }
     html body:not(#_cg) .cg-sticky-tablist button::after,
     html body:not(#_cg) .cg-sticky-tablist [role="tab"]::after,
     html body:not(#_cg) .cg-sticky-tablist button::before,
-    html body:not(#_cg) .cg-sticky-tablist [role="tab"]::before {
+    html body:not(#_cg) .cg-sticky-tablist [role="tab"]::before,
+    html body:not(#_cg) div[data-testid="stTabs"] [role="tab"]::after,
+    html body:not(#_cg) div[data-testid="stTabs"] [role="tab"]::before {
         display: none !important;
         content: none !important;
     }
     html body:not(#_cg) .cg-sticky-tablist [role="tab"] *,
-    html body:not(#_cg) div[data-testid="stTabs"]:first-of-type [role="tab"] * {
+    html body:not(#_cg) div[data-testid="stTabs"] [role="tab"] * {
         pointer-events: auto !important;
         color: inherit !important;
         font-weight: inherit !important;
@@ -309,7 +321,7 @@ CSS_GLOBAL = """
     }
     html body:not(#_cg) .cg-sticky-tablist button:hover,
     html body:not(#_cg) .cg-sticky-tablist [role="tab"]:hover,
-    html body:not(#_cg) div[data-testid="stTabs"]:first-of-type [role="tab"]:hover {
+    html body:not(#_cg) div[data-testid="stTabs"] [role="tab"]:hover {
         color: #FFFFFF !important;
         background: linear-gradient(180deg, rgba(22, 54, 98, 0.94), rgba(14, 36, 70, 0.96)) !important;
         border-color: rgba(125, 211, 252, 0.65) !important;
@@ -317,8 +329,9 @@ CSS_GLOBAL = """
     html body:not(#_cg) .cg-sticky-tablist button[aria-selected="true"],
     html body:not(#_cg) .cg-sticky-tablist [role="tab"][aria-selected="true"],
     html body:not(#_cg) .cg-sticky-tablist [role="tab"][data-selected="true"],
-    html body:not(#_cg) div[data-testid="stTabs"]:first-of-type button[data-baseweb="tab"][aria-selected="true"],
-    html body:not(#_cg) div[data-testid="stTabs"]:first-of-type [role="tab"][aria-selected="true"] {
+    html body:not(#_cg) div[data-testid="stTabs"] button[data-baseweb="tab"][aria-selected="true"],
+    html body:not(#_cg) div[data-testid="stTabs"] [role="tab"][aria-selected="true"],
+    html body:not(#_cg) div[data-testid="stTabs"] [role="tab"][data-selected="true"] {
         background: linear-gradient(180deg, #1AB8FA 0%, #0EA5E9 55%, #0293E0 100%) !important;
         border: 1.5px solid rgba(186, 230, 253, 0.90) !important;
         color: #FFFFFF !important;
@@ -327,13 +340,14 @@ CSS_GLOBAL = """
     }
     @media (max-width: 768px) {
         html body:not(#_cg) .cg-sticky-tablist,
-        html body:not(#_cg) div[data-testid="stTabs"]:first-of-type [role="tablist"],
-        html body:not(#_cg) div[data-testid="stTabs"]:first-of-type [data-baseweb="tab-list"] {
+        html body:not(#_cg) div[data-testid="stTabs"] [role="tablist"],
+        html body:not(#_cg) div[data-testid="stTabs"] [data-baseweb="tab-list"] {
             display: grid !important;
             grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
             gap: 8px !important;
         }
-        html body:not(#_cg) .cg-sticky-tablist [role="tab"] {
+        html body:not(#_cg) .cg-sticky-tablist [role="tab"],
+        html body:not(#_cg) div[data-testid="stTabs"] [role="tab"] {
             font-size: 0.84rem !important;
             padding: 8px 10px !important;
         }
