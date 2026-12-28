@@ -283,3 +283,389 @@ def obter_veiculo_inmetro_exato(nome: str) -> Optional[Dict[str, Any]]:
         if _norm(v["nome"]) == alvo:
             return v
     return None
+
+
+def _arredondar_brl(valor: float) -> float:
+    if valor <= 0.0:
+        return 0.0
+    if valor < 100.0:
+        return float(round(valor / 5.0) * 5.0)
+    if valor < 600.0:
+        return float(round(valor / 10.0) * 10.0)
+    if valor < 2000.0:
+        return float(round(valor / 20.0) * 20.0)
+    return float(round(valor / 50.0) * 50.0)
+
+
+def classificar_perfil_manutencao(v: Dict[str, Any]) -> Dict[str, Any]:
+    """Determina porte, fator de marca, câmbio, tipo de correia e direção do veículo."""
+    marca_n = _norm(v.get("marca"))
+    modelo_n = _norm(v.get("modelo"))
+    versao_n = _norm(v.get("versao"))
+    comb_n = _norm(v.get("combustivel"))
+    ano_ini = int(v.get("ano_ini") or 2015)
+    tudo = f"{marca_n} {modelo_n} {versao_n} {comb_n}"
+
+    diesel = "diesel" in comb_n
+    hibrido = "hibrido" in comb_n or "hybrid" in versao_n or "e hev" in versao_n
+    turbo = any(k in versao_n for k in ("turbo", "tsi", "tgdi", "t200", "t270", "ecoboost", "tce"))
+    automatico = any(
+        k in versao_n
+        for k in ("automatico", "automatica", "cvt", "powershift", "dct", "edc", "at6", " at")
+    )
+    dupla_emb = any(k in versao_n for k in ("powershift", "dct", "edc"))
+
+    # Porte / categoria (base de referência: Focus Hatch 1.6 = 1.00)
+    if modelo_n in ("kwid", "mobi", "uno", "celta", "up!", "up", "march", "classic"):
+        categoria = "subcompacto"
+        cat_lbl = "Subcompacto"
+        mult_porte = 0.80
+        mult_pneu = 0.72
+        mult_susp = 0.80
+        mult_freio = 0.82
+    elif modelo_n in ("fusion",):
+        categoria = "seda_grande"
+        cat_lbl = "Sedã grande"
+        mult_porte = 1.38
+        mult_pneu = 1.55
+        mult_susp = 1.45
+        mult_freio = 1.35
+    elif modelo_n in ("strada", "saveiro", "montana"):
+        categoria = "picape_compacta"
+        cat_lbl = "Picape compacta"
+        mult_porte = 1.06
+        mult_pneu = 1.15
+        mult_susp = 1.12
+        mult_freio = 1.05
+    elif modelo_n in ("toro", "ranger", "s10", "hilux", "frontier", "l200 triton", "maverick"):
+        categoria = "picape_media"
+        cat_lbl = "Picape média"
+        mult_porte = 1.55 if diesel else 1.38
+        mult_pneu = 2.05 if diesel else 1.70
+        mult_susp = 1.65 if diesel else 1.42
+        mult_freio = 1.50 if diesel else 1.35
+    elif modelo_n in ("compass", "commander", "taos", "corolla cross", "corolla cross hybrid", "territory", "tiggo 5x", "tiggo 7", "eclipse cross", "sportage", "jimny sierra"):
+        categoria = "suv_medio"
+        cat_lbl = "SUV médio"
+        mult_porte = 1.34
+        mult_pneu = 1.62
+        mult_susp = 1.38
+        mult_freio = 1.32
+    elif modelo_n in ("ecosport", "tracker", "nivus", "t-cross", "pulse", "fastback", "creta", "hr-v", "kicks", "duster", "kardian", "renegade", "2008", "c3 aircross", "basalt", "tera"):
+        categoria = "suv_compacto"
+        cat_lbl = "SUV compacto"
+        mult_porte = 1.14
+        mult_pneu = 1.30
+        mult_susp = 1.18
+        mult_freio = 1.12
+    elif modelo_n in ("focus hatch", "focus sedan", "focus fastback", "cruze", "corolla", "corolla hybrid", "civic", "civic hybrid", "sentra", "jetta", "virtus"):
+        categoria = "medio"
+        cat_lbl = "Médio"
+        mult_porte = 1.02
+        mult_pneu = 1.05
+        mult_susp = 1.04
+        mult_freio = 1.02
+    else:
+        categoria = "compacto"
+        cat_lbl = "Compacto"
+        mult_porte = 0.92
+        mult_pneu = 0.88
+        mult_susp = 0.90
+        mult_freio = 0.90
+
+    # Fator de custo médio de peças/mão de obra da marca no Brasil
+    mult_marca_map = {
+        "fiat": 0.93,
+        "chevrolet": 0.96,
+        "volkswagen": 1.00,
+        "renault": 0.98,
+        "ford": 1.02,
+        "hyundai": 1.06,
+        "nissan": 1.08,
+        "toyota": 1.10,
+        "honda": 1.14,
+        "peugeot": 1.12,
+        "citroen": 1.10,
+        "jeep": 1.24,
+        "caoa chery": 1.18,
+        "kia": 1.20,
+        "mitsubishi": 1.25,
+        "suzuki": 1.24,
+    }
+    mult_marca = mult_marca_map.get(marca_n, 1.00)
+
+    # Tipo de sincronismo (corrente de comando vs correia dentada vs banhada a óleo)
+    corrente_modelos = (
+        "corolla", "corolla hybrid", "corolla cross", "corolla cross hybrid",
+        "yaris hatch", "yaris sedan", "etios hatch", "hilux",
+        "civic", "civic hybrid", "fit", "city hatch", "city sedan", "hr-v",
+        "hb20", "hb20s", "creta",
+        "kicks", "versa", "march", "sentra", "frontier",
+        "kwid", "kardian",
+        "fusion", "maverick", "territory",
+    )
+    corrente_por_regra = (
+        modelo_n in corrente_modelos
+        or (modelo_n in ("focus hatch", "focus sedan", "focus fastback") and "2.0" in versao_n)
+        or (modelo_n in ("argo", "cronos", "pulse", "strada") and ("firefly" in versao_n or "1.0" in versao_n or "1.3" in versao_n) and "t200" not in versao_n)
+        or (modelo_n == "mobi" and "drive" in versao_n)
+        or (modelo_n in ("sandero", "logan") and "sce" in versao_n)
+        or (modelo_n == "duster" and "1.3" in versao_n)
+        or (modelo_n in ("compass", "commander", "renegade", "toro", "fastback") and ("t270" in versao_n or "2.0" in versao_n and not diesel))
+        or (modelo_n == "208" and "firefly" in versao_n)
+        or (modelo_n == "c3" and "firefly" in versao_n)
+        or (modelo_n == "ka" and "1.0" in versao_n)
+        or (modelo_n == "ecosport" and "1.5" in versao_n)
+        or (modelo_n == "l200 triton")
+        or (modelo_n == "sportage")
+        or (modelo_n == "jimny sierra")
+        or (modelo_n == "eclipse cross")
+    )
+    banhada_oleo = (
+        (modelo_n in ("onix hatch", "onix plus") and ano_ini >= 2020)
+        or modelo_n in ("tracker", "montana")
+        or (modelo_n == "ka" and "1.5" in versao_n and ano_ini >= 2019)
+    )
+    tem_correia_dentada = not corrente_por_regra
+    if not tem_correia_dentada:
+        nota_correia = "Motor usa corrente de comando (sem troca periódica por km; apenas inspeção preventiva)."
+    elif banhada_oleo:
+        nota_correia = "Correia dentada banhada a óleo: usar estritamente o óleo especificado no manual!"
+    else:
+        nota_correia = "Trocar junto com tensor/rolamento. Rompimento pode causar dano grave ao motor."
+
+    # Direção elétrica vs hidráulica
+    hidraulica = (
+        (modelo_n in ("focus hatch", "focus sedan") and ano_ini <= 2013)
+        or modelo_n in ("fiesta rocam", "celta", "classic", "palio", "uno", "grand siena", "gol", "voyage", "fox", "saveiro", "sandero", "logan", "duster", "s10", "hilux", "frontier", "l200 triton")
+        or (modelo_n in ("onix hatch", "prisma") and ano_ini <= 2016)
+        or (modelo_n == "ecosport" and ano_ini <= 2012)
+        or (modelo_n == "strada" and ano_ini <= 2020)
+    )
+    if modelo_n == "duster" and ano_ini >= 2022:
+        hidraulica = False
+    if modelo_n in ("sandero", "logan") and ano_ini >= 2020:
+        hidraulica = False
+    direcao_eletrica = not hidraulica
+
+    resumo_partes = [
+        cat_lbl,
+        v.get("combustivel", "Flex"),
+        "Dupla embreagem" if dupla_emb else ("Automático/CVT" if automatico else "Manual"),
+        "Corrente de comando" if not tem_correia_dentada else ("Correia banhada a óleo" if banhada_oleo else "Correia dentada"),
+        "Dir. elétrica" if direcao_eletrica else "Dir. hidráulica",
+    ]
+    return {
+        "nome": v.get("nome", ""),
+        "categoria": categoria,
+        "mult_porte": mult_porte,
+        "mult_pneu": mult_pneu,
+        "mult_susp": mult_susp,
+        "mult_freio": mult_freio,
+        "mult_marca": mult_marca,
+        "turbo": turbo,
+        "diesel": diesel,
+        "hibrido": hibrido,
+        "automatico": automatico,
+        "dupla_emb": dupla_emb,
+        "tem_correia_dentada": tem_correia_dentada,
+        "banhada_oleo": banhada_oleo,
+        "nota_correia": nota_correia,
+        "direcao_eletrica": direcao_eletrica,
+        "resumo": " · ".join(resumo_partes),
+    }
+
+
+def estimar_manutencao_por_veiculo(
+    v: Dict[str, Any],
+    base_itens: List[Dict[str, Any]],
+) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+    """Retorna lista de manutenção com preços, intervalos e observações estimados para o modelo."""
+    pf = classificar_perfil_manutencao(v)
+    fator_geral = pf["mult_porte"] * pf["mult_marca"]
+    fator_motor = fator_geral * (1.22 if pf["turbo"] else 1.0)
+    fator_pneu = pf["mult_pneu"] * (0.97 + (pf["mult_marca"] - 1.0) * 0.25)
+    fator_susp = pf["mult_susp"] * pf["mult_marca"]
+    fator_freio = pf["mult_freio"] * pf["mult_marca"]
+    marca_lbl = str(v.get("marca") or "")
+    modelo_lbl = str(v.get("modelo") or "")
+
+    resultado: List[Dict[str, Any]] = []
+    for raw in base_itens:
+        it = dict(raw)
+        nome = str(it.get("Item") or "").strip()
+        n = _norm(nome)
+        preco_base = float(it.get("Preço (R$)") or 0.0)
+        km_base = float(it.get("Intervalo (km)") or 10000.0)
+        obs = str(it.get("Observação") or "")
+        novo_preco = preco_base
+        novo_km = km_base
+
+        if preco_base <= 0.0:
+            novo_preco = 0.0
+        elif "calibragem" in n:
+            novo_preco = 0.0
+        elif "agua/fluido do limpador" in n:
+            novo_preco = 25.0
+        elif "lavagem tecnica" in n or "enceramento" in n or "hidratacao de bancos" in n or "polimento e vitrificacao" in n:
+            novo_preco = _arredondar_brl(preco_base * (0.92 if pf["categoria"] == "subcompacto" else (1.22 if pf["categoria"] in ("suv_medio", "picape_media") else 1.0)))
+        elif "oleo do motor" in n:
+            if pf["diesel"]:
+                novo_preco = _arredondar_brl(760.0 * pf["mult_marca"])
+                obs = "Motor Diesel (7–9 L de óleo sintético específico p/ DPF). Seguir manual rigorosamente."
+            elif pf["turbo"]:
+                novo_preco = _arredondar_brl(390.0 * pf["mult_marca"] * (0.95 if pf["categoria"] == "compacto" else 1.05))
+                obs = "Motor turbo exige óleo sintético específico (troca rigorosa no prazo)."
+            else:
+                novo_preco = _arredondar_brl(preco_base * (0.86 if pf["categoria"] == "subcompacto" else 1.0) * pf["mult_marca"])
+                if pf["banhada_oleo"]:
+                    obs = "ATENÇÃO: correia banhada a óleo — use apenas o óleo exato homologado!"
+        elif "filtro de combustivel" in n:
+            if pf["diesel"]:
+                novo_preco = _arredondar_brl(180.0 * pf["mult_marca"])
+                obs = "Filtro de combustível diesel (separador de água). Essencial p/ proteger bicos e bomba."
+            else:
+                novo_preco = _arredondar_brl(preco_base * pf["mult_marca"])
+        elif "filtro de ar do motor" in n:
+            novo_preco = _arredondar_brl(preco_base * fator_motor)
+        elif "filtro do ar-condicionado" in n:
+            novo_preco = _arredondar_brl(preco_base * pf["mult_marca"])
+        elif "alinhamento, balanceamento" in n or "geometria traseira" in n:
+            novo_preco = _arredondar_brl(preco_base * (0.90 if pf["categoria"] == "subcompacto" else (1.28 if pf["categoria"] in ("suv_medio", "picape_media") else 1.0)))
+        elif "pneus (4 pneus" in n:
+            novo_preco = _arredondar_brl(1800.0 * fator_pneu)
+            if pf["categoria"] == "picape_media":
+                novo_km = 50000.0
+                obs = "Jogo de pneus A/T ou H/T para picape média. Acompanhar TWI e validade DOT (5 anos)."
+        elif "pastilhas de freio" in n:
+            novo_preco = _arredondar_brl(preco_base * fator_freio)
+            if pf["hibrido"]:
+                novo_km = 60000.0
+                obs = "Híbrido: frenagem regenerativa dobra a vida útil média das pastilhas."
+        elif "discos de freio" in n:
+            novo_preco = _arredondar_brl(preco_base * fator_freio)
+            if pf["hibrido"]:
+                novo_km = 100000.0
+                obs = "Híbrido: discos sofrem bem menos desgaste graças à frenagem regenerativa."
+        elif "lonas / sapatas" in n or "mangueiras e flexiveis de freio" in n or "cabo e regulagem do freio de mao" in n or "fluido de freio" in n:
+            novo_preco = _arredondar_brl(preco_base * (0.95 + (fator_freio - 1.0) * 0.6))
+        elif "velas de ignicao" in n:
+            if pf["diesel"]:
+                novo_preco = 0.0
+                obs = "Não aplicável em motor Diesel (ignição por compressão; possui velas aquecedoras)."
+            elif pf["turbo"]:
+                novo_preco = _arredondar_brl(460.0 * pf["mult_marca"])
+                obs = "Motor turbo costuma usar velas de irídio/platina específicas (checar intervalo do manual)."
+            else:
+                novo_preco = _arredondar_brl(preco_base * pf["mult_marca"])
+        elif "cabos de vela e bobina" in n:
+            if pf["diesel"]:
+                novo_preco = 0.0
+                obs = "Não aplicável em motor Diesel."
+            elif pf["turbo"]:
+                novo_preco = _arredondar_brl(520.0 * pf["mult_marca"])
+                obs = "Geralmente utiliza bobinas individuais por cilindro; avaliar falhas em scanner."
+            else:
+                novo_preco = _arredondar_brl(preco_base * pf["mult_marca"])
+        elif "limpeza de bicos injetores" in n:
+            if pf["diesel"]:
+                novo_preco = _arredondar_brl(650.0 * pf["mult_marca"])
+                obs = "Injeção direta diesel: usar diesel S10 e verificar bicos em bancada especializada."
+            elif pf["turbo"]:
+                novo_preco = _arredondar_brl(360.0 * pf["mult_marca"])
+                obs = "Injeção direta/turbo: priorizar combustível de boa procedência."
+            else:
+                novo_preco = _arredondar_brl(preco_base * pf["mult_marca"])
+        elif "corpo de borboleta" in n:
+            if pf["diesel"]:
+                novo_preco = _arredondar_brl(260.0 * pf["mult_marca"])
+            else:
+                novo_preco = _arredondar_brl(preco_base * pf["mult_marca"])
+        elif "bateria automotiva" in n:
+            if pf["diesel"]:
+                novo_preco = _arredondar_brl(840.0 * (0.98 + (pf["mult_marca"] - 1.0) * 0.3))
+                obs = "Bateria de alta capacidade (70–90 Ah) indicada para motor Diesel."
+            elif pf["categoria"] in ("suv_medio", "picape_media", "seda_grande"):
+                novo_preco = _arredondar_brl(640.0 * (0.98 + (pf["mult_marca"] - 1.0) * 0.3))
+            elif pf["categoria"] == "subcompacto":
+                novo_preco = _arredondar_brl(380.0)
+            else:
+                novo_preco = _arredondar_brl(preco_base * (0.95 + (pf["mult_marca"] - 1.0) * 0.3))
+        elif "kit correia dentada" in n:
+            if not pf["tem_correia_dentada"]:
+                novo_preco = 0.0
+                obs = pf["nota_correia"]
+            elif pf["banhada_oleo"]:
+                novo_preco = _arredondar_brl(1950.0 * pf["mult_marca"])
+                novo_km = 100000.0
+                obs = pf["nota_correia"]
+            else:
+                novo_preco = _arredondar_brl(preco_base * fator_motor)
+                obs = pf["nota_correia"]
+        elif "correia de acessorios" in n:
+            novo_preco = _arredondar_brl(preco_base * fator_motor)
+        elif "oleo do cambio" in n:
+            if pf["dupla_emb"]:
+                novo_preco = _arredondar_brl(1550.0 * pf["mult_marca"])
+                novo_km = 60000.0
+                obs = "Câmbio automatizado de dupla embreagem: exige fluido e mão de obra específicos."
+            elif pf["automatico"]:
+                novo_preco = _arredondar_brl(1150.0 * pf["mult_marca"] * (1.2 if pf["diesel"] else 1.0))
+                novo_km = 60000.0
+                obs = "Troca completa do fluido de câmbio automático/CVT (por diálise/máquina) evita trancos."
+            else:
+                novo_preco = _arredondar_brl(340.0 * pf["mult_marca"])
+                obs = "Câmbio manual: troca preventiva evita engates duros e desgaste de sincronizadores."
+        elif "kit embreagem" in n:
+            if pf["automatico"] and not pf["dupla_emb"]:
+                novo_preco = 0.0
+                obs = "Não aplicável em câmbio automático convencional/CVT (conversor de torque/polias)."
+            elif pf["dupla_emb"]:
+                novo_preco = _arredondar_brl(3800.0 * pf["mult_marca"])
+                novo_km = 100000.0
+                obs = "Conjunto de dupla embreagem tem custo mais elevado; verificar ruídos/trepidações."
+            else:
+                novo_preco = _arredondar_brl(preco_base * fator_geral * (1.18 if pf["turbo"] else 1.0))
+        elif "fluido da direcao hidraulica" in n:
+            if pf["direcao_eletrica"]:
+                novo_preco = 0.0
+                obs = "Veículo com direção elétrica (não utiliza fluido hidráulico)."
+            else:
+                novo_preco = _arredondar_brl(preco_base * pf["mult_marca"])
+        elif "amortecedores (jogo" in n or "kits de amortecedor" in n or "molas da suspensao" in n or "buchas de bandeja" in n or "terminais de direcao" in n or "coifas e reparo da caixa de direcao" in n:
+            novo_preco = _arredondar_brl(preco_base * fator_susp)
+        elif "bomba d'agua" in n or "valvula termostatica" in n or "reservatorio de expansao" in n or "radiador / eletroventilador" in n or "fluido de arrefecimento" in n:
+            novo_preco = _arredondar_brl(preco_base * fator_motor)
+        elif "bomba de combustivel" in n:
+            if pf["diesel"]:
+                novo_preco = _arredondar_brl(980.0 * pf["mult_marca"])
+                obs = "Sistema de alta pressão diesel requer atenção redobrada à água e sujeira no tanque."
+            else:
+                novo_preco = _arredondar_brl(preco_base * fator_geral)
+        elif "sonda lambda" in n:
+            if pf["diesel"]:
+                novo_preco = _arredondar_brl(560.0 * pf["mult_marca"])
+                obs = "Sensor de NOx/oxigênio em veículos diesel tem custo mais elevado."
+            else:
+                novo_preco = _arredondar_brl(preco_base * pf["mult_marca"])
+        elif "catalisador" in n:
+            if pf["diesel"]:
+                novo_preco = _arredondar_brl(3200.0 * pf["mult_marca"])
+                obs = "Filtro de partículas (DPF) / catalisador diesel; evitar uso apenas em trechos curtos."
+            else:
+                novo_preco = _arredondar_brl(preco_base * fator_geral)
+        elif "rolamentos de roda" in n or "juntas homocineticas" in n or "coxins do motor" in n or "escapamento" in n or "retentores" in n:
+            novo_preco = _arredondar_brl(preco_base * fator_geral)
+        elif "junta da tampa de valvulas" in n or "sensores de rotacao" in n:
+            novo_preco = _arredondar_brl(preco_base * fator_motor)
+        else:
+            novo_preco = _arredondar_brl(preco_base * (0.94 + (fator_geral - 1.0) * 0.55))
+
+        it["Preço (R$)"] = round(float(novo_preco), 2)
+        it["Intervalo (km)"] = float(novo_km)
+        if obs:
+            it["Observação"] = obs
+        resultado.append(it)
+
+    pf["obs_resumo"] = f"{marca_lbl} {modelo_lbl} ({pf['resumo']})"
+    return resultado, pf
