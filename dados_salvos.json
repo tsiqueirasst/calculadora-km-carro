@@ -1,6 +1,6 @@
 {
   "versao": 2,
-  "salvo_em": "2026-12-28T19:45:02",
+  "salvo_em": "2026-12-28T19:48:14",
   "cfg": {
     "veiculo": "Ford Focus Hatch 1.6 16V Flex Manual (2009–2013)",
     "km_atual": 227300.0,
@@ -650,7 +650,7 @@
       "Última Troca (Data)": "2024-03-11",
       "Km da Última Troca": null,
       "Trocar a cada (meses)": 36,
-      "Próxima Troca (km)": null,
+      "Próxima Troca (km)": 10.0,
       "Data / Observação": "Troquei 11/03/24"
     },
     {
