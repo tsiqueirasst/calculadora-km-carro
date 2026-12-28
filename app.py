@@ -213,58 +213,115 @@ CSS_GLOBAL = """
         font-weight: 700 !important;
         color: #F8FAFC !important;
     }
-    /* Abas em formato pílula */
-    .stTabs [data-baseweb="tab-list"],
-    div[data-testid="stTabs"] [data-baseweb="tab-list"] {
-        gap: 8px !important;
-        border-bottom: none !important;
-        padding-bottom: 6px !important;
-        flex-wrap: wrap !important;
-    }
+    /* Abas em formato de botões dentro de moldura arredondada (visual da Imagem 2) */
     html body:not(#_cg) .cg-sticky-tabs,
     html body:not(#_cg) div[data-testid="stTabs"]:first-of-type {
         overflow: visible !important;
     }
-    html body:not(#_cg) .cg-sticky-tablist {
+    html body:not(#_cg) .cg-sticky-tablist,
+    html body:not(#_cg) div[data-testid="stTabs"]:first-of-type [role="tablist"],
+    html body:not(#_cg) div[data-testid="stTabs"]:first-of-type [data-baseweb="tab-list"] {
         position: sticky !important;
         top: 0 !important;
         z-index: 9999 !important;
         pointer-events: auto !important;
-        background: rgba(2, 11, 24, 0.96) !important;
-        backdrop-filter: blur(8px) !important;
-        -webkit-backdrop-filter: blur(8px) !important;
-        padding-top: 8px !important;
-        padding-bottom: 2px !important;
-        margin-top: 0 !important;
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        align-items: stretch !important;
+        gap: 10px !important;
+        padding: 8px 10px !important;
+        margin: 4px 0 12px 0 !important;
+        background: linear-gradient(180deg, rgba(8, 22, 46, 0.96), rgba(5, 16, 36, 0.98)) !important;
+        border: 1px solid rgba(56, 189, 248, 0.34) !important;
+        border-radius: 14px !important;
+        box-shadow: 0 8px 24px rgba(2, 6, 23, 0.42), inset 0 1px 0 rgba(147, 197, 253, 0.08) !important;
+        backdrop-filter: blur(10px) !important;
+        -webkit-backdrop-filter: blur(10px) !important;
+        box-sizing: border-box !important;
+        width: 100% !important;
+        overflow: visible !important;
+    }
+    html body:not(#_cg) .cg-sticky-tablist::after,
+    html body:not(#_cg) .cg-sticky-tablist::before,
+    html body:not(#_cg) .stTabs [data-baseweb="tab-border"],
+    html body:not(#_cg) .stTabs [data-baseweb="tab-highlight"],
+    html body:not(#_cg) div[data-testid="stTabs"]:first-of-type [data-baseweb="tab-border"],
+    html body:not(#_cg) div[data-testid="stTabs"]:first-of-type [data-baseweb="tab-highlight"] {
+        display: none !important;
+        height: 0 !important;
+        border: none !important;
+        content: none !important;
     }
     html body:not(#_cg) .cg-sticky-tablist button,
     html body:not(#_cg) .cg-sticky-tablist [role="tab"],
-    html body:not(#_cg) .cg-sticky-tablist [role="tab"] * {
+    html body:not(#_cg) div[data-testid="stTabs"]:first-of-type button[data-baseweb="tab"],
+    html body:not(#_cg) div[data-testid="stTabs"]:first-of-type [role="tab"] {
+        flex: 1 1 0 !important;
+        min-width: 0 !important;
+        min-height: 44px !important;
+        height: auto !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        padding: 10px 14px !important;
+        margin: 0 !important;
+        border-radius: 10px !important;
+        color: #E2E8F0 !important;
+        background: linear-gradient(180deg, rgba(16, 40, 74, 0.90), rgba(11, 29, 56, 0.94)) !important;
+        border: 1px solid rgba(96, 165, 250, 0.34) !important;
+        box-shadow: inset 0 1px 0 rgba(191, 219, 254, 0.08) !important;
+        font-weight: 700 !important;
+        font-size: 0.92rem !important;
+        white-space: nowrap !important;
         pointer-events: auto !important;
         cursor: pointer !important;
+        transition: all 0.16s ease !important;
     }
-    .stTabs [data-baseweb="tab-border"],
-    .stTabs [data-baseweb="tab-highlight"] {
+    html body:not(#_cg) .cg-sticky-tablist button::after,
+    html body:not(#_cg) .cg-sticky-tablist [role="tab"]::after,
+    html body:not(#_cg) .cg-sticky-tablist button::before,
+    html body:not(#_cg) .cg-sticky-tablist [role="tab"]::before {
         display: none !important;
-        height: 0 !important;
+        content: none !important;
     }
-    .stTabs button[data-baseweb="tab"] {
-        border-radius: 10px !important;
-        padding: 8px 16px !important;
-        color: #94A3B8 !important;
-        background: rgba(11, 28, 49, 0.65) !important;
-        border: 1px solid rgba(96, 165, 250, 0.20) !important;
-        font-weight: 600 !important;
+    html body:not(#_cg) .cg-sticky-tablist [role="tab"] *,
+    html body:not(#_cg) div[data-testid="stTabs"]:first-of-type [role="tab"] * {
+        pointer-events: auto !important;
+        color: inherit !important;
+        font-weight: inherit !important;
+        font-size: inherit !important;
+        margin: 0 !important;
     }
-    .stTabs button[data-baseweb="tab"]:hover {
-        color: #E2E8F0 !important;
-        border-color: rgba(56, 189, 248, 0.45) !important;
+    html body:not(#_cg) .cg-sticky-tablist button:hover,
+    html body:not(#_cg) .cg-sticky-tablist [role="tab"]:hover,
+    html body:not(#_cg) div[data-testid="stTabs"]:first-of-type [role="tab"]:hover {
+        color: #FFFFFF !important;
+        background: linear-gradient(180deg, rgba(22, 54, 98, 0.94), rgba(14, 36, 70, 0.96)) !important;
+        border-color: rgba(125, 211, 252, 0.65) !important;
     }
-    .stTabs button[data-baseweb="tab"][aria-selected="true"] {
-        background: linear-gradient(180deg, rgba(30, 64, 138, 0.64), rgba(15, 35, 82, 0.84)) !important;
-        border: 1px solid rgba(56, 189, 248, 0.62) !important;
-        color: #F8FAFC !important;
-        box-shadow: 0 0 16px rgba(56, 189, 248, 0.24), inset 0 1px 0 rgba(191, 219, 254, 0.22) !important;
+    html body:not(#_cg) .cg-sticky-tablist button[aria-selected="true"],
+    html body:not(#_cg) .cg-sticky-tablist [role="tab"][aria-selected="true"],
+    html body:not(#_cg) .cg-sticky-tablist [role="tab"][data-selected="true"],
+    html body:not(#_cg) div[data-testid="stTabs"]:first-of-type button[data-baseweb="tab"][aria-selected="true"],
+    html body:not(#_cg) div[data-testid="stTabs"]:first-of-type [role="tab"][aria-selected="true"] {
+        background: linear-gradient(180deg, #1AB8FA 0%, #0EA5E9 55%, #0293E0 100%) !important;
+        border: 1.5px solid rgba(186, 230, 253, 0.90) !important;
+        color: #FFFFFF !important;
+        font-weight: 800 !important;
+        box-shadow: 0 0 18px rgba(14, 165, 233, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+    }
+    @media (max-width: 768px) {
+        html body:not(#_cg) .cg-sticky-tablist,
+        html body:not(#_cg) div[data-testid="stTabs"]:first-of-type [role="tablist"],
+        html body:not(#_cg) div[data-testid="stTabs"]:first-of-type [data-baseweb="tab-list"] {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 8px !important;
+        }
+        html body:not(#_cg) .cg-sticky-tablist [role="tab"] {
+            font-size: 0.84rem !important;
+            padding: 8px 10px !important;
+        }
     }
     /* Cards agrupados dos Parâmetros */
     div[data-testid="stElementContainer"]:has(.cg-pbox-host) {
