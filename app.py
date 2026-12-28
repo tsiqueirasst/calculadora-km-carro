@@ -4198,8 +4198,6 @@ def main() -> None:
             ped_efetivo = 0.0
             origem_calculo_lbl = "Rota por Endereço — nenhuma rota buscada ainda (busque acima para calcular)"
 
-        st.caption(f"🎯 **Cálculos do site usando:** {origem_calculo_lbl}")
-
         # Recalcula com os valores editados (da fonte selecionada: manual ou rota)
         km_cid_gas = _safe_div(cfg["preco_gasolina"], cfg["consumo_cidade_gas"])
         km_cid_eta = _safe_div(cfg["preco_etanol"], cfg["consumo_cidade_eta"])
@@ -4878,10 +4876,6 @@ def main() -> None:
     # ==========================================================================
     with aba_agenda:
         hoje_dt = date.today()
-        st.caption(
-            f"Comparando automaticamente com o **Km atual: {fmt_num(cfg['km_atual'], 0)} km** e com a **data de hoje ({hoje_dt.strftime('%d/%m/%Y')})**. "
-            "Informe na tabela abaixo a **Última Troca (Data)** e em quantos **meses** quer trocar cada item — tudo é ordenado do mais urgente para o mais distante!"
-        )
         ag_col_seq = int(st.session_state.get("_agenda_col_seq") or 0)
         df_ag_base = st.session_state["df_agenda"].copy()
         if any(c not in df_ag_base.columns for c in ("Última Troca (Data)", "Km da Última Troca", "Trocar a cada (meses)")):
