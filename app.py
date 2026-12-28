@@ -5090,15 +5090,10 @@ def main() -> None:
                     prox_val = None
 
             iv_km_item = mapa_interv_km.get(_chave_alias_agenda_manut(item_s), 0.0)
-            prox_calc_auto = False
             alvo_status_km: Optional[float] = None
             if km_ult_val is not None and iv_km_item > 0:
                 alvo_status_km = km_ult_val + iv_km_item
-                if prox_val is None:
-                    prox_val = alvo_status_km
-                    prox_calc_auto = True
-            elif prox_val is not None and prox_val > 0:
-                alvo_status_km = prox_val
+            prox_val = alvo_status_km
 
             falta_km: Optional[float] = None
             grupo_km: Optional[int] = None
@@ -5106,8 +5101,8 @@ def main() -> None:
                 falta_km = alvo_status_km - km_atual
                 grupo_km = 0 if falta_km < 0 else (1 if falta_km <= 5000 else 2)
 
-            if prox_val is not None and prox_val > 0:
-                prox_km_txt = f"{fmt_num(prox_val, 0)} km" + (" (calc.)" if prox_calc_auto else "")
+            if alvo_status_km is not None and alvo_status_km > 0:
+                prox_km_txt = f"{fmt_num(alvo_status_km, 0)} km"
             else:
                 prox_km_txt = "—"
 
@@ -5176,22 +5171,22 @@ def main() -> None:
                 grupo_ord = 3
                 qtd_sem_ref += 1
 
-            # Monta badge geral de status (mostrando motivo mais urgente)
+            # Monta badge geral de status (mostrando Km na Troca + Km que será rodado e quanto falta)
             partes_status_txt: List[str] = []
-            suf_calc = f" (próx. {fmt_num(alvo_status_km, 0)})" if (alvo_status_km is not None and alvo_status_km > 0) else ""
-            if grupo_km is not None and falta_km is not None:
+            if grupo_km is not None and falta_km is not None and alvo_status_km is not None:
+                alvo_txt = f"{fmt_num(alvo_status_km, 0)} km"
                 if falta_km < 0:
-                    km_badge = f'<span class="cg-pill cg-pill-bad">Vencido ({fmt_num(abs(falta_km), 0)} km)</span>'
-                    partes_status_txt.append(f"Vencido ({fmt_num(abs(falta_km), 0)} km)")
-                    badge_geral_ed = f"🔴 Vencido ({fmt_num(abs(falta_km), 0)} km){suf_calc}"
+                    km_badge = f'<span class="cg-pill cg-pill-bad">{alvo_txt} · Vencido ({fmt_num(abs(falta_km), 0)} km)</span>'
+                    partes_status_txt.append(f"{alvo_txt} · Vencido ({fmt_num(abs(falta_km), 0)} km)")
+                    badge_geral_ed = f"🔴 {alvo_txt} · Vencido ({fmt_num(abs(falta_km), 0)} km)"
                 elif falta_km <= 5000:
-                    km_badge = f'<span class="cg-pill cg-pill-warn">Faltam {fmt_num(falta_km, 0)} km</span>'
-                    partes_status_txt.append(f"Faltam {fmt_num(falta_km, 0)} km")
-                    badge_geral_ed = f"🟡 Faltam {fmt_num(falta_km, 0)} km{suf_calc}"
+                    km_badge = f'<span class="cg-pill cg-pill-warn">{alvo_txt} · Faltam {fmt_num(falta_km, 0)} km</span>'
+                    partes_status_txt.append(f"{alvo_txt} · Faltam {fmt_num(falta_km, 0)} km")
+                    badge_geral_ed = f"🟡 {alvo_txt} · Faltam {fmt_num(falta_km, 0)} km"
                 else:
-                    km_badge = f'<span class="cg-pill cg-pill-ok">Faltam {fmt_num(falta_km, 0)} km</span>'
-                    partes_status_txt.append(f"Faltam {fmt_num(falta_km, 0)} km")
-                    badge_geral_ed = f"🟢 Faltam {fmt_num(falta_km, 0)} km{suf_calc}"
+                    km_badge = f'<span class="cg-pill cg-pill-ok">{alvo_txt} · Faltam {fmt_num(falta_km, 0)} km</span>'
+                    partes_status_txt.append(f"{alvo_txt} · Faltam {fmt_num(falta_km, 0)} km")
+                    badge_geral_ed = f"🟢 {alvo_txt} · Faltam {fmt_num(falta_km, 0)} km"
             else:
                 km_badge = ""
                 badge_geral_ed = "🔵 Definir km"
@@ -5506,7 +5501,7 @@ def main() -> None:
             linhas_ed_ag.append(row_disp)
             idxs_exib_orig.append(idx_r)
 
-        cols_ordem_ag = ["Item", col_status_ag, col_tempo_ag, "Km na Troca", col_km_rodado_ag, "A cada", "Última Troca (Data)"]
+        cols_ordem_ag = ["Item", col_status_ag, col_tempo_ag, "Km na Troca", col_km_rodado_ag, "Última Troca (Data)", "A cada"]
         if tem_obs_ag:
             cols_ordem_ag.append("Observação")
         cols_ordem_ag.extend(str(ce) for ce in cols_ag_extras_prev)
@@ -5636,8 +5631,8 @@ def main() -> None:
             "Item": st.column_config.TextColumn("Item", width=_col_w(280, "large")),
             col_status_ag: st.column_config.TextColumn(
                 col_status_ag,
-                width=_col_w(195, "medium"),
-                help="Calculado automaticamente com base em Km na Troca / Próx. Troca (km) e no Km atual do veículo.",
+                width=_col_w(280, "large"),
+                help="Calculado automaticamente como (Km na Troca + Km que será rodado) comparado ao Km atual do veículo.",
             ),
             col_tempo_ag: st.column_config.TextColumn(
                 col_tempo_ag,
@@ -5670,7 +5665,7 @@ def main() -> None:
             ),
             "Última Troca (Data)": st.column_config.TextColumn(
                 "Última Troca (Data)",
-                width=_col_w(140, "small"),
+                width=_col_w(160, "medium"),
                 help="Aceita 11/12/2026, 11/12/26, 11122026, 111226 ou hoje.",
             ),
         }
