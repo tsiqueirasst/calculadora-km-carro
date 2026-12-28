@@ -1,6 +1,6 @@
 {
   "versao": 2,
-  "salvo_em": "2026-12-28T18:16:44",
+  "salvo_em": "2026-12-28T18:17:01",
   "cfg": {
     "veiculo": "FORD FOCUS HATCH 1.6 2013",
     "km_atual": 226000.0,
@@ -426,13 +426,6 @@
       "Intervalo (km)": 120000.0,
       "Tempo": "8 a 10 anos",
       "Observação": "Trocar se houver perda de rendimento, cheiro de enxofre ou falha na inspeção de emissões."
-    },
-    {
-      "Item": null,
-      "Preço (R$)": 0.0,
-      "Intervalo (km)": null,
-      "Tempo": "",
-      "Observação": ""
     }
   ],
   "agenda": [
