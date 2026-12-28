@@ -29,6 +29,14 @@ except Exception:
     SEARCHBOX_DISPONIVEL = False
     st_searchbox = None
 
+try:
+    from veiculos_inmetro import buscar_veiculos_inmetro, obter_veiculo_inmetro_exato
+    INMETRO_DISPONIVEL = True
+except Exception:
+    INMETRO_DISPONIVEL = False
+    buscar_veiculos_inmetro = None  # type: ignore[assignment]
+    obter_veiculo_inmetro_exato = None  # type: ignore[assignment]
+
 
 # ==============================================================================
 # 1. CONFIGURAÇÃO DA PÁGINA & CSS RESPONSIVO (MESMO ESTILO DO CRIA-GRÁFICO)
@@ -3001,8 +3009,142 @@ def main() -> None:
             with st.container():
                 st.markdown('<span class="cg-pbox-host" style="display:none;"></span>', unsafe_allow_html=True)
                 r1_c1, r1_c2 = st.columns(2)
-                cfg["veiculo"] = r1_c1.text_input("Veículo", value=str(cfg["veiculo"]), key=f"inp_veiculo_{wseq}")
+                veic_atual_str = str(cfg.get("veiculo") or "").strip()
+
+                if SEARCHBOX_DISPONIVEL and st_searchbox is not None and INMETRO_DISPONIVEL and buscar_veiculos_inmetro is not None:
+                    def _buscar_veiculo_ui(termo: str) -> List[Tuple[str, str]]:
+                        t_limpo = str(termo or "").strip()
+                        sug = list(buscar_veiculos_inmetro(t_limpo, limite=12))
+                        if t_limpo:
+                            exato_ja = any(val.lower() == t_limpo.lower() for _, val in sug)
+                            if not exato_ja:
+                                sug.append((f'✍️ Usar "{t_limpo}" (consumo manual)', f"__CG_CUSTOM__:{t_limpo}"))
+                        return sug
+
+                    _sb_p_v = inspect.signature(st_searchbox).parameters
+                    sb_kw_v: Dict[str, Any] = {}
+                    if "style_overrides" in _sb_p_v:
+                        sb_kw_v["style_overrides"] = {
+                            "searchbox": {
+                                "control": {
+                                    "backgroundColor": "rgba(11, 29, 58, 0.72)",
+                                    "border": "1px solid rgba(56, 189, 248, 0.44)",
+                                    "borderRadius": "8px",
+                                },
+                                "menu": {
+                                    "backgroundColor": "#0B1D3A",
+                                    "border": "1px solid rgba(56, 189, 248, 0.44)",
+                                    "borderRadius": "8px",
+                                    "zIndex": 9999,
+                                },
+                                "menuList": {"backgroundColor": "#0B1D3A"},
+                                "singleValue": {"color": "#F8FAFC"},
+                                "input": {"color": "#F8FAFC"},
+                                "placeholder": {"color": "#7D95B2"},
+                                "option": {
+                                    "color": "#E2E8F0",
+                                    "backgroundColor": "#0B1D3A",
+                                    "highlightColor": "#38BDF8",
+                                },
+                            }
+                        }
+                    if "default_searchterm" in _sb_p_v:
+                        sb_kw_v["default_searchterm"] = veic_atual_str
+                    if "default_use_searchterm" in _sb_p_v:
+                        sb_kw_v["default_use_searchterm"] = True
+                    if "edit_after_submit" in _sb_p_v:
+                        sb_kw_v["edit_after_submit"] = "option"
+
+                    with r1_c1:
+                        st.markdown('<div class="cg-sb-label">Veículo (busca automática INMETRO)</div>', unsafe_allow_html=True)
+                        sel_veic_raw = st_searchbox(
+                            _buscar_veiculo_ui,
+                            label=None,
+                            placeholder="Digite marca, modelo, motor ou ano (ex.: focus 1.6 2013, onix turbo)...",
+                            default=veic_atual_str or None,
+                            debounce=180,
+                            clear_on_submit=False,
+                            key=f"sb_veiculo_{wseq}",
+                            **sb_kw_v,
+                        )
+
+                    if sel_veic_raw:
+                        sel_veic_s = str(sel_veic_raw).strip()
+                        if sel_veic_s.startswith("__CG_CUSTOM__:"):
+                            nome_custom = sel_veic_s.split(":", 1)[1].strip()
+                            if nome_custom and nome_custom != veic_atual_str:
+                                cfg["veiculo"] = nome_custom
+                                st.session_state["_ultimo_veiculo_inmetro_aplicado"] = ""
+                                st.session_state["wseq"] += 1
+                                st.rerun()
+                        elif sel_veic_s != veic_atual_str and obter_veiculo_inmetro_exato is not None:
+                            info_inm = obter_veiculo_inmetro_exato(sel_veic_s)
+                            if info_inm is not None:
+                                cfg["veiculo"] = info_inm["nome"]
+                                cfg["consumo_cidade_gas"] = float(info_inm["cid_gas"])
+                                cfg["consumo_rodovia_gas"] = float(info_inm["rod_gas"])
+                                if float(info_inm.get("cid_eta") or 0.0) > 0:
+                                    cfg["consumo_cidade_eta"] = float(info_inm["cid_eta"])
+                                if float(info_inm.get("rod_eta") or 0.0) > 0:
+                                    cfg["consumo_rodovia_eta"] = float(info_inm["rod_eta"])
+                                st.session_state["_ultimo_veiculo_inmetro_aplicado"] = info_inm["nome"]
+                                st.session_state["wseq"] += 1
+                                msg_eta = (
+                                    f" · Eta: {fmt_num(info_inm['cid_eta'], 1)}/{fmt_num(info_inm['rod_eta'], 1)}"
+                                    if float(info_inm.get("cid_eta") or 0.0) > 0
+                                    else f" ({info_inm['combustivel']})"
+                                )
+                                st.toast(
+                                    f"Consumo INMETRO aplicado: Gas {fmt_num(info_inm['cid_gas'], 1)}/{fmt_num(info_inm['rod_gas'], 1)}{msg_eta} km/L!",
+                                    icon="🚗",
+                                )
+                                st.rerun()
+                            else:
+                                cfg["veiculo"] = sel_veic_s
+                else:
+                    novo_veic_txt = r1_c1.text_input("Veículo", value=veic_atual_str, key=f"inp_veiculo_{wseq}")
+                    if novo_veic_txt != veic_atual_str:
+                        cfg["veiculo"] = novo_veic_txt
+                        if INMETRO_DISPONIVEL and obter_veiculo_inmetro_exato is not None:
+                            info_inm_fb = obter_veiculo_inmetro_exato(novo_veic_txt)
+                            if info_inm_fb is not None:
+                                cfg["consumo_cidade_gas"] = float(info_inm_fb["cid_gas"])
+                                cfg["consumo_rodovia_gas"] = float(info_inm_fb["rod_gas"])
+                                if float(info_inm_fb.get("cid_eta") or 0.0) > 0:
+                                    cfg["consumo_cidade_eta"] = float(info_inm_fb["cid_eta"])
+                                if float(info_inm_fb.get("rod_eta") or 0.0) > 0:
+                                    cfg["consumo_rodovia_eta"] = float(info_inm_fb["rod_eta"])
+                                st.session_state["wseq"] += 1
+                                st.rerun()
+
                 cfg["km_atual"] = r1_c2.number_input("Km atual do carro", min_value=0.0, value=float(cfg["km_atual"]), step=500.0, format="%.0f", key=f"inp_km_at_{wseq}")
+
+                if INMETRO_DISPONIVEL and obter_veiculo_inmetro_exato is not None:
+                    ref_inm_at = obter_veiculo_inmetro_exato(str(cfg.get("veiculo") or ""))
+                    if ref_inm_at is not None:
+                        gas_ok = (
+                            abs(float(cfg["consumo_cidade_gas"]) - float(ref_inm_at["cid_gas"])) < 0.05
+                            and abs(float(cfg["consumo_rodovia_gas"]) - float(ref_inm_at["rod_gas"])) < 0.05
+                        )
+                        tem_eta_ref = float(ref_inm_at.get("cid_eta") or 0.0) > 0 and float(ref_inm_at.get("rod_eta") or 0.0) > 0
+                        eta_ok = True if not tem_eta_ref else (
+                            abs(float(cfg["consumo_cidade_eta"]) - float(ref_inm_at["cid_eta"])) < 0.05
+                            and abs(float(cfg["consumo_rodovia_eta"]) - float(ref_inm_at["rod_eta"])) < 0.05
+                        )
+                        txt_ref_eta = (
+                            f" · Eta.: {fmt_num(ref_inm_at['cid_eta'], 1)}/{fmt_num(ref_inm_at['rod_eta'], 1)} km/L"
+                            if tem_eta_ref
+                            else f" · {ref_inm_at['combustivel']}"
+                        )
+                        if gas_ok and eta_ok:
+                            st.caption(
+                                f"📊 **Consumo de referência INMETRO/PBEV** (Gas.: {fmt_num(ref_inm_at['cid_gas'], 1)}/{fmt_num(ref_inm_at['rod_gas'], 1)} km/L{txt_ref_eta}) — "
+                                "você pode editar qualquer campo de consumo abaixo livremente."
+                            )
+                        else:
+                            st.caption(
+                                f"✏️ **Consumo editado manualmente** (referência INMETRO/PBEV: Gas.: {fmt_num(ref_inm_at['cid_gas'], 1)}/{fmt_num(ref_inm_at['rod_gas'], 1)} km/L{txt_ref_eta})."
+                            )
 
             b2_esq, b2_dir = st.columns(2, gap="medium")
             with b2_esq:
