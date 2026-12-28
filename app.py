@@ -5044,19 +5044,6 @@ def main() -> None:
                                 f"✏️ **Consumo editado manualmente** (referência {lbl_fonte_v}: Gas.: {fmt_num(ref_inm_at['cid_gas'], 1)}/{fmt_num(ref_inm_at['rod_gas'], 1)} km/L{txt_ref_eta})."
                             )
 
-                _info_cons_ia = cfg.get("_consumo_ia_info")
-                if isinstance(_info_cons_ia, dict) and str(_info_cons_ia.get("veiculo") or "") == str(cfg.get("veiculo") or ""):
-                    _txt_eta_ia = (
-                        f" · Eta.: {fmt_num(float(_info_cons_ia['cid_eta']), 1)}/{fmt_num(float(_info_cons_ia['rod_eta']), 1)} km/L"
-                        if (_info_cons_ia.get("cid_eta") or _info_cons_ia.get("rod_eta"))
-                        else f" · {_info_cons_ia.get('combustivel', '')}"
-                    )
-                    st.caption(
-                        f"🤖 **Consumo obtido por IA** ({_info_cons_ia.get('fonte', 'AI Studio')}): "
-                        f"Gas.: {fmt_num(float(_info_cons_ia.get('cid_gas') or 0), 1)}/{fmt_num(float(_info_cons_ia.get('rod_gas') or 0), 1)} km/L"
-                        f"{_txt_eta_ia}"
-                        + (f" — {_info_cons_ia['observacao']}" if _info_cons_ia.get("observacao") else "")
-                    )
 
                 _exp_cons_def = bool(st.session_state.get("_consumo_ia_exp_aberto", False))
                 _exp_cons_kw: Dict[str, Any] = {}
