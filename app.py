@@ -1,5 +1,6 @@
 import base64
 import hashlib
+import hmac
 import html
 import inspect
 import io
@@ -7,6 +8,7 @@ import json
 import math
 import os
 import re
+import secrets
 import time
 import unicodedata
 import urllib.error
@@ -1410,6 +1412,160 @@ CSS_GLOBAL = """
         border-radius: 9px !important;
         color: #E2E8F0 !important;
     }
+    /* --- Tela de Autenticação (mesmo visual do cria-graficos) --- */
+    div[data-testid="stElementContainer"]:has(.cg-login-card-host),
+    div[data-testid="stElementContainer"]:has(.cg-btn-google-host),
+    div[data-testid="stElementContainer"]:has(.cg-btn-pwd-host),
+    div[data-testid="stElementContainer"]:has(.cg-btn-logout-host) {
+        height: 0 !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+        display: none !important;
+    }
+    html body:not(#_cg) [data-testid="stAppViewContainer"]:has(.cg-login-card-host),
+    html body:not(#_cg) [data-testid="stApp"]:has(.cg-login-card-host) {
+        background:
+            radial-gradient(ellipse 68% 44% at 50% 0%, rgba(14, 78, 138, 0.38), transparent 70%),
+            radial-gradient(ellipse 46% 36% at 88% 34%, rgba(2, 132, 199, 0.18), transparent 70%),
+            #020B18 !important;
+    }
+    .cg-login-hero {
+        text-align: center;
+        padding: 18px 12px 22px 12px;
+        max-width: 620px;
+        margin: 0 auto;
+    }
+    .cg-login-hero-icon {
+        font-size: 3.1rem;
+        line-height: 1;
+        margin-bottom: 12px;
+        filter: drop-shadow(0 6px 18px rgba(14, 165, 233, 0.25));
+    }
+    .cg-login-hero-title {
+        margin: 0 0 12px 0;
+        font-size: 2.3rem;
+        font-weight: 800;
+        color: #F8FAFC;
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+    }
+    .cg-login-hero-sub {
+        color: #94A3B8;
+        font-size: 1.03rem;
+        line-height: 1.48;
+        max-width: 490px;
+        margin: 0 auto;
+    }
+    html body:not(#_cg) [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .cg-login-card-host) {
+        background: linear-gradient(180deg, rgba(9, 25, 45, 0.94) 0%, rgba(5, 17, 34, 0.96) 100%) !important;
+        border: 1px solid rgba(56, 189, 248, 0.30) !important;
+        border-radius: 18px !important;
+        padding: 26px 26px 22px 26px !important;
+        box-shadow: 0 20px 48px rgba(0, 0, 0, 0.50), inset 0 1px 0 rgba(147, 197, 253, 0.10) !important;
+        box-sizing: border-box !important;
+    }
+    html body:not(#_cg) [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .cg-login-card-host) [data-testid="stForm"],
+    html body:not(#_cg) [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .cg-login-card-host) [data-baseweb="tab-panel"] [data-testid="stVerticalBlockBorderWrapper"] {
+        background: transparent !important;
+        border: none !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+    }
+    html body:not(#_cg) div[data-testid="stElementContainer"]:has(.cg-btn-google-host) + div[data-testid="stElementContainer"] button {
+        background: #FFFFFF !important;
+        background-image: none !important;
+        color: #0F172A !important;
+        border: 1px solid rgba(255, 255, 255, 0.92) !important;
+        border-radius: 12px !important;
+        font-weight: 700 !important;
+        font-size: 0.98rem !important;
+        min-height: 48px !important;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28) !important;
+        transition: transform 0.12s ease, background 0.12s ease !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 10px !important;
+    }
+    html body:not(#_cg) div[data-testid="stElementContainer"]:has(.cg-btn-google-host) + div[data-testid="stElementContainer"] button:hover {
+        background: #F1F5F9 !important;
+        transform: translateY(-1px) !important;
+    }
+    html body:not(#_cg) div[data-testid="stElementContainer"]:has(.cg-btn-google-host) + div[data-testid="stElementContainer"] button::before {
+        content: "";
+        display: inline-block;
+        width: 20px;
+        height: 20px;
+        flex-shrink: 0;
+        background-repeat: no-repeat;
+        background-size: contain;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%23EA4335' d='M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z'/%3E%3Cpath fill='%234285F4' d='M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z'/%3E%3Cpath fill='%23FBBC05' d='M10.53 28.59a14.5 14.5 0 0 1 0-9.18l-7.98-6.19a24.0 24.0 0 0 0 0 21.56l7.98-6.19z'/%3E%3Cpath fill='%2334A853' d='M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z'/%3E%3C/svg%3E");
+    }
+    html body:not(#_cg) div[data-testid="stElementContainer"]:has(.cg-btn-pwd-host) + div[data-testid="stElementContainer"] button {
+        background-color: #0e2d4b !important;
+        background-image: linear-gradient(180deg, #13395d 0%, #0e2d4b 100%) !important;
+        border: 1px solid rgba(56, 189, 248, 0.48) !important;
+        color: #E0F2FE !important;
+        border-radius: 10px !important;
+        font-weight: 700 !important;
+        min-height: 38px !important;
+        font-size: 0.85rem !important;
+    }
+    html body:not(#_cg) div[data-testid="stElementContainer"]:has(.cg-btn-pwd-host) + div[data-testid="stElementContainer"] button:hover {
+        background-image: linear-gradient(180deg, #194875 0%, #12385c 100%) !important;
+        border-color: rgba(125, 211, 252, 0.72) !important;
+        color: #FFFFFF !important;
+    }
+    html body:not(#_cg) div[data-testid="stElementContainer"]:has(.cg-btn-logout-host) + div[data-testid="stElementContainer"] button {
+        background-color: #2c0b11 !important;
+        background-image: linear-gradient(180deg, #3f1119 0%, #2c0b11 100%) !important;
+        border: 1px solid rgba(248, 113, 113, 0.48) !important;
+        color: #FECACA !important;
+        border-radius: 10px !important;
+        font-weight: 700 !important;
+        min-height: 38px !important;
+        font-size: 0.85rem !important;
+    }
+    html body:not(#_cg) div[data-testid="stElementContainer"]:has(.cg-btn-logout-host) + div[data-testid="stElementContainer"] button:hover {
+        background-image: linear-gradient(180deg, #541722 0%, #3a0f17 100%) !important;
+        border-color: rgba(252, 165, 165, 0.75) !important;
+        color: #FFFFFF !important;
+    }
+    html body:not(#_cg) [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .cg-login-card-host) [data-testid="stTabs"] [role="tablist"] {
+        display: flex !important;
+        flex-direction: row !important;
+        gap: 8px !important;
+        padding: 6px 0 10px 0 !important;
+        border-bottom: none !important;
+        width: 100% !important;
+    }
+    html body:not(#_cg) [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .cg-login-card-host) [data-testid="stTabs"] [role="tablist"] [role="tab"] {
+        flex: 1 1 0% !important;
+        min-width: 0 !important;
+        justify-content: center !important;
+        background: rgba(11, 28, 49, 0.88) !important;
+        border: 1px solid rgba(125, 211, 252, 0.24) !important;
+        border-radius: 10px !important;
+        padding: 9px 6px !important;
+        min-height: 40px !important;
+        color: #CBD5E1 !important;
+    }
+    html body:not(#_cg) [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .cg-login-card-host) [data-testid="stTabs"] [role="tablist"] [role="tab"][aria-selected="true"] {
+        background-color: #0284C7 !important;
+        background-image: linear-gradient(180deg, #0EA5E9 0%, #0284C7 100%) !important;
+        border: 1px solid rgba(125, 211, 252, 0.72) !important;
+        color: #FFFFFF !important;
+        box-shadow: 0 3px 14px rgba(14, 165, 233, 0.30) !important;
+    }
+    html body:not(#_cg) [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .cg-login-card-host) [data-testid="stTabs"] [role="tablist"] [role="tab"] p {
+        margin: 0 !important;
+        font-size: 0.85rem !important;
+        font-weight: 600 !important;
+        color: inherit !important;
+        white-space: nowrap !important;
+    }
     @media (max-width: 768px) {
         .block-container {
             padding-left: 0.7rem !important;
@@ -1423,6 +1579,16 @@ CSS_GLOBAL = """
         .cg-kpi-row-2,
         .cg-misto-grid {
             grid-template-columns: 1fr !important;
+        }
+        .cg-login-hero-title {
+            font-size: 1.75rem;
+        }
+        html body:not(#_cg) [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .cg-login-card-host) {
+            padding: 18px 14px 16px 14px !important;
+            border-radius: 14px !important;
+        }
+        html body:not(#_cg) [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .cg-login-card-host) [data-testid="stTabs"] [role="tablist"] {
+            flex-wrap: wrap !important;
         }
     }
 </style>
