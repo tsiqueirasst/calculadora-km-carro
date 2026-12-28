@@ -356,6 +356,42 @@ CSS_GLOBAL = """
         box-shadow: 0 4px 16px rgba(2, 6, 23, 0.28), inset 0 1px 0 rgba(186, 230, 253, 0.10) !important;
         box-sizing: border-box !important;
     }
+    /* Dropdown flutuante de Veículo: impede o card e o app de subir/descer ao digitar */
+    div[data-testid="stElementContainer"]:has(.cg-sb-float-host) {
+        height: 0 !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+        display: none !important;
+    }
+    html body:not(#_cg) div[data-testid="stExpander"]:has(.cg-sb-float-host),
+    html body:not(#_cg) div[data-testid="stExpander"]:has(.cg-sb-float-host) > details,
+    html body:not(#_cg) div[data-testid="stExpander"]:has(.cg-sb-float-host) [data-testid="stExpanderDetails"],
+    html body:not(#_cg) [data-testid="stVerticalBlock"]:has(.cg-sb-float-host),
+    html body:not(#_cg) div[data-testid="stHorizontalBlock"]:has(.cg-sb-float-host),
+    html body:not(#_cg) div[data-testid="stColumn"]:has(.cg-sb-float-host) {
+        overflow: visible !important;
+    }
+    html body:not(#_cg) [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .cg-pbox-host):has(.cg-sb-float-host) {
+        position: relative !important;
+        z-index: 80 !important;
+    }
+    html body:not(#_cg) div[data-testid="stColumn"]:has(.cg-sb-float-host) div[data-testid="stElementContainer"]:has(iframe) {
+        height: 42px !important;
+        min-height: 42px !important;
+        max-height: 42px !important;
+        position: relative !important;
+        overflow: visible !important;
+        z-index: 600 !important;
+    }
+    html body:not(#_cg) div[data-testid="stColumn"]:has(.cg-sb-float-host) div[data-testid="stElementContainer"]:has(iframe) iframe {
+        position: absolute !important;
+        top: 0 !important;
+        left: 0 !important;
+        width: 100% !important;
+        z-index: 601 !important;
+    }
     /* Cards de KPI e moldura do gráfico na aba Manutenção */
     .cg-manut-kpi-row {
         display: grid;
@@ -3037,14 +3073,21 @@ def main() -> None:
                                     "backgroundColor": "rgba(11, 29, 58, 0.72)",
                                     "border": "1px solid rgba(56, 189, 248, 0.44)",
                                     "borderRadius": "8px",
+                                    "minHeight": "42px",
+                                    "height": "42px",
                                 },
                                 "menu": {
                                     "backgroundColor": "#0B1D3A",
                                     "border": "1px solid rgba(56, 189, 248, 0.44)",
                                     "borderRadius": "8px",
+                                    "marginTop": "4px",
                                     "zIndex": 9999,
                                 },
-                                "menuList": {"backgroundColor": "#0B1D3A"},
+                                "menuList": {
+                                    "backgroundColor": "#0B1D3A",
+                                    "maxHeight": "220px",
+                                    "overflowY": "auto",
+                                },
                                 "singleValue": {"color": "#F8FAFC"},
                                 "input": {"color": "#F8FAFC"},
                                 "placeholder": {"color": "#7D95B2"},
@@ -3052,6 +3095,12 @@ def main() -> None:
                                     "color": "#E2E8F0",
                                     "backgroundColor": "#0B1D3A",
                                     "highlightColor": "#38BDF8",
+                                    "fontSize": "0.84rem",
+                                    "padding": "7px 12px",
+                                    "lineHeight": "1.25",
+                                    "whiteSpace": "nowrap",
+                                    "overflow": "hidden",
+                                    "textOverflow": "ellipsis",
                                 },
                             }
                         }
@@ -3063,13 +3112,14 @@ def main() -> None:
                         sb_kw_v["edit_after_submit"] = "option"
 
                     with r1_c1:
+                        st.markdown('<span class="cg-sb-float-host" style="display:none;"></span>', unsafe_allow_html=True)
                         st.markdown('<div class="cg-sb-label">Veículo (busca automática INMETRO)</div>', unsafe_allow_html=True)
                         sel_veic_raw = st_searchbox(
                             _buscar_veiculo_ui,
                             label=None,
                             placeholder="Digite marca, modelo, motor ou ano (ex.: focus 1.6 2013, onix turbo)...",
                             default=veic_atual_str or None,
-                            debounce=180,
+                            debounce=240,
                             clear_on_submit=False,
                             key=f"sb_veiculo_{wseq}",
                             **sb_kw_v,
