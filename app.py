@@ -3339,7 +3339,8 @@ def _montar_prompt_consumo_ia(
         "- Se for **Gasolina / Diesel / Híbrido** (não flex), informe `cidade_gas` e `rodovia_gas` e coloque `cidade_eta` e `rodovia_eta` como `null`.\n"
         "- Use números decimais puros com ponto (ex.: 9.7, 12.9) — sem \"km/L\".\n\n"
         "REGRAS DA FICHA TÉCNICA (`\"ficha_tecnica\"`):\n"
-        "- Pesquise prioritariamente em **carrosnaweb.com.br**, ficha técnica oficial e Tabela FIPE, preenchendo na **Etapa 1** todos os blocos (`geral`, `motor`, `transmissao`, `suspensao`, `freios`, `direcao`, `pneus`, `dimensoes`, `aerodinamica`, `desempenho`, `consumo`, `autonomia`, `equipamentos` com `\"serie\"`/`\"opcional\"`, `foto_principal`, `fotos` e `link_fonte`). Não invente valores.\n\n"
+        "- Pesquise prioritariamente em **carrosnaweb.com.br**, ficha técnica oficial e Tabela FIPE, preenchendo na **Etapa 1** todos os blocos (`geral`, `motor`, `transmissao`, `suspensao`, `freios`, `direcao`, `pneus`, `dimensoes`, `aerodinamica`, `desempenho`, `consumo`, `autonomia`, `equipamentos` com `\"serie\"`/`\"opcional\"`, `foto_principal`, `fotos` e `link_fonte`). Não invente valores.\n"
+        "- ATENÇÃO sobre `\"link_fonte\"`: NUNCA use o número do \"Ranking CNW\" (ex.: 8053) como `codigo=` em `fichadetalhe.asp?codigo=...` — são números diferentes! Só preencha `\"link_fonte\"` se tiver visto a URL exata nos resultados da busca; caso contrário deixe `\"\"` (o app localiza o link oficial automaticamente).\n\n"
         "REGRAS DA TABELA DE MANUTENÇÃO (`\"dados\"`):\n"
         f"{bloco_modo_manut}"
         "- Pesquise preços médios reais NO BRASIL (peça de boa qualidade/OEM + mão de obra média em oficina independente, salvo se o usuário pedir compra online/peça separada nas preferências acima).\n"
@@ -3650,7 +3651,7 @@ def _montar_prompt_ficha_tecnica_ia(veiculo_nome: str, obs_extra: str = "") -> s
         "1. Pesquise prioritariamente em **carrosnaweb.com.br**, ficha técnica oficial da montadora, **Tabela FIPE** e **INMETRO/PBEV**.\n"
         "2. Preencha TODOS os grupos técnicos (use `\"Indisponível\"` somente se não encontrar de jeito nenhum — não invente valores!).\n"
         "3. Em `\"equipamentos\"`, classifique cada item como `\"serie\"` (equipamento de série) ou `\"opcional\"`.\n"
-        "4. Em `\"fotos\"`, inclua URLs diretas reais e públicas (começando com `https://`) encontradas na pesquisa (foto principal e até 9 fotos: frente, traseira, lateral, porta-malas, interior/painel, bancos, motor). Se não achar URL direta válida, deixe a lista vazia `[]` e preencha `\"link_fonte\"` com a página oficial do carro no Carros na Web / busca.\n"
+        "4. Em `\"fotos\"`, inclua URLs diretas reais e públicas (começando com `https://`) encontradas na pesquisa. Se não tiver certeza absoluta da URL exata de `fichadetalhe.asp?codigo=...`, deixe `\"link_fonte\": \"\"` (NUNCA use o 'Ranking CNW' no lugar de `codigo=`, o app resolve automaticamente).\n"
         "5. Em `\"consumo_numerico\"`, informe os números decimais puros (ex.: 9.7, 12.9) — ou `null` para etanol se não for flex.\n"
         "6. Retorne EXCLUSIVAMENTE um bloco JSON válido dentro de ```json ... ``` (sem texto fora do JSON e sem comentários //).\n\n"
         "SCHEMA JSON OBRIGATÓRIO:\n"
@@ -3702,6 +3703,196 @@ def _montar_prompt_ficha_tecnica_ia(veiculo_nome: str, obs_extra: str = "") -> s
         "}\n"
         "```"
     )
+
+
+def _tokens_veiculo_busca(veiculo_nome: str, ano_hint: str = "") -> Tuple[List[str], str]:
+    txt = _norm_busca(veiculo_nome)
+    m_ano = re.search(r"\b(19\d{2}|20\d{2})\b", f"{ano_hint} {veiculo_nome}")
+    ano = m_ano.group(1) if m_ano else ""
+    txt = re.sub(r"\([^)]*\)", " ", txt)
+    stop = {
+        "flex", "gasolina", "etanol", "alcool", "diesel", "hibrido", "eletrico",
+        "manual", "automatico", "cvt", "dsg", "powershift", "tiptronic", "at", "mt",
+        "16v", "8v", "12v", "24v", "4x4", "4x2", "awd", "fwd", "rwd",
+        "geracao", "mk1", "mk2", "mk25", "mk3", "mk4", "motor", "5m", "6m",
+        "hatch", "hatchback", "sedan", "seda", "suv", "pickup", "picape", "wagon", "sw",
+        "completo", "carro", "brasil",
+    }
+    toks = [t for t in re.split(r"[\s/,-]+", txt) if t and t != ano and t not in stop and not re.fullmatch(r"\d+m", t)]
+    return toks, ano
+
+
+def _extrair_titulo_e_fotos_cnw(html_txt: str) -> Tuple[str, List[Dict[str, str]]]:
+    m_tit = re.search(r"<title[^>]*>(.*?)</title>", html_txt, re.I | re.S)
+    titulo = _texto_limpo_celula(html.unescape(m_tit.group(1))) if m_tit else ""
+    fotos_out: List[Dict[str, str]] = []
+    vistos: set = set()
+    for m_img in re.finditer(r'(?:https?:)?//www\.carrosnaweb\.com\.br/(imagensbd[^"\'\s<>]+?\.(?:jpg|jpeg|png|webp))|(?:src|href)=["\'](imagensbd[^"\'\s<>]+?\.(?:jpg|jpeg|png|webp))["\']', html_txt, re.I):
+        rel = m_img.group(1) or m_img.group(2) or ""
+        if not rel or "/thumb/" in rel.lower():
+            continue
+        url_abs = f"https://www.carrosnaweb.com.br/{rel.lstrip('/')}"
+        if url_abs not in vistos:
+            vistos.add(url_abs)
+            fotos_out.append({"url": url_abs, "legenda": ""})
+    return titulo, fotos_out[:12]
+
+
+def _titulo_cnw_bate_veiculo(titulo_pag: str, veiculo_nome: str, ano: str) -> bool:
+    tit_n = _norm_busca(titulo_pag)
+    if not tit_n or "ficha tecnica" not in tit_n and "carros na web" not in tit_n:
+        # Mesmo se o título não tiver a frase padrão, exige pelo menos o modelo
+        pass
+    toks, ano_v = _tokens_veiculo_busca(veiculo_nome, ano)
+    if not toks:
+        return False
+    marcas = {
+        "ford", "chevrolet", "gm", "volkswagen", "vw", "fiat", "hyundai", "toyota",
+        "honda", "renault", "nissan", "jeep", "peugeot", "citroen", "kia",
+        "mitsubishi", "suzuki", "chery", "caoa", "bmw", "mercedes", "audi", "volvo",
+        "byd", "gwm", "jac", "ram", "land", "rover", "subaru", "porsche",
+    }
+    modelos_toks = [t for t in toks if t not in marcas and not re.fullmatch(r"\d+(?:\.\d+)?", t)]
+    # Exige que a marca (se informada) ou o modelo principal esteja no título
+    tem_modelo = any(t in tit_n for t in modelos_toks[:2]) if modelos_toks else any(t in tit_n for t in toks)
+    if not tem_modelo:
+        return False
+    if ano_v and re.search(r"\b(19\d{2}|20\d{2})\b", tit_n) and ano_v not in tit_n:
+        return False
+    # Evita trocar Hatch por Sedan ou vice-versa
+    veic_n = _norm_busca(veiculo_nome)
+    if "sedan" in veic_n and "sedan" not in tit_n:
+        return False
+    if "hatch" in veic_n and "sedan" in tit_n:
+        return False
+    return True
+
+
+def _http_get_texto(url: str, timeout: float = 3.5) -> str:
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+            "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        raw = resp.read()
+        for enc in ("utf-8", "windows-1252", "iso-8859-1"):
+            try:
+                return raw.decode(enc)
+            except Exception:
+                continue
+        return raw.decode("utf-8", errors="replace")
+
+
+@st.cache_data(ttl=86400, show_spinner=False)
+def _resolver_carrosnaweb_oficial(
+    veiculo_nome: str,
+    link_candidato: str = "",
+    ano_hint: str = "",
+) -> Dict[str, Any]:
+    veic_limpo = str(veiculo_nome or "").strip()
+    if not veic_limpo:
+        return {"link_fonte": "", "link_validado": False, "foto_principal": "", "fotos": []}
+
+    toks, ano = _tokens_veiculo_busca(veic_limpo, ano_hint)
+
+    # 1) Se veio um fichadetalhe.asp?codigo=..., valida se a página realmente pertence ao carro
+    cand_s = str(link_candidato or "").strip()
+    if "carrosnaweb.com.br/fichadetalhe.asp" in cand_s.lower() and "codigo=" in cand_s.lower():
+        try:
+            html_c = _http_get_texto(cand_s, timeout=3.2)
+            tit_c, fotos_c = _extrair_titulo_e_fotos_cnw(html_c)
+            if _titulo_cnw_bate_veiculo(tit_c, veic_limpo, ano):
+                return {
+                    "link_fonte": cand_s,
+                    "link_validado": True,
+                    "foto_principal": fotos_c[0]["url"] if fotos_c else "",
+                    "fotos": fotos_c,
+                }
+        except Exception:
+            pass
+
+    # 2) Busca no DuckDuckGo HTML por site:carrosnaweb.com.br/fichadetalhe.asp + termos do carro
+    candidatos_links: List[Tuple[int, str, str]] = []
+    q_parts = toks[:5] + ([ano] if ano else [])
+    q_str = " ".join(q_parts)
+    try:
+        url_ddg = f"https://html.duckduckgo.com/html/?q={urllib.parse.quote_plus('site:carrosnaweb.com.br/fichadetalhe.asp ' + q_str)}"
+        html_ddg = _http_get_texto(url_ddg, timeout=4.0)
+        for m_a in re.finditer(r'<a[^>]+href=["\']([^"\']*fichadetalhe\.asp\?codigo=(\d+)[^"\']*)["\'][^>]*>(.*?)</a>', html_ddg, re.I | re.S):
+            href_raw, cod_cnw, tit_raw = m_a.group(1), m_a.group(2), _texto_limpo_celula(re.sub(r"<[^>]+>", " ", html.unescape(m_a.group(3))))
+            url_limpa = f"https://www.carrosnaweb.com.br/fichadetalhe.asp?codigo={cod_cnw}"
+            tit_n = _norm_busca(tit_raw)
+            veic_n = _norm_busca(veic_limpo)
+            score = 0
+            for idx_t, t in enumerate(toks):
+                if t in tit_n:
+                    score += 35 if idx_t < 2 else (18 if idx_t == 2 else 12)
+            if ano and ano in tit_n:
+                score += 25
+            if "sedan" in veic_n and "sedan" not in tit_n:
+                score -= 30
+            if "hatch" in veic_n and "sedan" in tit_n:
+                score -= 30
+            if "gl " in f"{veic_n} " and "glx" in tit_n:
+                score -= 15
+            if "glx" in veic_n and "glx" not in tit_n:
+                score -= 15
+            candidatos_links.append((score, url_limpa, tit_raw))
+    except Exception:
+        pass
+
+    # 3) Tenta também buscar diretamente no catalogo.asp do Carros na Web se precisar
+    if not candidatos_links and toks:
+        marcas_map = {
+            "vw": "Volkswagen", "volkswagen": "Volkswagen", "gm": "Chevrolet", "chevrolet": "Chevrolet",
+            "ford": "Ford", "fiat": "Fiat", "hyundai": "Hyundai", "toyota": "Toyota", "honda": "Honda",
+            "renault": "Renault", "nissan": "Nissan", "jeep": "Jeep", "peugeot": "Peugeot",
+            "citroen": "Citroen", "kia": "Kia", "mitsubishi": "Mitsubishi", "suzuki": "Suzuki",
+            "chery": "CAOA Chery", "bmw": "BMW", "mercedes": "Mercedes-Benz", "audi": "Audi", "byd": "BYD",
+        }
+        fab_q = marcas_map.get(toks[0], "")
+        mod_q = toks[1] if fab_q and len(toks) > 1 else toks[0]
+        if fab_q and mod_q:
+            try:
+                qs = urllib.parse.urlencode({"fabricante": fab_q, "modelo": mod_q, "anoini": ano or "1990", "anofim": ano or "2027"})
+                html_cat = _http_get_texto(f"https://www.carrosnaweb.com.br/catalogo.asp?{qs}", timeout=4.0)
+                for m_c in re.finditer(r'href=["\'][^"\']*fichadetalhe\.asp\?codigo=(\d+)[^"\']*["\'][^>]*>(.*?)</a>', html_cat, re.I | re.S):
+                    cod_c, txt_c = m_c.group(1), _texto_limpo_celula(re.sub(r"<[^>]+>", " ", html.unescape(m_c.group(2))))
+                    url_c = f"https://www.carrosnaweb.com.br/fichadetalhe.asp?codigo={cod_c}"
+                    tit_n = _norm_busca(txt_c)
+                    sc = sum(20 for t in toks if t in tit_n) + (20 if ano and ano in tit_n else 0)
+                    candidatos_links.append((sc, url_c, txt_c))
+            except Exception:
+                pass
+
+    if candidatos_links:
+        candidatos_links.sort(key=lambda x: x[0], reverse=True)
+        vistos_u: set = set()
+        for _, url_cand, _ in candidatos_links[:4]:
+            if url_cand in vistos_u:
+                continue
+            vistos_u.add(url_cand)
+            try:
+                html_p = _http_get_texto(url_cand, timeout=3.5)
+                tit_p, fotos_p = _extrair_titulo_e_fotos_cnw(html_p)
+                if _titulo_cnw_bate_veiculo(tit_p, veic_limpo, ano):
+                    return {
+                        "link_fonte": url_cand,
+                        "link_validado": True,
+                        "foto_principal": fotos_p[0]["url"] if fotos_p else "",
+                        "fotos": fotos_p,
+                    }
+            except Exception:
+                continue
+
+    # 4) Fallback seguro: link de busca exata no Google restrita ao carrosnaweb.com.br (nunca abre outro carro!)
+    link_busca = f"https://www.google.com/search?q={urllib.parse.quote_plus('site:carrosnaweb.com.br/fichadetalhe.asp ' + q_str)}"
+    if cand_s and "carrosnaweb.com.br/fichadetalhe.asp" not in cand_s.lower():
+        link_busca = cand_s
+    return {"link_fonte": link_busca, "link_validado": False, "foto_principal": "", "fotos": []}
 
 
 def _normalizar_ficha_tecnica_ia(obj_parsed: Any, veiculo_fallback: str = "") -> Dict[str, Any]:
@@ -3762,11 +3953,24 @@ def _normalizar_ficha_tecnica_ia(obj_parsed: Any, veiculo_fallback: str = "") ->
     link_f = str(obj_parsed.get("link_fonte") or "").strip()
     if link_f and not link_f.startswith(("http://", "https://")):
         link_f = ""
+    ano_geral = str((obj_parsed.get("geral") or {}).get("Ano") or "") if isinstance(obj_parsed.get("geral"), dict) else ""
+    cnw_res = _resolver_carrosnaweb_oficial(veic_nm, link_f, ano_geral)
+    if cnw_res.get("link_fonte"):
+        link_f = str(cnw_res["link_fonte"])
+    if cnw_res.get("fotos"):
+        urls_ex = {f["url"] for f in fotos_clean}
+        for f_cnw in cnw_res["fotos"]:
+            if f_cnw["url"] not in urls_ex:
+                fotos_clean.append(f_cnw)
+                urls_ex.add(f_cnw["url"])
+    if (not foto_p or not cnw_res.get("link_validado")) and cnw_res.get("foto_principal"):
+        foto_p = str(cnw_res["foto_principal"])
 
     return {
         "veiculo": veic_nm,
         "fonte": _texto_limpo_celula(obj_parsed.get("fonte")) or "Google AI Studio",
         "link_fonte": link_f,
+        "_link_validado": bool(cnw_res.get("link_validado")),
         "data_referencia": _texto_limpo_celula(obj_parsed.get("data_referencia")) or datetime.now().strftime("%d/%m/%Y"),
         "foto_principal": foto_p,
         "fotos": fotos_clean[:12],
@@ -3943,11 +4147,23 @@ def _renderizar_ponte_tampermonkey_ficha(
 
 def _renderizar_html_ficha_tecnica(ficha: Dict[str, Any]) -> None:
     esc = lambda v: html.escape(str(v or ""))
-    veic_tit = esc(ficha.get("veiculo") or "Veículo")
+    veic_raw_f = str(ficha.get("veiculo") or "Veículo")
+    veic_tit = esc(veic_raw_f)
     fonte_txt = esc(ficha.get("fonte") or "IA")
     dt_ref = esc(ficha.get("data_referencia") or "")
     link_f = str(ficha.get("link_fonte") or "").strip()
     geral = dict(ficha.get("geral") or {})
+    if not bool(ficha.get("_link_validado")):
+        _cnw_chk = _resolver_carrosnaweb_oficial(veic_raw_f, link_f, str(geral.get("Ano") or ""))
+        if _cnw_chk.get("link_fonte"):
+            link_f = str(_cnw_chk["link_fonte"])
+            ficha["link_fonte"] = link_f
+        if _cnw_chk.get("link_validado"):
+            ficha["_link_validado"] = True
+        if _cnw_chk.get("foto_principal") and not str(ficha.get("foto_principal") or "").strip():
+            ficha["foto_principal"] = _cnw_chk["foto_principal"]
+        if _cnw_chk.get("fotos") and not (ficha.get("fotos") or []):
+            ficha["fotos"] = _cnw_chk["fotos"]
 
     nota = geral.pop("Nota do leitor", "")
     prot_ad = geral.pop("Proteção adulto", "")
@@ -4821,6 +5037,17 @@ def main() -> None:
         ft_hdr = cfg_obj.get("_ficha_tecnica_ia")
         foto_hdr = ""
         if isinstance(ft_hdr, dict):
+            if not bool(ft_hdr.get("_link_validado")):
+                _ano_h = str((ft_hdr.get("geral") or {}).get("Ano") or "") if isinstance(ft_hdr.get("geral"), dict) else ""
+                _cnw_h = _resolver_carrosnaweb_oficial(veic_s or str(ft_hdr.get("veiculo") or ""), str(ft_hdr.get("link_fonte") or ""), _ano_h)
+                if _cnw_h.get("link_fonte"):
+                    ft_hdr["link_fonte"] = _cnw_h["link_fonte"]
+                if _cnw_h.get("link_validado"):
+                    ft_hdr["_link_validado"] = True
+                if _cnw_h.get("foto_principal") and not str(ft_hdr.get("foto_principal") or "").strip():
+                    ft_hdr["foto_principal"] = _cnw_h["foto_principal"]
+                if _cnw_h.get("fotos") and not (ft_hdr.get("fotos") or []):
+                    ft_hdr["fotos"] = _cnw_h["fotos"]
             cand_f = str(ft_hdr.get("foto_principal") or "").strip()
             if not cand_f.startswith(("http://", "https://")):
                 lista_f = ft_hdr.get("fotos") or []
