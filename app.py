@@ -5166,6 +5166,607 @@ def _safe_div(a: float, b: float) -> float:
 
 
 # ==============================================================================
+# 3.5. AUTENTICAÇÃO (GOOGLE SSO NATIVO + E-MAIL/SENHA NO GITHUB PRIVADO / SMTP)
+# ==============================================================================
+COOKIE_EMAIL_AUTH_NAME = "ckm_email_auth"
+GITHUB_ARQ_USUARIOS_PADRAO = "usuarios_auth.json"
+
+
+@st.cache_resource
+def _auth_mem_store() -> Dict[str, Any]:
+    return {"codigos": {}, "fallback_secret": secrets.token_urlsafe(32)}
+
+
+def _auth_ler_secret_flex(chave: str, default: Any = None) -> Any:
+    try:
+        if chave in st.secrets:
+            val = st.secrets[chave]
+            if val not in (None, ""):
+                return val
+    except Exception:
+        pass
+    chave_low = chave.lower()
+    for sec, aliases in (
+        ("smtp", (chave, chave_low, chave_low.replace("smtp_", ""))),
+        ("auth", (chave, chave_low)),
+    ):
+        try:
+            bloco = st.secrets.get(sec)
+            if isinstance(bloco, dict) or hasattr(bloco, "get"):
+                for al in aliases:
+                    v = bloco.get(al)
+                    if v not in (None, ""):
+                        return v
+        except Exception:
+            pass
+    env_v = os.environ.get(chave)
+    return env_v if env_v not in (None, "") else default
+
+
+def _auth_google_configurado() -> bool:
+    if not (hasattr(st, "login") and hasattr(st, "user") and hasattr(st, "logout")):
+        return False
+    try:
+        bloco = st.secrets.get("auth")
+        if bloco is None:
+            return False
+        obrigatorios = ("client_id", "client_secret", "redirect_uri", "cookie_secret", "server_metadata_url")
+        return all(bool(str(bloco.get(k) or "").strip()) for k in obrigatorios)
+    except Exception:
+        return False
+
+
+def _auth_smtp_configurado() -> bool:
+    return bool(
+        str(_auth_ler_secret_flex("SMTP_HOST", "") or "").strip()
+        and str(_auth_ler_secret_flex("SMTP_USER", "") or "").strip()
+        and str(_auth_ler_secret_flex("SMTP_PASS", "") or "").strip()
+    )
+
+
+def _auth_secrets_faltando_email() -> List[str]:
+    faltando: List[str] = []
+    if not str(_auth_ler_secret_flex("SMTP_HOST", "") or "").strip():
+        faltando.append("SMTP_HOST")
+    if not str(_auth_ler_secret_flex("SMTP_USER", "") or "").strip():
+        faltando.append("SMTP_USER")
+    if not str(_auth_ler_secret_flex("SMTP_PASS", "") or "").strip():
+        faltando.append("SMTP_PASS")
+    return faltando
+
+
+def _auth_cookie_secret() -> str:
+    s = str(_auth_ler_secret_flex("cookie_secret", "") or _auth_ler_secret_flex("AUTH_COOKIE_SECRET", "") or "").strip()
+    if s:
+        return s
+    gh_tok = _ler_secret_texto("AUTH_GITHUB_TOKEN") or _ler_secret_texto("GITHUB_TOKEN") or _ler_secret_texto("GH_TOKEN")
+    if gh_tok:
+        return hashlib.sha256(f"ckm_cookie_v1:{gh_tok}".encode("utf-8")).hexdigest()
+    return str(_auth_mem_store().get("fallback_secret") or "ckm-local-secret")
+
+
+def _auth_user_hash(email: str) -> str:
+    return hashlib.sha256(str(email or "").strip().lower().encode("utf-8")).hexdigest()[:16]
+
+
+def _auth_hash_texto(texto: str, salt_hex: Optional[str] = None) -> Tuple[str, str]:
+    salt = bytes.fromhex(salt_hex) if salt_hex else secrets.token_bytes(16)
+    dk = hashlib.pbkdf2_hmac("sha256", texto.encode("utf-8"), salt, 100_000)
+    return salt.hex(), dk.hex()
+
+
+def _auth_verificar_texto(texto: str, salt_hex: str, hash_salvo: str) -> bool:
+    if not salt_hex or not hash_salvo:
+        return False
+    _, novo = _auth_hash_texto(texto, salt_hex)
+    return hmac.compare_digest(novo, hash_salvo)
+
+
+def _auth_armazenar_codigo(finalidade: str, email: str, codigo: str, ttl_seg: int = 900) -> None:
+    store = _auth_mem_store().setdefault("codigos", {})
+    agora = time.time()
+    for k in [k for k, v in store.items() if not isinstance(v, dict) or agora > float(v.get("exp", 0.0) or 0.0)]:
+        store.pop(k, None)
+    salt_h, hash_h = _auth_hash_texto(codigo)
+    store[(finalidade, email.strip().lower())] = {
+        "salt": salt_h, "hash": hash_h, "exp": agora + ttl_seg, "tentativas": 0, "enviado_em": agora,
+    }
+
+
+def _auth_obter_codigo(finalidade: str, email: str) -> Optional[Dict[str, Any]]:
+    return _auth_mem_store().setdefault("codigos", {}).get((finalidade, email.strip().lower()))
+
+
+def _auth_remover_codigo(finalidade: str, email: str) -> None:
+    _auth_mem_store().setdefault("codigos", {}).pop((finalidade, email.strip().lower()), None)
+
+
+def _auth_enviar_email_codigo(email_dest: str, codigo: str, finalidade: str = "recuperacao", minutos: int = 15) -> None:
+    import smtplib
+    from email.message import EmailMessage
+
+    host = str(_auth_ler_secret_flex("SMTP_HOST", "") or "").strip()
+    port_raw = _auth_ler_secret_flex("SMTP_PORT", 587)
+    try:
+        port = int(port_raw) if port_raw not in (None, "") else 587
+    except Exception:
+        port = 587
+    user = str(_auth_ler_secret_flex("SMTP_USER", "") or "").strip()
+    pwd = str(_auth_ler_secret_flex("SMTP_PASS", "") or "").strip()
+    if "gmail" in host.lower():
+        pwd = "".join(pwd.split())
+    remetente = str(_auth_ler_secret_flex("SMTP_FROM", "") or user).strip()
+    ssl_cfg = _auth_ler_secret_flex("SMTP_USE_SSL", None)
+    usar_ssl = (port == 465) if ssl_cfg is None else str(ssl_cfg).strip().lower() in ("1", "true", "sim", "yes")
+
+    if finalidade == "cadastro":
+        assunto = "Calculadora do Km Rodado — Código para confirmar seu e-mail"
+        acao_txt = "a criação da sua conta na Calculadora do Km Rodado"
+    else:
+        assunto = "Calculadora do Km Rodado — Código para recuperação de senha"
+        acao_txt = "a redefinição de senha da sua conta na Calculadora do Km Rodado"
+
+    msg = EmailMessage()
+    msg["Subject"] = assunto
+    msg["From"] = remetente
+    msg["To"] = email_dest
+    msg.set_content(
+        "Olá,\n\n"
+        f"Você solicitou {acao_txt}.\n\n"
+        f"Seu código de verificação é: {codigo}\n\n"
+        f"Este código expira em {minutos} minutos.\n"
+        "Se você não fez esta solicitação, ignore este e-mail com segurança.\n"
+    )
+    if usar_ssl:
+        with smtplib.SMTP_SSL(host, port, timeout=20) as srv:
+            srv.login(user, pwd)
+            srv.send_message(msg)
+    else:
+        with smtplib.SMTP(host, port, timeout=20) as srv:
+            srv.ehlo()
+            srv.starttls()
+            srv.ehlo()
+            srv.login(user, pwd)
+            srv.send_message(msg)
+
+
+def _auth_gerar_token_cookie(email: str, nome: str = "", ttl_dias: int = 30) -> str:
+    payload = {"e": email.strip().lower(), "n": str(nome or "").strip(), "exp": int(time.time()) + ttl_dias * 86400}
+    raw_b64 = base64.urlsafe_b64encode(json.dumps(payload, separators=(",", ":")).encode("utf-8")).decode("ascii").rstrip("=")
+    sig = hmac.new(_auth_cookie_secret().encode("utf-8"), raw_b64.encode("ascii"), hashlib.sha256).hexdigest()
+    return f"{raw_b64}.{sig}"
+
+
+def _auth_validar_token_cookie(token: str) -> Optional[Dict[str, str]]:
+    try:
+        tok = str(token or "").strip()
+        if "." not in tok:
+            return None
+        raw_b64, sig_in = tok.rsplit(".", 1)
+        sig_esp = hmac.new(_auth_cookie_secret().encode("utf-8"), raw_b64.encode("ascii"), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(sig_in, sig_esp):
+            return None
+        pad = raw_b64 + "=" * (-len(raw_b64) % 4)
+        payload = json.loads(base64.urlsafe_b64decode(pad.encode("ascii")).decode("utf-8"))
+        email = str(payload.get("e") or "").strip().lower()
+        exp = float(payload.get("exp") or 0)
+        if not email or exp <= time.time():
+            return None
+        return {"email": email, "nome": str(payload.get("n") or "").strip()}
+    except Exception:
+        return None
+
+
+def _auth_ler_cookie_email() -> Optional[str]:
+    try:
+        val = st.context.cookies.get(COOKIE_EMAIL_AUTH_NAME)
+        return str(val).strip() if val and str(val).strip() else None
+    except Exception:
+        return None
+
+
+def _auth_sincronizar_cookie_js() -> None:
+    op = st.session_state.pop("_auth_cookie_op", None)
+    if not op:
+        return
+    acao, valor = op[0], (op[1] if len(op) > 1 else "")
+    nome_j = json.dumps(COOKIE_EMAIL_AUTH_NAME)
+    val_j = json.dumps(str(valor or ""))
+    if acao == "set" and valor:
+        js = (
+            f"<script>(function(){{var n={nome_j},v=encodeURIComponent({val_j});"
+            "var s=(window.location.protocol==='https:')?'; Secure':'';"
+            "var c=n+'='+v+'; max-age=2592000; path=/; SameSite=Lax'+s;"
+            "try{document.cookie=c;}catch(e){}try{window.parent.document.cookie=c;}catch(e){}})();</script>"
+        )
+    else:
+        js = (
+            f"<script>(function(){{var n={nome_j};"
+            "var s=(window.location.protocol==='https:')?'; Secure':'';"
+            "var c=n+'=; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; SameSite=Lax'+s;"
+            "try{document.cookie=c;}catch(e){}try{window.parent.document.cookie=c;}catch(e){}})();</script>"
+        )
+    components.html(js, height=0)
+
+
+def _auth_ler_cfg_github() -> Dict[str, str]:
+    base = _ler_config_github_persist()
+    return {
+        "token": _ler_secret_texto("AUTH_GITHUB_TOKEN") or base["token"],
+        "repo": _ler_secret_texto("AUTH_GITHUB_REPO") or base["repo"],
+        "branch": _ler_secret_texto("AUTH_GITHUB_BRANCH") or base["branch"],
+        "path": _ler_secret_texto("AUTH_GITHUB_PATH") or GITHUB_ARQ_USUARIOS_PADRAO,
+    }
+
+
+def _auth_caminho_usuarios_local() -> str:
+    try:
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+    except Exception:
+        base_dir = "."
+    return os.path.join(base_dir, ".cg_usuarios_auth.json")
+
+
+def _auth_carregar_usuarios(forcar: bool = False) -> Dict[str, Dict[str, Any]]:
+    agora = time.time()
+    cache_u = st.session_state.get("_auth_users_cache")
+    cache_ts = float(st.session_state.get("_auth_users_cache_ts") or 0.0)
+    if not forcar and isinstance(cache_u, dict) and (agora - cache_ts) < 30.0:
+        return cache_u
+
+    cfg_gh = _auth_ler_cfg_github()
+    usuarios: Optional[Dict[str, Dict[str, Any]]] = None
+    if cfg_gh["token"]:
+        q_path = urllib.parse.quote(cfg_gh["path"], safe="/")
+        q_br = urllib.parse.quote(cfg_gh["branch"], safe="")
+        st_code, resp = _gh_api_request("GET", f"/repos/{cfg_gh['repo']}/contents/{q_path}?ref={q_br}", cfg_gh["token"])
+        if st_code == 200 and isinstance(resp, dict):
+            st.session_state["_auth_users_gh_sha"] = str(resp.get("sha") or "")
+            b64_c = str(resp.get("content") or "").replace("\n", "")
+            if b64_c:
+                try:
+                    raw = json.loads(base64.b64decode(b64_c).decode("utf-8"))
+                    if isinstance(raw, dict):
+                        u_sub = raw.get("usuarios") if isinstance(raw.get("usuarios"), dict) else raw
+                        usuarios = {str(k).strip().lower(): v for k, v in u_sub.items() if isinstance(v, dict)}
+                except Exception:
+                    pass
+    if usuarios is None:
+        usuarios = {}
+        try:
+            cam = _auth_caminho_usuarios_local()
+            if os.path.isfile(cam):
+                with open(cam, "r", encoding="utf-8") as fp:
+                    raw_l = json.load(fp)
+                if isinstance(raw_l, dict):
+                    u_sub_l = raw_l.get("usuarios") if isinstance(raw_l.get("usuarios"), dict) else raw_l
+                    usuarios = {str(k).strip().lower(): v for k, v in u_sub_l.items() if isinstance(v, dict)}
+        except Exception:
+            pass
+    st.session_state["_auth_users_cache"] = usuarios
+    st.session_state["_auth_users_cache_ts"] = agora
+    return usuarios
+
+
+def _auth_salvar_usuarios(usuarios: Dict[str, Dict[str, Any]]) -> Tuple[bool, str]:
+    pacote = {"versao": 1, "atualizado_em": datetime.now().isoformat(timespec="seconds"), "usuarios": usuarios}
+    try:
+        with open(_auth_caminho_usuarios_local(), "w", encoding="utf-8") as fp:
+            json.dump(pacote, fp, ensure_ascii=False, indent=2)
+    except Exception:
+        pass
+    st.session_state["_auth_users_cache"] = dict(usuarios)
+    st.session_state["_auth_users_cache_ts"] = time.time()
+
+    cfg_gh = _auth_ler_cfg_github()
+    if not cfg_gh["token"]:
+        return True, ""
+    if not _gh_garantir_branch(cfg_gh):
+        return False, f"Não foi possível acessar o branch '{cfg_gh['branch']}' no repositório {cfg_gh['repo']}."
+    q_path = urllib.parse.quote(cfg_gh["path"], safe="/")
+    q_br = urllib.parse.quote(cfg_gh["branch"], safe="")
+    conteudo_b64 = base64.b64encode(json.dumps(pacote, ensure_ascii=False, indent=2).encode("utf-8")).decode("ascii")
+    for tent in range(2):
+        sha_at = str(st.session_state.get("_auth_users_gh_sha") or "")
+        if not sha_at or tent > 0:
+            st_g, info_g = _gh_api_request("GET", f"/repos/{cfg_gh['repo']}/contents/{q_path}?ref={q_br}", cfg_gh["token"])
+            sha_at = str(info_g.get("sha") or "") if (st_g == 200 and isinstance(info_g, dict)) else ""
+        body: Dict[str, Any] = {"message": "chore(auth): atualiza usuarios cadastrados", "content": conteudo_b64, "branch": cfg_gh["branch"]}
+        if sha_at:
+            body["sha"] = sha_at
+        st_p, resp_p = _gh_api_request("PUT", f"/repos/{cfg_gh['repo']}/contents/{q_path}", cfg_gh["token"], body)
+        if st_p in (200, 201) and isinstance(resp_p, dict):
+            novo_sha = str(((resp_p.get("content") or {}).get("sha")) or "")
+            if novo_sha:
+                st.session_state["_auth_users_gh_sha"] = novo_sha
+            return True, ""
+        if st_p != 409:
+            return False, str((resp_p or {}).get("message") or f"HTTP {st_p}")
+    return False, "Conflito ao salvar usuários no GitHub."
+
+
+def _auth_limpar_estado_usuario() -> None:
+    for k in (
+        "cfg", "df_manut", "df_agenda", "wseq", "_enderecos_usuario_cache",
+        "_persist_gh_sha", "_persist_sig_local", "_persist_sig_cloud",
+        "_persist_ultimo_salvo", "_persist_ultimo_cloud", "_persist_erro_cloud",
+        "_persist_origem_carga", "_persist_ultimo_ts_cloud", "_undo_stack",
+        "_ultimo_bkp_carro", "_auth_loaded_user_hash",
+    ):
+        st.session_state.pop(k, None)
+
+
+def _auth_iniciar_sessao_email(email: str, nome: str = "") -> None:
+    em = email.strip().lower()
+    st.session_state["_auth_user_email_sess"] = {"email": em, "nome": str(nome or "").strip(), "provedor": "email", "user_hash": _auth_user_hash(em)}
+    st.session_state["_auth_just_logged_out"] = False
+    st.session_state["_auth_cookie_op"] = ("set", _auth_gerar_token_cookie(em, nome))
+    _auth_limpar_estado_usuario()
+
+
+def _auth_obter_usuario_ativo() -> Optional[Dict[str, str]]:
+    sess_em = st.session_state.get("_auth_user_email_sess")
+    if isinstance(sess_em, dict) and sess_em.get("email"):
+        return sess_em
+    if _auth_google_configurado():
+        try:
+            if bool(getattr(st.user, "is_logged_in", False)):
+                em_g = str(getattr(st.user, "email", "") or "").strip().lower()
+                if em_g:
+                    nm_g = str(getattr(st.user, "name", "") or "").strip()
+                    return {"email": em_g, "nome": nm_g, "provedor": "google", "user_hash": _auth_user_hash(em_g)}
+        except Exception:
+            pass
+    if not st.session_state.get("_auth_just_logged_out"):
+        tok = _auth_ler_cookie_email()
+        if tok:
+            val = _auth_validar_token_cookie(tok)
+            if val and val.get("email"):
+                em_c = val["email"]
+                info = {"email": em_c, "nome": val.get("nome", ""), "provedor": "email", "user_hash": _auth_user_hash(em_c)}
+                st.session_state["_auth_user_email_sess"] = info
+                return info
+    return None
+
+
+def _auth_fazer_logout(usr_atual: Optional[Dict[str, str]]) -> None:
+    eh_google = bool(usr_atual and usr_atual.get("provedor") == "google")
+    st.session_state.pop("_auth_user_email_sess", None)
+    st.session_state["_auth_just_logged_out"] = True
+    st.session_state["_auth_cookie_op"] = ("clear", "")
+    _auth_limpar_estado_usuario()
+    if eh_google and _auth_google_configurado():
+        st.logout()
+    st.rerun()
+
+
+def _renderizar_tela_login() -> None:
+    _auth_sincronizar_cookie_js()
+    google_ok = _auth_google_configurado()
+    faltando_smtp = _auth_secrets_faltando_email()
+    gh_auth_ok = bool(_auth_ler_cfg_github()["token"])
+
+    st.markdown(
+        """
+        <div class="cg-login-hero">
+            <div class="cg-login-hero-icon">🚗</div>
+            <h1 class="cg-login-hero-title">Calculadora do Km Rodado</h1>
+            <p class="cg-login-hero-sub">
+                Calcule combustível, manutenção, pedágios e agenda de revisões com seus dados salvos por conta.
+            </p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    _, col_centro, _ = st.columns([0.9, 1.45, 0.9])
+    with col_centro:
+        st.markdown("<span class='cg-login-card-host' style='display:none;'></span>", unsafe_allow_html=True)
+
+        if google_ok:
+            st.markdown("<span class='cg-btn-google-host' style='display:none;'></span>", unsafe_allow_html=True)
+            st.button("Entrar com Google (SSO)", use_container_width=True, key="btn_login_google_sso", on_click=st.login)
+            st.write("")
+        else:
+            st.info(
+                "🔐 **Google SSO:** adicione a seção `[auth]` nos **Secrets** do Streamlit Cloud "
+                "(`client_id`, `client_secret`, `redirect_uri`, `cookie_secret`, `server_metadata_url`) para ativar o botão do Google."
+            )
+
+        if not gh_auth_ok:
+            st.caption("ℹ️ Sem `GITHUB_TOKEN` nos Secrets, contas de e-mail ficam salvas apenas localmente nesta instância.")
+
+        aba_entrar, aba_criar, aba_recuperar = st.tabs(["🔑 Entrar", "🆕 Criar Conta", "📧 Recuperar Senha"])
+
+        with aba_entrar:
+            with st.form("ckm_form_login_email"):
+                email_in = st.text_input("E-mail", placeholder="seu@email.com").strip().lower()
+                senha_in = st.text_input("Senha", type="password", placeholder="Sua senha")
+                enviar_login = st.form_submit_button("Entrar com E-mail e Senha", type="primary", use_container_width=True)
+                if enviar_login:
+                    if not email_in or not senha_in:
+                        st.error("Preencha e-mail e senha.")
+                    else:
+                        usuarios = _auth_carregar_usuarios(forcar=True)
+                        reg = usuarios.get(email_in)
+                        if not reg or not _auth_verificar_texto(senha_in, str(reg.get("salt") or ""), str(reg.get("hash") or "")):
+                            st.error("E-mail ou senha incorretos.")
+                        else:
+                            _auth_iniciar_sessao_email(email_in, str(reg.get("nome") or ""))
+                            st.rerun()
+
+        with aba_criar:
+            if faltando_smtp:
+                st.warning(
+                    "📧 Para criar conta com confirmação por código no e-mail, adicione no **topo** dos **Secrets** "
+                    "(antes de `[auth]`): " + ", ".join(f"`{k}`" for k in faltando_smtp) + " *(e opcionalmente `SMTP_PORT` e `SMTP_FROM`)*."
+                )
+            else:
+                with st.container(border=True):
+                    novo_email = st.text_input("Seu melhor e-mail", placeholder="seu@email.com", key="ckm_up_em").strip().lower()
+                    if st.button("Enviar código de confirmação", key="ckm_up_btn_env", use_container_width=True):
+                        if "@" not in novo_email or "." not in novo_email:
+                            st.error("Informe um e-mail válido.")
+                        elif novo_email in _auth_carregar_usuarios(forcar=True):
+                            st.error("Esse e-mail já possui conta cadastrada. Use Entrar ou Recuperar Senha.")
+                        else:
+                            pt_ant = _auth_obter_codigo("cadastro", novo_email) or {}
+                            if time.time() - float(pt_ant.get("enviado_em", 0.0) or 0.0) < 60:
+                                st.warning("Aguarde 1 minuto antes de solicitar outro código.")
+                            else:
+                                cod6 = f"{secrets.randbelow(1_000_000):06d}"
+                                _auth_armazenar_codigo("cadastro", novo_email, cod6, ttl_seg=900)
+                                try:
+                                    _auth_enviar_email_codigo(novo_email, cod6, finalidade="cadastro", minutos=15)
+                                    st.success("Código enviado! Confira sua caixa de entrada e o spam (válido por 15 min).")
+                                except Exception:
+                                    _auth_remover_codigo("cadastro", novo_email)
+                                    st.error("Erro ao enviar o e-mail. Confira as configurações SMTP nos Secrets.")
+
+                    with st.form("ckm_form_signup_email", border=False):
+                        nome_up = st.text_input("Seu nome (opcional)", key="ckm_up_nm").strip()
+                        cod_up = st.text_input("Código (6 dígitos)", placeholder="000000", key="ckm_up_cod").strip()
+                        sn1 = st.text_input("Crie uma senha (mín. 6 caracteres)", type="password", key="ckm_up_sn")
+                        sn2 = st.text_input("Confirme a senha", type="password", key="ckm_up_sc")
+                        if st.form_submit_button("Confirmar e Criar Conta", type="primary", use_container_width=True):
+                            pt = _auth_obter_codigo("cadastro", novo_email)
+                            if "@" not in novo_email or "." not in novo_email:
+                                st.error("Informe um e-mail válido acima.")
+                            elif not cod_up or not pt or not pt.get("hash"):
+                                st.error("Código inválido ou expirado. Clique em Enviar código acima.")
+                            elif time.time() > float(pt.get("exp", 0.0) or 0.0):
+                                _auth_remover_codigo("cadastro", novo_email)
+                                st.error("Código expirado. Clique em Enviar código acima.")
+                            elif int(pt.get("tentativas", 0) or 0) >= 5:
+                                _auth_remover_codigo("cadastro", novo_email)
+                                st.error("Muitas tentativas inválidas. Solicite um novo código.")
+                            elif not _auth_verificar_texto(cod_up, pt.get("salt", ""), pt.get("hash", "")):
+                                pt["tentativas"] = int(pt.get("tentativas", 0) or 0) + 1
+                                st.error("Código incorreto.")
+                            elif len(sn1) < 6:
+                                st.error("A senha deve ter pelo menos 6 caracteres.")
+                            elif sn1 != sn2:
+                                st.error("As senhas não coincidem.")
+                            else:
+                                usuarios = _auth_carregar_usuarios(forcar=True)
+                                if novo_email in usuarios:
+                                    _auth_remover_codigo("cadastro", novo_email)
+                                    st.error("Esse e-mail já possui conta cadastrada.")
+                                else:
+                                    salt_s, hash_s = _auth_hash_texto(sn1)
+                                    usuarios[novo_email] = {
+                                        "nome": nome_up, "salt": salt_s, "hash": hash_s,
+                                        "criado_em": datetime.now().isoformat(timespec="seconds"),
+                                    }
+                                    ok_sv, err_sv = _auth_salvar_usuarios(usuarios)
+                                    if not ok_sv:
+                                        st.error(f"Erro ao salvar conta: {err_sv}")
+                                    else:
+                                        _auth_remover_codigo("cadastro", novo_email)
+                                        _auth_iniciar_sessao_email(novo_email, nome_up)
+                                        st.rerun()
+
+        with aba_recuperar:
+            if faltando_smtp:
+                st.warning(
+                    "📧 Para recuperar senha por código no e-mail, adicione no **topo** dos **Secrets** "
+                    "(antes de `[auth]`): " + ", ".join(f"`{k}`" for k in faltando_smtp) + "."
+                )
+            else:
+                with st.container(border=True):
+                    em_rec = st.text_input("E-mail cadastrado", placeholder="seu@email.com", key="ckm_rec_em").strip().lower()
+                    if st.button("Enviar código", key="ckm_rec_btn_env", use_container_width=True):
+                        if "@" not in em_rec or "." not in em_rec:
+                            st.error("Informe um e-mail válido.")
+                        else:
+                            rt_ant = _auth_obter_codigo("recuperacao", em_rec) or {}
+                            if time.time() - float(rt_ant.get("enviado_em", 0.0) or 0.0) < 60:
+                                st.warning("Aguarde 1 minuto antes de solicitar outro código.")
+                            else:
+                                try:
+                                    if em_rec in _auth_carregar_usuarios(forcar=True) or google_ok:
+                                        cod6 = f"{secrets.randbelow(1_000_000):06d}"
+                                        _auth_armazenar_codigo("recuperacao", em_rec, cod6, ttl_seg=900)
+                                        _auth_enviar_email_codigo(em_rec, cod6, finalidade="recuperacao", minutos=15)
+                                    st.success("Se o e-mail estiver cadastrado, enviamos um código de 6 dígitos (válido por 15 min).")
+                                except Exception:
+                                    _auth_remover_codigo("recuperacao", em_rec)
+                                    st.error("Erro ao enviar o e-mail. Confira as configurações SMTP nos Secrets.")
+
+                    with st.form("ckm_form_reset_senha", border=False):
+                        cod_rec = st.text_input("Código (6 dígitos)", placeholder="000000", key="ckm_rec_cod").strip()
+                        sr1 = st.text_input("Nova senha (mín. 6 caracteres)", type="password", key="ckm_rec_sn1")
+                        sr2 = st.text_input("Confirme a nova senha", type="password", key="ckm_rec_sn2")
+                        if st.form_submit_button("Redefinir Senha", type="primary", use_container_width=True):
+                            rt = _auth_obter_codigo("recuperacao", em_rec)
+                            if "@" not in em_rec or "." not in em_rec:
+                                st.error("Informe um e-mail válido acima.")
+                            elif not cod_rec or not rt or not rt.get("hash"):
+                                st.error("Código inválido ou expirado. Clique em Enviar código acima.")
+                            elif time.time() > float(rt.get("exp", 0.0) or 0.0):
+                                _auth_remover_codigo("recuperacao", em_rec)
+                                st.error("Código expirado.")
+                            elif int(rt.get("tentativas", 0) or 0) >= 5:
+                                _auth_remover_codigo("recuperacao", em_rec)
+                                st.error("Muitas tentativas inválidas.")
+                            elif not _auth_verificar_texto(cod_rec, rt.get("salt", ""), rt.get("hash", "")):
+                                rt["tentativas"] = int(rt.get("tentativas", 0) or 0) + 1
+                                st.error("Código incorreto.")
+                            elif len(sr1) < 6:
+                                st.error("A nova senha deve ter pelo menos 6 caracteres.")
+                            elif sr1 != sr2:
+                                st.error("As senhas não coincidem.")
+                            else:
+                                usuarios = _auth_carregar_usuarios(forcar=True)
+                                salt_s, hash_s = _auth_hash_texto(sr1)
+                                reg_at = dict(usuarios.get(em_rec) or {"criado_em": datetime.now().isoformat(timespec="seconds")})
+                                reg_at["salt"], reg_at["hash"] = salt_s, hash_s
+                                reg_at["atualizado_em"] = datetime.now().isoformat(timespec="seconds")
+                                usuarios[em_rec] = reg_at
+                                ok_sv, err_sv = _auth_salvar_usuarios(usuarios)
+                                if not ok_sv:
+                                    st.error(f"Erro ao salvar nova senha: {err_sv}")
+                                else:
+                                    _auth_remover_codigo("recuperacao", em_rec)
+                                    _auth_iniciar_sessao_email(em_rec, str(reg_at.get("nome") or ""))
+                                    st.rerun()
+
+
+@st.dialog("🔑 Trocar Senha")
+def _modal_trocar_senha(usr_atual: Dict[str, str]) -> None:
+    em = str(usr_atual.get("email") or "").strip().lower()
+    st.caption(f"Conta: **{em}**")
+    usuarios = _auth_carregar_usuarios(forcar=True)
+    reg = usuarios.get(em)
+    tem_senha = bool(isinstance(reg, dict) and reg.get("hash") and reg.get("salt"))
+    if not tem_senha:
+        st.info("Você entrou com **Google** e ainda não definiu uma senha local. Crie uma abaixo para também poder entrar com e-mail e senha.")
+
+    with st.form("ckm_modal_form_trocar_senha"):
+        sn_atual = st.text_input("Senha atual:", type="password", key="ckm_mod_sn_atual") if tem_senha else ""
+        sn_nova = st.text_input("Nova senha (mín. 6 caracteres):", type="password", key="ckm_mod_sn_nova")
+        sn_conf = st.text_input("Confirme a nova senha:", type="password", key="ckm_mod_sn_conf")
+        if st.form_submit_button("💾 Salvar nova senha", type="primary", use_container_width=True):
+            if tem_senha and not _auth_verificar_texto(sn_atual, str(reg.get("salt") or ""), str(reg.get("hash") or "")):
+                st.error("Senha atual incorreta.")
+            elif len(sn_nova) < 6:
+                st.error("A nova senha deve ter pelo menos 6 caracteres.")
+            elif sn_nova != sn_conf:
+                st.error("As senhas não coincidem.")
+            else:
+                salt_s, hash_s = _auth_hash_texto(sn_nova)
+                reg_novo = dict(reg or {"nome": usr_atual.get("nome", ""), "criado_em": datetime.now().isoformat(timespec="seconds")})
+                reg_novo["salt"], reg_novo["hash"] = salt_s, hash_s
+                reg_novo["atualizado_em"] = datetime.now().isoformat(timespec="seconds")
+                usuarios[em] = reg_novo
+                ok_sv, err_sv = _auth_salvar_usuarios(usuarios)
+                if ok_sv:
+                    st.success("Senha atualizada com sucesso!")
+                else:
+                    st.error(f"Erro ao salvar senha: {err_sv}")
+
+
+# ==============================================================================
 # 4. APLICAÇÃO PRINCIPAL
 # ==============================================================================
 def main() -> None:
