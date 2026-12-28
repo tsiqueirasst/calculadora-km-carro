@@ -4142,6 +4142,14 @@ def main() -> None:
             "Edite células, adicione/remova **linhas** diretamente na tabela e use os botões ao lado para **adicionar/remover colunas** "
             "ou **completar com todos os itens recomendados**. Valores em Real no padrão **R$ 1.300,00** (pode digitar `1300`, `1300,50` ou `R$ 1.300,00`)."
         )
+        if not bool(st.session_state["cfg"].get("_manut_v3_reset_completo")):
+            st.session_state["df_manut"] = pd.DataFrame(MANUTENCAO_PADRAO)
+            st.session_state["cfg"]["_manut_v2_migrado"] = True
+            st.session_state["cfg"]["_manut_v3_reset_completo"] = True
+            st.session_state["_manut_col_seq"] = int(st.session_state.get("_manut_col_seq") or 0) + 1
+            st.session_state["_persist_sig_local"] = ""
+            st.session_state["_persist_sig_cloud"] = ""
+
         manut_col_seq = int(st.session_state.get("_manut_col_seq") or 0)
         df_manut_base = st.session_state["df_manut"].copy()
         cols_manut_protegidas = {"Item", "Preço (R$)", "Intervalo (km)"}
@@ -4151,10 +4159,10 @@ def main() -> None:
         except Exception:
             _st_ver_ed = (0, 0)
         _num_rows_sort_ed = "delete" if _st_ver_ed >= (1, 53) else "fixed"
-        _sb_m_st = st.session_state.get("sb_busca_manut")
-        _busca_m_ativa = bool(isinstance(_sb_m_st, dict) and (_sb_m_st.get("result") or "")) or bool(
-            str(st.session_state.get("inp_busca_manut") or "").strip()
-        )
+        _sb_m_st = st.session_state.get("sb_busca_manut_live")
+        _busca_m_ativa = bool(
+            isinstance(_sb_m_st, dict) and str(_sb_m_st.get("search") or _sb_m_st.get("result") or "").strip()
+        ) or bool(str(st.session_state.get("inp_busca_manut") or "").strip())
 
         mb_sp, mb_comp, mb_row, mb_add, mb_rem = st.columns([2.15, 1.15, 0.76, 0.78, 0.78], vertical_alignment="center")
         mb_sp.markdown(
@@ -4226,66 +4234,51 @@ def main() -> None:
 
             df_manut_view["Preço (R$)"] = df_manut_view["Preço (R$)"].apply(_fmt_celula_brl)
 
-        # Campo de busca com sugestões ao vivo enquanto digita (antes de apertar Enter)
-        def _buscar_itens_manut_live(termo: str) -> List[Tuple[str, str]]:
-            termo_limpo = str(termo or "").strip()
-            termo_n = _norm_busca(termo_limpo)
-            opcoes: List[Tuple[str, str]] = []
-            for _, row_s in df_manut_view.iterrows():
-                item_s = _texto_limpo_celula(row_s.get("Item"))
-                if not item_s:
-                    continue
-                preco_s = _texto_limpo_celula(row_s.get("Preço (R$)")) or "—"
-                try:
-                    km_num_s = float(row_s.get("Intervalo (km)") or 0.0)
-                    km_s = f"{fmt_num(km_num_s, 0)} km" if km_num_s > 0 else "—"
-                    km_raw_s = str(int(round(km_num_s))) if km_num_s > 0 else ""
-                except Exception:
-                    km_s = "—"
-                    km_raw_s = ""
-                tempo_s = _texto_limpo_celula(row_s.get("Tempo")) or "—"
-                if termo_n:
-                    hay = _norm_busca(
-                        " ".join(str(val) for val in row_s.values) + f" {km_raw_s}"
-                    )
-                    if termo_n not in hay:
-                        continue
-                lbl_s = f"{item_s} — {preco_s} · {km_s} · {tempo_s}"
-                opcoes.append((lbl_s, item_s))
-            if not termo_n:
-                return opcoes[:15]
-            if len(opcoes) >= 2:
-                return [
-                    (
-                        f'🔎 Filtrar tabela por "{termo_limpo}" ({len(opcoes)} itens)',
-                        f"__CG_FILTER__:{termo_limpo}",
-                    )
-                ] + opcoes
-            return opcoes
+        # Campo de busca ao vivo: filtra a tabela diretamente conforme digita (sem dropdown e sem precisar apertar Enter)
+        def _buscar_itens_manut_live(termo: str) -> List[str]:
+            return []
 
         busca_m = ""
         if SEARCHBOX_DISPONIVEL and st_searchbox is not None:
-            sb_kw_m: Dict[str, Any] = dict(sb_style_kw) if "sb_style_kw" in locals() else {}
+            sb_kw_m: Dict[str, Any] = {}
             _sb_p_m = _sb_params if "_sb_params" in locals() else {}
+            if "style_overrides" in _sb_p_m:
+                sb_kw_m["style_overrides"] = {
+                    "searchbox": {
+                        "control": {
+                            "backgroundColor": "rgba(11, 29, 58, 0.72)",
+                            "border": "1px solid rgba(56, 189, 248, 0.44)",
+                            "borderRadius": "8px",
+                        },
+                        "menu": {"display": "none"},
+                        "menuList": {"display": "none"},
+                        "noOptionsMessage": {"display": "none"},
+                        "dropdownIndicator": {"display": "none"},
+                        "indicatorSeparator": {"display": "none"},
+                        "singleValue": {"color": "#F8FAFC"},
+                        "input": {"color": "#F8FAFC"},
+                        "placeholder": {"color": "#7D95B2"},
+                        "clearIndicator": {"color": "#94A3B8"},
+                    }
+                }
             if "edit_after_submit" in _sb_p_m:
-                sb_kw_m["edit_after_submit"] = "option"
+                sb_kw_m["edit_after_submit"] = "current"
             st.markdown('<div class="cg-sb-label">🔎 Buscar item na manutenção</div>', unsafe_allow_html=True)
             sel_m = st_searchbox(
                 _buscar_itens_manut_live,
                 label=None,
-                placeholder="Digite para ver opções na hora (ex.: óleo, pneu, freio, bateria, correia, 10000)...",
+                placeholder="Digite para filtrar a tabela na hora (ex.: óleo, pneu, freio, bateria, correia, 10000)...",
                 default=None,
-                debounce=120,
+                debounce=160,
                 clear_on_submit=False,
-                key="sb_busca_manut",
+                key="sb_busca_manut_live",
                 **sb_kw_m,
             )
-            if sel_m:
-                sel_m_str = str(sel_m).strip()
-                if sel_m_str.startswith("__CG_FILTER__:"):
-                    busca_m = sel_m_str.split(":", 1)[1].strip()
-                else:
-                    busca_m = sel_m_str
+            _sb_m_cur = st.session_state.get("sb_busca_manut_live")
+            if isinstance(_sb_m_cur, dict):
+                busca_m = str(_sb_m_cur.get("search") or "").strip()
+            elif sel_m:
+                busca_m = str(sel_m).strip()
         else:
             busca_m = st.text_input(
                 "🔎 Buscar item na manutenção",
