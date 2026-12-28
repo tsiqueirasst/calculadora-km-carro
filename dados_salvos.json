@@ -1,6 +1,6 @@
 {
   "versao": 2,
-  "salvo_em": "2026-12-28T21:43:40",
+  "salvo_em": "2026-12-28T21:57:07",
   "cfg": {
     "veiculo": "Ford Focus Hatch GL 1.6 16V Flex Manual 5m 2013 (2ª geração Mk2.5 / motor Sigma)",
     "km_atual": 227300.0,
@@ -35,7 +35,7 @@
     "_ficha_tecnica_ia": {
       "veiculo": "Ford Focus Hatch GL 1.6 16V Flex Manual 5m 2013 (2ª geração Mk2.5 / motor Sigma)",
       "fonte": "Carros na Web (consumo/ficha técnica, cód. 8053), Manual do Proprietário Ford Focus / Reparador Ford, Tabela FIPE dez/2026 (cód. 003281-6) e média de preços Brasil (peças OEM/1ª linha + MO oficina independente em dez/2026)",
-      "link_fonte": "https://www.carrosnaweb.com.br/fichadetalhe.asp?codigo=8053",
+      "link_fonte": "https://www.google.com/search?q=site%3Acarrosnaweb.com.br%2Ffichadetalhe.asp+ford+focus+gl+1.6+2013",
       "data_referencia": "28/12/2026",
       "foto_principal": "https://www.carrosnaweb.com.br/imagensbd007/focusglx16-1.jpg",
       "fotos": [
