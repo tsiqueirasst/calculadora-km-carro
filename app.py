@@ -224,8 +224,9 @@ CSS_GLOBAL = """
         border-radius: 13px !important;
         background: linear-gradient(180deg, rgba(8, 25, 52, 0.95), rgba(6, 18, 38, 0.97)) !important;
         box-shadow: 0 8px 24px rgba(2, 6, 23, 0.42), inset 0 1px 0 rgba(147, 197, 253, 0.08);
-        overflow: hidden !important;
+        overflow: hidden;
     }
+    div[data-testid="stExpander"] > details:not([open]) > *:not(summary),
     div[data-testid="stExpander"] > details:not([open]) > div,
     div[data-testid="stExpander"] > details:not([open]) [data-testid="stExpanderDetails"] {
         display: none !important;
@@ -8564,20 +8565,37 @@ def main() -> None:
             prepararAbasFixas();
             aplicarBarrasDuplas();
             prepararTabelasInterativas();
-            if (!pWin.__cgExpanderAnimGuard) {
-              pWin.__cgExpanderAnimGuard = true;
+            if (!pWin.__cgExpanderAnimGuardV2) {
+              pWin.__cgExpanderAnimGuardV2 = true;
               if (pWin.Element && pWin.Element.prototype && typeof pWin.Element.prototype.animate === 'function') {
-                var origAnimExp = pWin.Element.prototype.animate;
+                var origAnimExp = pWin.__cgAnimateOrigExp || pWin.Element.prototype.animate;
+                pWin.__cgAnimateOrigExp = origAnimExp;
                 pWin.Element.prototype.animate = function () {
                   var anim = origAnimExp.apply(this, arguments);
                   try {
                     if (this && this.matches && this.matches('div[data-testid="stExpander"], div[data-testid="stExpander"] details, div[data-testid="stExpander"] details > div, div[data-testid="stExpander"] [data-testid="stExpanderDetails"]')) {
-                      if (anim && typeof anim.finish === 'function') anim.finish();
+                      pWin.setTimeout(function () {
+                        try {
+                          if (anim && anim.playState === 'running' && typeof anim.finish === 'function') {
+                            anim.finish();
+                          }
+                        } catch (_) {}
+                      }, 16);
                     }
                   } catch (_) {}
                   return anim;
                 };
               }
+              pDoc.addEventListener('toggle', function (ev) {
+                var dt = ev && ev.target;
+                if (dt && dt.tagName === 'DETAILS' && dt.open) {
+                  pWin.setTimeout(function () {
+                    ['height', 'min-height', 'max-height', 'overflow', 'overflow-y'].forEach(function (pr) {
+                      try { if (dt.style && dt.style.getPropertyValue(pr)) dt.style.removeProperty(pr); } catch (_) {}
+                    });
+                  }, 32);
+                }
+              }, true);
             }
           } catch (_) {}
         })();
