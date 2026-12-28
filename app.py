@@ -2752,7 +2752,6 @@ def _reparar_e_parsear_json_ia(texto_bruto: str) -> Tuple[Optional[Any], Optiona
 
 def _montar_prompt_manutencao_ia(
     veiculo_nome: str,
-    km_atual: float,
     df_manut_atual: pd.DataFrame,
     modo_aplicacao: str = "atualizar",
     obs_extra: str = "",
@@ -2791,14 +2790,13 @@ def _montar_prompt_manutencao_ia(
             "(mantendo exatamente o nome de cada item em \"Item\" para casar automaticamente com a tabela); "
             f"(B) E TAMBÉM pesquise e ADICIONE no final da lista TODOS os demais itens importantes que devem ser monitorados "
             f"para possível troca nesse **{veic_limpo}** (peças específicas do motor/câmbio/arrefecimento/suspensão/elétrica e "
-            "problemas crônicos conhecidos desse modelo/ano no Brasil, especialmente a partir da quilometragem atual)."
+            "problemas crônicos conhecidos desse modelo/ano no Brasil)."
         )
     bloco_obs = f"\nPREFERÊNCIAS / CONTEXTO DO USUÁRIO: {obs_extra.strip()}\n" if obs_extra.strip() else ""
     return (
         f"Ative a pesquisa na web (Google Search) e levante a lista COMPLETA de manutenção preventiva e itens a monitorar "
         f"para possível troca no Brasil (data de referência: {hoje_str}) para o seguinte veículo:\n"
         f"VEÍCULO: {veic_limpo}\n"
-        f"QUILOMETRAGEM ATUAL: {fmt_num(km_atual, 0)} km\n"
         f"{bloco_obs}\n"
         f"{regra_modo}\n\n"
         "SISTEMAS QUE DEVEM SER VERIFICADOS PARA NÃO ESQUECER NENHUM ITEM DE MONITORAMENTO:\n"
@@ -2809,7 +2807,7 @@ def _montar_prompt_manutencao_ia(
         "- Freios (pastilhas, discos, lonas/tambores ou discos traseiros, fluido, flexíveis, pinças, freio de mão)\n"
         "- Suspensão, direção e pneus (amortecedores, kits/coxins, molas, buchas, pivôs, bieletas, terminais/axiais, caixa de direção elétrica/hidráulica, rolamentos, alinhamento/pneus)\n"
         "- Elétrica, ar-condicionado e segurança (bateria com Ah correto, alternador, motor de partida, lâmpadas, palhetas, gás/evaporador/compressor do A/C, fechaduras/borrachas/escapamento)\n"
-        f"- **Pontos críticos e defeitos crônicos conhecidos do {veic_limpo}** (peças com troca recorrente relatadas por donos/mecânicos, especialmente acima de {fmt_num(km_atual, 0)} km)\n\n"
+        f"- **Pontos críticos e defeitos crônicos conhecidos do {veic_limpo}** (peças com troca recorrente relatadas por donos/mecânicos ao longo da vida útil do carro)\n\n"
         "REGRAS DE PRECISÃO:\n"
         "1. Pesquise preços médios reais NO BRASIL (peça de boa qualidade/OEM + mão de obra média em oficina independente, salvo indicação contrária acima).\n"
         "2. Respeite as características técnicas REAIS deste modelo/motor/ano/câmbio:\n"
@@ -5427,8 +5425,7 @@ def main() -> None:
                 '<span>Pesquisa preços reais no Brasil, intervalos, observações técnicas e '
                 '<strong>todos os itens que devem ser monitorados para possível troca</strong> (inclusive crônicos) do '
                 '<strong>veículo selecionado na aba Calculadora</strong> '
-                f'(<code>{html.escape(_veic_cfg_nome or "não informado")}</code> · '
-                f'<code>{html.escape(fmt_num(float(cfg.get("km_atual") or 0), 0))} km</code>).</span>'
+                f'(<code>{html.escape(_veic_cfg_nome or "não informado")}</code>).</span>'
                 '</div>',
                 unsafe_allow_html=True,
             )
@@ -5481,7 +5478,6 @@ def main() -> None:
             veic_efetivo_ia = veic_ia_busca or _veic_cfg_nome or "Carro de passeio flex no Brasil"
             prompt_manut_ia = _montar_prompt_manutencao_ia(
                 veiculo_nome=veic_efetivo_ia,
-                km_atual=float(cfg.get("km_atual") or 0.0),
                 df_manut_atual=df_manut_base,
                 modo_aplicacao=modo_ia_m,
                 obs_extra=obs_ia_busca,
