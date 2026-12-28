@@ -263,13 +263,17 @@ CSS_GLOBAL = """
     html body:not(#_cg) div[data-testid="stTabs"] [role="tablist"]::after,
     html body:not(#_cg) div[data-testid="stTabs"] [role="tablist"]::before,
     html body:not(#_cg) div[data-testid="stTabs"] [role="tablist"] > div:not([role="tab"]):not(button),
+    html body:not(#_cg) div[data-testid="stTabs"] [role="tablist"] > span,
+    html body:not(#_cg) div[data-testid="stTabs"] > div > div:not([role="tablist"]):not([role="tabpanel"]):not([data-baseweb="tab-panel"]),
     html body:not(#_cg) .cg-sticky-tablist > div:not([role="tab"]):not(button),
     html body:not(#_cg) .stTabs [data-baseweb="tab-border"],
     html body:not(#_cg) .stTabs [data-baseweb="tab-highlight"],
     html body:not(#_cg) div[data-testid="stTabs"] [data-baseweb="tab-border"],
     html body:not(#_cg) div[data-testid="stTabs"] [data-baseweb="tab-highlight"],
     html body:not(#_cg) div[data-testid="stTabs"] [data-testid*="TabBorder"],
-    html body:not(#_cg) div[data-testid="stTabs"] [data-testid*="TabHighlight"] {
+    html body:not(#_cg) div[data-testid="stTabs"] [data-testid*="TabHighlight"],
+    html body:not(#_cg) div[data-testid="stTabs"] [class*="tab-highlight"],
+    html body:not(#_cg) div[data-testid="stTabs"] [class*="TabHighlight"] {
         display: none !important;
         height: 0 !important;
         opacity: 0 !important;
@@ -291,6 +295,7 @@ CSS_GLOBAL = """
         padding: 10px 14px !important;
         margin: 0 !important;
         border-radius: 10px !important;
+        overflow: hidden !important;
         color: #E2E8F0 !important;
         background: linear-gradient(180deg, rgba(16, 40, 74, 0.90), rgba(11, 29, 56, 0.94)) !important;
         border: 1px solid rgba(96, 165, 250, 0.34) !important;
@@ -307,7 +312,9 @@ CSS_GLOBAL = """
     html body:not(#_cg) .cg-sticky-tablist button::before,
     html body:not(#_cg) .cg-sticky-tablist [role="tab"]::before,
     html body:not(#_cg) div[data-testid="stTabs"] [role="tab"]::after,
-    html body:not(#_cg) div[data-testid="stTabs"] [role="tab"]::before {
+    html body:not(#_cg) div[data-testid="stTabs"] [role="tab"]::before,
+    html body:not(#_cg) div[data-testid="stTabs"] [role="tab"] *::after,
+    html body:not(#_cg) div[data-testid="stTabs"] [role="tab"] *::before {
         display: none !important;
         content: none !important;
     }
@@ -5709,6 +5716,20 @@ def main() -> None:
               if (!tabList.classList.contains('cg-sticky-tablist')) {
                 tabList.classList.add('cg-sticky-tablist');
               }
+              // Oculta qualquer barra/linha indicadora fina (<= 6px) abaixo da aba selecionada
+              mainTabs.querySelectorAll('*').forEach(function (node) {
+                if (!node.closest || !node.matches) return;
+                if (node.closest('[role="tabpanel"], [data-baseweb="tab-panel"]')) return;
+                if (node.matches('[role="tab"], button, [role="tablist"], [data-baseweb="tab-list"]')) return;
+                if (node.querySelector && node.querySelector('[role="tab"], button, [role="tabpanel"]')) return;
+                var ncs = pWin.getComputedStyle(node);
+                if (node.closest('[role="tab"], button') && ncs.position !== 'absolute') return;
+                var rect = node.getBoundingClientRect ? node.getBoundingClientRect() : null;
+                if (rect && rect.width > 20 && rect.height > 0 && rect.height <= 6) {
+                  node.style.setProperty('display', 'none', 'important');
+                }
+              });
+
               // Remove overflow: hidden/clip/auto apenas nos ancestrais diretos da barra de abas para permitir position: sticky
               var el = tabList.parentElement;
               while (el && el !== pDoc.body && el !== pDoc.documentElement) {
