@@ -5178,7 +5178,7 @@ def main() -> None:
 
             # Monta badge geral de status (mostrando motivo mais urgente)
             partes_status_txt: List[str] = []
-            suf_calc = f" (próx. {fmt_num(prox_val, 0)})" if (prox_calc_auto and prox_val is not None) else ""
+            suf_calc = f" (próx. {fmt_num(alvo_status_km, 0)})" if (alvo_status_km is not None and alvo_status_km > 0) else ""
             if grupo_km is not None and falta_km is not None:
                 if falta_km < 0:
                     km_badge = f'<span class="cg-pill cg-pill-bad">Vencido ({fmt_num(abs(falta_km), 0)} km)</span>'
@@ -5413,9 +5413,9 @@ def main() -> None:
             )
             st.warning(
                 f"⚠️ **Confirmar sincronização com a tabela de Manutenção?**\n\n"
-                f"Todos os **itens** e o prazo (**A cada**) da Agenda serão **substituídos** exatamente pelos **{_prev_tot}** item(ns) da aba **Manutenção** "
+                f"Todos os **itens**, **Km que será rodado** e o prazo (**A cada**) da Agenda serão **substituídos** exatamente pelos **{_prev_tot}** item(ns) da aba **Manutenção** "
                 f"({_prev_nov} novo(s) serão adicionados e {_prev_rem} fora da Manutenção serão removidos).\n\n"
-                f"As informações não puxadas da Manutenção (**Km na Troca**, **Próx. Troca (km)**, **Última Troca (Data)**, **Observação** e colunas extras) "
+                f"As informações não puxadas da Manutenção (**Km na Troca**, **Última Troca (Data)**, **Observação** e colunas extras) "
                 f"serão **preservadas** nos **{_prev_pres}** item(ns) correspondentes."
             )
             cf_ok, cf_cancel, _cf_sp = st.columns([1.35, 0.75, 2.5])
@@ -5463,11 +5463,11 @@ def main() -> None:
         mapa_reg_por_idx = {reg["orig_idx"]: reg for reg in registros_ag}
         col_status_ag = f"Status Geral (vs {fmt_num(km_atual, 0)} km)"
         col_tempo_ag = "Próx. Troca (Data / Tempo)"
+        col_km_rodado_ag = "Km que será rodado"
 
         col_map_ag: Dict[str, str] = {
             "Item": "Item",
             "Km na Troca": "Km da Última Troca",
-            "Próx. Troca (km)": "Próxima Troca (km)",
             "A cada": "Trocar a cada (meses)",
             "Última Troca (Data)": "Última Troca (Data)",
         }
@@ -5486,12 +5486,13 @@ def main() -> None:
             ult_dt_ed = ult_dt_r.strftime("%d/%m/%Y") if ult_dt_r is not None else ""
             obs_v = _texto_limpo_celula(r_raw.get("Data / Observação")) if tem_obs_ag else ""
 
+            iv_km_exib = mapa_interv_km.get(_chave_alias_agenda_manut(item_v), 0.0)
             row_disp: Dict[str, Any] = {
                 "Item": item_v,
                 col_status_ag: reg_r["badge_geral_ed"] if reg_r else "🔵 Definir item",
                 col_tempo_ag: reg_r["tempo_ed_txt"] if reg_r else "—",
                 "Km na Troca": r_raw.get("Km da Última Troca"),
-                "Próx. Troca (km)": r_raw.get("Próxima Troca (km)"),
+                col_km_rodado_ag: iv_km_exib if iv_km_exib > 0 else np.nan,
                 "A cada": r_raw.get("Trocar a cada (meses)"),
                 "Última Troca (Data)": ult_dt_ed,
             }
@@ -5505,13 +5506,13 @@ def main() -> None:
             linhas_ed_ag.append(row_disp)
             idxs_exib_orig.append(idx_r)
 
-        cols_ordem_ag = ["Item", col_status_ag, col_tempo_ag, "Km na Troca", "Próx. Troca (km)", "A cada", "Última Troca (Data)"]
+        cols_ordem_ag = ["Item", col_status_ag, col_tempo_ag, "Km na Troca", col_km_rodado_ag, "A cada", "Última Troca (Data)"]
         if tem_obs_ag:
             cols_ordem_ag.append("Observação")
         cols_ordem_ag.extend(str(ce) for ce in cols_ag_extras_prev)
 
         df_ag_exib = pd.DataFrame(linhas_ed_ag, columns=cols_ordem_ag)
-        for _cn_disp in ("Km na Troca", "Próx. Troca (km)", "A cada"):
+        for _cn_disp in ("Km na Troca", col_km_rodado_ag, "A cada"):
             df_ag_exib[_cn_disp] = pd.to_numeric(df_ag_exib[_cn_disp], errors="coerce")
 
         if termo_norm_a:
@@ -5651,13 +5652,13 @@ def main() -> None:
                 width=_col_w(135, "small"),
                 help="Quilometragem que o carro estava quando você trocou a peça. O Status Geral calcula automaticamente (Km na Troca + Intervalo da Manutenção - Km atual).",
             ),
-            "Próx. Troca (km)": st.column_config.NumberColumn(
-                "Próx. Troca (km)",
+            col_km_rodado_ag: st.column_config.NumberColumn(
+                col_km_rodado_ag,
                 min_value=0.0,
                 step=1000.0,
                 format="%.0f km",
-                width=_col_w(145, "medium"),
-                help="Opcional: defina manualmente a próxima quilometragem de troca.",
+                width=_col_w(150, "medium"),
+                help="Puxado automaticamente da coluna 'Km que será rodado' da aba Manutenção.",
             ),
             "A cada": st.column_config.NumberColumn(
                 "A cada",
@@ -5688,7 +5689,7 @@ def main() -> None:
             hide_index=True,
             key=chave_ed_a,
             column_config=col_cfg_ag,
-            disabled=[col_status_ag, col_tempo_ag],
+            disabled=[col_status_ag, col_tempo_ag, col_km_rodado_ag],
             on_change=_cb_editar_agenda_unificada,
             args=(chave_ed_a,),
         )
