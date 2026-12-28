@@ -5627,8 +5627,13 @@ def main() -> None:
                 st.session_state.pop("_agenda_order_sig", None)
                 st.session_state.pop("_agenda_order_idxs", None)
 
+        _kw_item_pin: Dict[str, Any] = (
+            {"pinned": True}
+            if "pinned" in inspect.signature(st.column_config.TextColumn).parameters
+            else {}
+        )
         col_cfg_ag: Dict[str, Any] = {
-            "Item": st.column_config.TextColumn("Item", width=_col_w(280, "large")),
+            "Item": st.column_config.TextColumn("Item", width=_col_w(280, "large"), **_kw_item_pin),
             col_status_ag: st.column_config.TextColumn(
                 col_status_ag,
                 width=_col_w(280, "large"),
