@@ -1,6 +1,6 @@
 {
   "versao": 2,
-  "salvo_em": "2026-12-28T20:00:31",
+  "salvo_em": "2026-12-28T20:24:18",
   "cfg": {
     "veiculo": "Ford Focus Hatch 1.6 16V Flex Manual (2009–2013)",
     "km_atual": 227300.0,
@@ -20,7 +20,7 @@
     "_agenda_v4_migrado": true,
     "_manut_v3_reset_completo": true,
     "_manut_perfil_veiculo": "Ford Focus Hatch 1.6 16V Flex Manual (2009–2013)",
-    "_manut_perfil_resumo": "Médio · Flex · Manual · Correia dentada · Dir. hidráulica",
+    "_manut_perfil_resumo": "IA (Dezembro/2026) — Motor Sigma 1.6 16V Flex (109/116 cv) com correia dentada, câmbio manual IB5 (2,3 L 75W90), direção hidráulica, freio dianteiro disco 278 mm e traseiro tambor, suspensão traseira independente Multilink e pneus 205/55 R16. Pontos crônicos: coxim hidráulico direito, reservatório/mangueira de retorno do arrefecimento, separador de óleo (PCV), buchas da suspensão Multilink, cabos/buchas do seletor de marcha e duas correias poly-V elásticas.",
     "_veiculo_ref_obj": {
       "nome": "Ford Focus Hatch 1.6 16V Flex Manual (2009–2013)",
       "marca": "Ford",
@@ -40,408 +40,506 @@
     {
       "Item": "Calibragem dos pneus e checagem do estepe",
       "Preço (R$)": 0.0,
-      "Intervalo (km)": 5000.0,
+      "Intervalo (km)": 1000.0,
       "Tempo": "15 dias",
-      "Observação": "Calibrar sempre com pneus frios (incluir estepe). Reduz consumo e desgaste irregular."
+      "Observação": "Gratuito em postos. Para 205/55 R16 use ~32 psi dianteiros/traseiros (carga leve) ou confira etiqueta na coluna da porta; estepe a 36 psi. Calibre com pneus frios."
     },
     {
       "Item": "Água/fluido do limpador de para-brisa + aditivo",
-      "Preço (R$)": 25.0,
-      "Intervalo (km)": 5000.0,
-      "Tempo": "3 meses",
-      "Observação": "Evitar detergente comum (resseca borrachas e entope os esguichos)."
+      "Preço (R$)": 20.0,
+      "Intervalo (km)": 3000.0,
+      "Tempo": "1 mês",
+      "Observação": "Capacidade 4,5 L (dianteiro e traseiro). Aditivo limpa para-brisa online (R$ 15-25) + água filtrada; nunca use detergente comum para não ressecar borrachas e entupir esguichos."
     },
     {
       "Item": "Óleo do motor + filtro de óleo",
-      "Preço (R$)": 290.0,
+      "Preço (R$)": 340.0,
       "Intervalo (km)": 10000.0,
-      "Tempo": "1 ano",
-      "Observação": "Ou a cada 6 meses em uso severo (cidade / trânsito pesado). Seguir especificação do manual."
+      "Tempo": "6 meses",
+      "Observação": "Exige 4,1 L (c/ filtro) 5W-30 sintético norma Ford WSS-M2C913-A/B/C/D. Kit Motorcraft 4 L + filtro BJ3A6714AA/Mann W7113 sai R$ 250-300 online + R$ 40-80 MO. Troque a cada 7.500 km em uso severo."
     },
     {
       "Item": "Filtro de ar do motor",
-      "Preço (R$)": 85.0,
+      "Preço (R$)": 55.0,
       "Intervalo (km)": 10000.0,
       "Tempo": "1 ano",
-      "Observação": "Inspecionar antes se rodar em estrada de terra; filtro limpo melhora consumo e potência."
+      "Observação": "Peça Bosch/Mann/Wega no ML/Shopee R$ 40-65 (troca DIY fácil). Evita sujeira no sensor MAP e TBI; antecipe se rodar em estrada de terra."
     },
     {
       "Item": "Filtro de combustível",
-      "Preço (R$)": 35.0,
+      "Preço (R$)": 45.0,
       "Intervalo (km)": 10000.0,
       "Tempo": "1 ano",
-      "Observação": "Essencial em carros flex para proteger bicos injetores e bomba de combustível."
+      "Observação": "Peça original Ford/Bosch/Mahle R$ 25-45 online (fácil em kit revisão c/ 4 filtros por R$ 180). Crítico em motor flex que roda com etanol; entupimento força a bomba."
     },
     {
       "Item": "Filtro do ar-condicionado (cabine)",
-      "Preço (R$)": 40.0,
+      "Preço (R$)": 55.0,
       "Intervalo (km)": 10000.0,
-      "Tempo": "6 meses a 1 ano",
-      "Observação": "Trocar junto com a higienização do A/C para evitar mau cheiro, ácaros e fungos."
+      "Tempo": "6 meses",
+      "Observação": "Peça carvão ativado R$ 35-60 online. No Focus Mk2.5 fica atrás do pedal do acelerador (exige remover o pedal c/ 3 porcas), por isso alguns cobram R$ 40-60 de MO se não fizer DIY."
     },
     {
       "Item": "Alinhamento, balanceamento e rodízio de pneus",
-      "Preço (R$)": 160.0,
+      "Preço (R$)": 180.0,
       "Intervalo (km)": 10000.0,
-      "Tempo": "1 ano",
-      "Observação": "Rodízio em X/cruzado. Refazer após buracos fortes ou troca de pneus/suspensão."
+      "Tempo": "6 meses",
+      "Observação": "Serviço local. Por ter suspensão traseira independente Multilink, exija alinhamento 4 rodas (convergência dianteira e traseira) para não comer pneus por dentro."
     },
     {
       "Item": "Aditivo de limpeza do sistema de combustível",
       "Preço (R$)": 45.0,
-      "Intervalo (km)": 10000.0,
+      "Intervalo (km)": 5000.0,
       "Tempo": "6 meses",
-      "Observação": "Ajuda a reduzir carbonização em bicos e válvulas, principalmente usando gasolina comum."
+      "Observação": "Via tanq. ex.: Bardahl Flex/STP/Motul R$ 35-55 no ML/Shopee. Útil para prevenir borra de etanol e gasolina de baixa qualidade nos bicos e válvulas."
     },
     {
       "Item": "Lavagem técnica e enceramento / proteção de pintura",
-      "Preço (R$)": 150.0,
-      "Intervalo (km)": 10000.0,
-      "Tempo": "6 meses",
-      "Observação": "Protege o verniz contra sol, chuva ácida, seiva e desgaste prematuro da pintura."
+      "Preço (R$)": 180.0,
+      "Intervalo (km)": 5000.0,
+      "Tempo": "3 meses",
+      "Observação": "Serviço estético; em casa com cera líquida/selante cerâmico online (R$ 40-70) reduz custo. Atenção à limpeza de calhas da churrasqueira para evitar infiltração."
     },
     {
       "Item": "Palhetas do limpador de para-brisa (jogo completo)",
-      "Preço (R$)": 85.0,
+      "Preço (R$)": 135.0,
       "Intervalo (km)": 15000.0,
-      "Tempo": "6 meses a 1 ano",
-      "Observação": "Trocar dianteiras e traseira se riscarem o vidro, trepidarem ou estiverem ressecadas."
+      "Tempo": "1 ano",
+      "Observação": "Dianteiras 26 e 17 pol (encaixe específico Focus Mk2.5) + traseira. Jogo Bosch Aerotwin/Dyna online R$ 110-160; confirme modelo do conector antes de comprar."
     },
     {
       "Item": "Higienização do ar-condicionado (ozônio / antibacteriano)",
-      "Preço (R$)": 85.0,
+      "Preço (R$)": 120.0,
       "Intervalo (km)": 15000.0,
       "Tempo": "1 ano",
-      "Observação": "Fazer junto com o filtro de cabine para eliminar bactérias, fungos e mau odor."
+      "Observação": "Serviço em oficina/estética (ou spray granada antibacteriano R$ 25-40 online feito junto à troca do filtro de cabine). Reduz odor de mofo e bactérias."
     },
     {
       "Item": "Limpeza / hidratação de bancos e painel (proteção UV)",
-      "Preço (R$)": 180.0,
-      "Intervalo (km)": 20000.0,
-      "Tempo": "1 ano",
-      "Observação": "Evita ressecamento de plásticos, borrachas e rachaduras em bancos de couro/vinil."
+      "Preço (R$)": 90.0,
+      "Intervalo (km)": 10000.0,
+      "Tempo": "6 meses",
+      "Observação": "Painel soft-touch do Focus resseca/racha sob sol forte; use hidratante fosco com filtro UV (R$ 35-60 online) e evite silicone oleoso. Se couro (Ghia/opcionais), hidrate a cada 6 meses."
     },
     {
       "Item": "Borrachas de portas e lubrificação de fechaduras/dobradiças",
-      "Preço (R$)": 60.0,
-      "Intervalo (km)": 20000.0,
-      "Tempo": "1 a 2 anos",
-      "Observação": "Reduz ruídos de vedação, infiltração de água e desgaste de maçanetas e trilhos."
+      "Preço (R$)": 45.0,
+      "Intervalo (km)": 10000.0,
+      "Tempo": "6 meses",
+      "Observação": "DIY com vaselina sólida/silicone spray (R$ 25-45 online) nas canaletas e graxa branca/branca PTFE nas dobradiças. Atenção à infiltração pelas borrachas e forros de porta."
     },
     {
       "Item": "Fluido de freio (DOT 4 — sangria completa)",
-      "Preço (R$)": 120.0,
-      "Intervalo (km)": 20000.0,
+      "Preço (R$)": 170.0,
+      "Intervalo (km)": 30000.0,
       "Tempo": "2 anos",
-      "Observação": "Higroscópico: absorve umidade com o tempo e perde eficiência mesmo rodando pouco."
+      "Observação": "Manual exige DOT 4 Ford (compartilhado com embreagem hidráulica!). 1 L Bosch/ATE/Varga online R$ 45-65 + R$ 100-130 MO p/ sangria nas 4 rodas e atuador. Crítico contra corrosão do ABS."
     },
     {
       "Item": "Revisão elétrica (alternador, partida, fusíveis e aterramentos)",
-      "Preço (R$)": 140.0,
-      "Intervalo (km)": 20000.0,
+      "Preço (R$)": 180.0,
+      "Intervalo (km)": 30000.0,
       "Tempo": "2 anos",
-      "Observação": "Conferir carga da bateria/alternador e limpar bornes para evitar falhas na partida."
+      "Observação": "Teste de carga (13,8-14,4 V), limpeza dos pontos de aterramento do cofre e inspeção da caixa de fusíveis do passageiro (PJB — evite infiltração/umidade)."
     },
     {
       "Item": "Pastilhas de freio dianteiras + limpeza das pinças",
-      "Preço (R$)": 470.0,
+      "Preço (R$)": 270.0,
       "Intervalo (km)": 30000.0,
-      "Tempo": "2 a 3 anos",
-      "Observação": "Inspecionar a cada 10.000 km. Trocar se espessura estiver abaixo de 2–3 mm ou chiar."
+      "Tempo": "2 anos",
+      "Observação": "Sistema Teves (5 furos). Jogo Bosch/Fras-le PD767/Cobreq online R$ 130-175 + R$ 100-130 MO c/ lubrificação dos pinos guia. Atenção: não compre pastilha do Focus 2000-2008."
     },
     {
       "Item": "Limpeza de bicos injetores + reparos (o-rings e filtros)",
-      "Preço (R$)": 240.0,
-      "Intervalo (km)": 30000.0,
-      "Tempo": "2 a 3 anos",
-      "Observação": "Indicado em caso de engasgos, falha na partida a frio ou aumento de consumo."
+      "Preço (R$)": 220.0,
+      "Intervalo (km)": 40000.0,
+      "Tempo": "3 anos",
+      "Observação": "Teste de equalização e ultrassom em bancada + kit reparo/o-rings (R$ 30-50 online). Faça apenas se houver falha, consumo alto ou desequilíbrio; etanol costuma manter limpo."
     },
     {
       "Item": "Limpeza do corpo de borboleta (TBI)",
-      "Preço (R$)": 160.0,
+      "Preço (R$)": 140.0,
       "Intervalo (km)": 30000.0,
       "Tempo": "2 anos",
-      "Observação": "Remove carbonização, estabiliza marcha lenta e melhora resposta do acelerador."
+      "Observação": "Sintomas: marcha lenta oscilando ou morrendo ao pisar na embreagem. Pode comprar car 80 (R$ 30 online) ou pagar MO (R$ 100-160); exige atenção ao reaprendizado via scanner."
     },
     {
       "Item": "Lâmpadas (farol, lanterna, freio, ré e setas)",
-      "Preço (R$)": 130.0,
+      "Preço (R$)": 120.0,
       "Intervalo (km)": 30000.0,
-      "Tempo": "2 a 3 anos",
-      "Observação": "Conferir todas antes de viajar; evita risco de acidente e autuação/multa."
+      "Tempo": "2 anos",
+      "Observação": "Farol baixo H7 e alto H1 (55 W), pingo W5W, freio/lanterna traseira. Kit reserva Osram/Philips online R$ 80-140. Evite LED sem projetor e confira soquetes traseiros derretidos."
     },
     {
       "Item": "Velas de ignição",
-      "Preço (R$)": 310.0,
+      "Preço (R$)": 210.0,
       "Intervalo (km)": 40000.0,
       "Tempo": "3 anos",
-      "Observação": "Velas gastas aumentam consumo e forçam bobina (irídio pode durar 60–100 mil km)."
+      "Observação": "Sigma 1.6 usa NGK LTR7A-10 ou Motorcraft 7S6G12405AA (folga 0,95-1,05 mm). Jogo de 4 online R$ 125-145 + R$ 60-90 MO. Vela gasta queima cabos e bobina pack."
     },
     {
       "Item": "Fluido de arrefecimento (radiador + água desmineralizada)",
-      "Preço (R$)": 150.0,
+      "Preço (R$)": 230.0,
       "Intervalo (km)": 40000.0,
       "Tempo": "2 anos",
-      "Observação": "Nunca completar só com água da torneira; evita ferrugem, entupimento e superaquecimento."
+      "Observação": "Capacidade 5,7 L. Use 2-3 L aditivo orgânico concentrado (Motorcraft/Paraflu/Tirreno, R$ 70-100) + água desmineralizada (R$ 25-35) + R$ 100-130 MO. Crítico no Sigma; nunca use água de torneira."
     },
     {
       "Item": "Fluido da direção hidráulica (ou checagem elétrica)",
-      "Preço (R$)": 150.0,
+      "Preço (R$)": 190.0,
       "Intervalo (km)": 40000.0,
       "Tempo": "3 anos",
-      "Observação": "Verificar nível mensalmente e observar vazamentos em mangueiras e caixa de direção."
+      "Observação": "Focus 2009-2013 tem direção HIDRÁULICA (elétrica só veio no Mk3 2014+). Usa ATF Dexron III / Ford especificação (~1 L, R$ 55-80 online) + MO. Monitore vazamento no reservatório e mangueira."
     },
     {
       "Item": "Pneus (4 pneus + válvulas + montagem)",
-      "Preço (R$)": 1740.0,
-      "Intervalo (km)": 40000.0,
+      "Preço (R$)": 1950.0,
+      "Intervalo (km)": 50000.0,
       "Tempo": "5 anos",
-      "Observação": "Acompanhar marca TWI (1,6 mm) e validade DOT da borracha (máx. 5 anos mesmo pouco rodado)."
+      "Observação": "Medida GLX: 205/55 R16 91V (GL pode usar 195/65 R15 — confirme na etiqueta). Marcas confiáveis (Barum/Goodyear/Pirelli/Michelin) R$ 380-520/un online + R$ 160-240 montagem/válvulas."
     },
     {
       "Item": "Recarga / revisão do gás e óleo do ar-condicionado",
-      "Preço (R$)": 250.0,
-      "Intervalo (km)": 40000.0,
-      "Tempo": "3 a 4 anos",
-      "Observação": "Fazer teste de vazamento e vácuo caso o ar perca eficiência ao gelar."
+      "Preço (R$)": 280.0,
+      "Intervalo (km)": 50000.0,
+      "Tempo": "3 anos",
+      "Observação": "Gás R-134a (~600 g). Faça teste de estanqueidade com contraste/nitrogênio antes de recarregar; só recarrega se houver perda de pressão/queda de rendimento."
     },
     {
       "Item": "Geometria traseira / cambagem / cáster",
-      "Preço (R$)": 180.0,
+      "Preço (R$)": 220.0,
       "Intervalo (km)": 40000.0,
       "Tempo": "3 anos",
-      "Observação": "Previne desgaste irregular nos ombros dos pneus e melhora estabilidade em curvas."
+      "Observação": "Essencial no Focus Multilink: se o carro puxar ou gastar pneu traseiro em escama/interno, verifique antes as buchas dos braços e do facão — nunca force camber fora de tolerância."
     },
     {
       "Item": "Bateria automotiva (60 Ah)",
-      "Preço (R$)": 460.0,
+      "Preço (R$)": 560.0,
       "Intervalo (km)": 50000.0,
-      "Tempo": "2 a 3 anos",
-      "Observação": "Testar saúde da bateria antes de viagens; evitar deixar descarregar por completo."
+      "Tempo": "3 anos",
+      "Observação": "Original de fábrica 48 Ah (Moura M48FD ~R$ 545), mas 60 Ah polo positivo direito (Moura M60GD/Heliar HE60DD ~R$ 550-620) cabe bem e aguenta melhor som/acessórios; confira base/caixa."
     },
     {
       "Item": "Cabos de vela e bobina de ignição",
-      "Preço (R$)": 330.0,
-      "Intervalo (km)": 50000.0,
+      "Preço (R$)": 540.0,
+      "Intervalo (km)": 60000.0,
       "Tempo": "4 anos",
-      "Observação": "Avaliar fuga de corrente na troca de velas; falhas aumentam consumo e trepidação."
+      "Observação": "Sigma 1.6 usa bobina única (pack) + 4 cabos resistivos 7 mm. Online: cabos NGK SCF35/Bosch R$ 160-195; bobina Bosch/NGK R$ 260-300 + R$ 80-100 MO. Falha em subida/corte em baixa é típico."
     },
     {
       "Item": "Buchas de bandeja, pivôs e bieletas",
-      "Preço (R$)": 620.0,
-      "Intervalo (km)": 50000.0,
-      "Tempo": "3 a 4 anos",
-      "Observação": "Batidas secas em buracos indicam folga; fazer alinhamento após substituir."
+      "Preço (R$)": 980.0,
+      "Intervalo (km)": 60000.0,
+      "Tempo": "4 anos",
+      "Observação": "Eixo dianteiro: kit buchas balança Axios (~R$ 570-630 online), pivôs (~R$ 130 par) e bieletas (~R$ 100 par) + R$ 250-350 MO. Barulho seco ao passar em paralelepípedo/valeta."
     },
     {
       "Item": "Kit correia dentada + tensor/rolamento",
-      "Preço (R$)": 570.0,
-      "Intervalo (km)": 50000.0,
-      "Tempo": "4 anos",
-      "Observação": "Trocar junto com tensor/rolamento. Rompimento pode causar dano grave ao motor."
+      "Preço (R$)": 890.0,
+      "Intervalo (km)": 60000.0,
+      "Tempo": "5 anos",
+      "Observação": "Motor Sigma TEM correia dentada (BE8Z-6268-C). Manual prevê 160k inicial/80k depois, mas no Brasil recomenda-se 60k km/5 anos por segurança. Kit Ford/ContiTech/Gates R$ 260-520 (bomba à parte) + R$ 350-450 MO com ferramenta de fasagem!"
     },
     {
       "Item": "Correia de acessórios (alternador/poly-V) + tensionador",
-      "Preço (R$)": 270.0,
-      "Intervalo (km)": 50000.0,
+      "Preço (R$)": 410.0,
+      "Intervalo (km)": 60000.0,
       "Tempo": "4 anos",
-      "Observação": "Checar ressecamento, trincas e chiados; ideal trocar junto com a correia dentada."
+      "Observação": "ATENÇÃO: Sigma 1.6 usa DUAS correias Poly-V ELÁSTICAS (5PK870E alternador + 6PK1059E A/C) SEM tensionador móvel! Kit ContiTech/Dayco R$ 200-317 online + R$ 120-160 MO (exige ferramenta especial de instalação)."
     },
     {
       "Item": "Discos de freio dianteiros",
-      "Preço (R$)": 680.0,
+      "Preço (R$)": 640.0,
       "Intervalo (km)": 60000.0,
-      "Tempo": "4 a 5 anos",
-      "Observação": "Medir espessura mínima e empenamento (vibração ao frear) a cada troca de pastilha."
+      "Tempo": "4 anos",
+      "Observação": "Ventilado 278x25 mm (mín. 23 mm), 5 furos PCD 108 mm. Par Fremax BD3963/TRW RCDI08400 sai R$ 370-480 online + R$ 150-200 MO. Troque sempre em par junto com pastilhas novas; atenção: Focus 2000-2008 usa disco menor."
     },
     {
       "Item": "Lonas / sapatas de freio traseiro e cilindros de roda",
-      "Preço (R$)": 370.0,
-      "Intervalo (km)": 60000.0,
-      "Tempo": "4 anos",
-      "Observação": "Inspecionar desgaste, regulagem e possíveis vazamentos nos cilindros de roda."
+      "Preço (R$)": 420.0,
+      "Intervalo (km)": 70000.0,
+      "Tempo": "5 anos",
+      "Observação": "Focus 1.6 2009-2013 usa freio traseiro a TAMBOR sistema Lockheed 228x42,4 mm (disco só no 2.0). Jogo sapata Fras-le FD102CPA/Jurid HQJ-606A R$ 145-220 + par cilindros R$ 90-120 online + R$ 150-200 MO."
     },
     {
       "Item": "Amortecedores (jogo dianteiro e traseiro)",
-      "Preço (R$)": 1340.0,
-      "Intervalo (km)": 60000.0,
-      "Tempo": "4 a 5 anos",
-      "Observação": "Checar vazamentos e estabilidade; gastos aumentam distância de frenagem e desgaste dos pneus."
+      "Preço (R$)": 1950.0,
+      "Intervalo (km)": 70000.0,
+      "Tempo": "5 anos",
+      "Observação": "Jogo 4 peças Monroe/Cofap (traseiros Monroe M379092SP/83837 ~R$ 740-850 o par; dianteiros ~R$ 750-900 o par online) + R$ 350-450 MO. Sintomas: vazamento, batida seca e traseira balançando em curva."
     },
     {
       "Item": "Kits de amortecedor (coxins, batentes e coifas)",
-      "Preço (R$)": 420.0,
-      "Intervalo (km)": 60000.0,
-      "Tempo": "4 a 5 anos",
-      "Observação": "Trocar sempre junto com os amortecedores para evitar ruídos, folgas e sujeira na haste."
+      "Preço (R$)": 720.0,
+      "Intervalo (km)": 70000.0,
+      "Tempo": "5 anos",
+      "Observação": "Dianteiros c/ rolamento (Nakata/Axios/Sampel ~R$ 340-440 o par) + traseiros (batente/coifa/coxim Mobensani MB4178/Sampel 2770 ~R$ 220-260 o par) + MO inclusa se trocado junto c/ amortecedores."
     },
     {
       "Item": "Terminais de direção e barras axiais",
-      "Preço (R$)": 380.0,
-      "Intervalo (km)": 60000.0,
-      "Tempo": "4 anos",
-      "Observação": "Folgas causam vibração no volante e perda de precisão; alinhar após trocar."
+      "Preço (R$)": 560.0,
+      "Intervalo (km)": 70000.0,
+      "Tempo": "5 anos",
+      "Observação": "Par terminal Nakata N92028/N92029 ou Viemar 335486/335487 (M16x1,5 cone 12,4 mm) R$ 220-260 + par axial Viemar R$ 120-160 online + R$ 160-200 MO. Exige alinhamento 4 rodas após a troca."
     },
     {
       "Item": "Válvula termostática + mangueiras do radiador",
-      "Preço (R$)": 300.0,
-      "Intervalo (km)": 60000.0,
-      "Tempo": "4 anos",
-      "Observação": "Previne superaquecimento; trocar se houver ressecamento, inchaço ou vazamento."
+      "Preço (R$)": 490.0,
+      "Intervalo (km)": 80000.0,
+      "Tempo": "5 anos",
+      "Observação": "Sigma 1.6 usa válvula MTE VT463.82 (Ford BE8Z-8575-Z, 82 C) + cavalete/carcaça. Kit válvula+carcaça online R$ 200-270 + mangueiras principais R$ 100-140 + R$ 150-180 MO. Inspecione trincas e vazamentos."
     },
     {
       "Item": "Reservatório de expansão do radiador e tampa",
-      "Preço (R$)": 160.0,
-      "Intervalo (km)": 60000.0,
-      "Tempo": "4 a 5 anos",
-      "Observação": "Trincas e tampa vencida causam perda de pressão, bolhas e vazamento de fluido."
+      "Preço (R$)": 230.0,
+      "Intervalo (km)": 80000.0,
+      "Tempo": "5 anos",
+      "Observação": "PONTO CRÔNICO: plástico resseca, trinca e vaza pressão (código 3M5H-8K218-AJ). Flório 12574/original c/ tampa online R$ 120-180 + R$ 50-80 MO (ou DIY + completar aditivo). Sempre troque a tampa junto."
     },
     {
       "Item": "Junta da tampa de válvulas",
       "Preço (R$)": 210.0,
-      "Intervalo (km)": 60000.0,
-      "Tempo": "4 anos",
-      "Observação": "Trocar se houver vazamento de óleo no bloco ou óleo entrando nos poços das velas."
+      "Intervalo (km)": 80000.0,
+      "Tempo": "5 anos",
+      "Observação": "Sabó 75663 / Ford BE8Z-6584-C (~R$ 75-110 online) + R$ 100-130 MO. ATENÇÃO na compra: existem 2 modelos p/ motor Sigma (confira se a tampa TEM ou NÃO furos de sensor!). Vazamento costuma sujar poço de vela."
     },
     {
       "Item": "Cabo e regulagem do freio de mão",
-      "Preço (R$)": 210.0,
-      "Intervalo (km)": 60000.0,
-      "Tempo": "4 a 5 anos",
-      "Observação": "Se a alavanca subir demais ou não segurar em ladeira, revisar cabo e regulagem."
+      "Preço (R$)": 260.0,
+      "Intervalo (km)": 80000.0,
+      "Tempo": "5 anos",
+      "Observação": "Cabo traseiro específico p/ tambor (confirme SE TEM ABS ou não antes de comprar; ref. Ford 3M51-2A603-EC/FC ou Fremec 4731 R$ 100-200 online) + R$ 100-140 MO e regulagem dos tambores."
     },
     {
       "Item": "Polimento e vitrificação de faróis",
-      "Preço (R$)": 160.0,
+      "Preço (R$)": 200.0,
       "Intervalo (km)": 60000.0,
-      "Tempo": "3 a 4 anos",
-      "Observação": "Remove o amarelado das lentes e recupera a iluminação noturna."
+      "Tempo": "3 anos",
+      "Observação": "Serviço estético/segurança (ou kit DIY c/ lixas e verniz UV R$ 50-80 online). Lentes em policarbonato do Focus Mk2.5 amarelam facilmente com sol forte, reduzindo alcance dos faróis H7."
     },
     {
       "Item": "Limpeza do evaporador e filtro secador do A/C",
-      "Preço (R$)": 340.0,
-      "Intervalo (km)": 60000.0,
-      "Tempo": "4 a 5 anos",
-      "Observação": "Protege o compressor e mantém a vazão de ar e resfriamento originais."
+      "Preço (R$)": 450.0,
+      "Intervalo (km)": 80000.0,
+      "Tempo": "4 anos",
+      "Observação": "Serviço preventivo em oficina de A/C quando há perda de eficiência, cheiro forte persistente ou após abrir o sistema (troca de compressor/condensador exige filtro secador novo e vácuo + R-134a)."
     },
     {
       "Item": "Bomba d'água",
-      "Preço (R$)": 370.0,
-      "Intervalo (km)": 75000.0,
+      "Preço (R$)": 420.0,
+      "Intervalo (km)": 80000.0,
       "Tempo": "5 anos",
-      "Observação": "Recomendado trocar preventivamente junto com a correia dentada (economiza mão de obra)."
+      "Observação": "Sigma 1.6 (Ford 7S7G-8501-A2A, sem polia). Schadek/Indisa online R$ 185-235 + R$ 180-250 MO (muito mais barato se trocada junto c/ a correia dentada!). Vazamento pelo furo-ladrão ou folga no eixo exige troca."
     },
     {
       "Item": "Óleo do câmbio (manual ou automático)",
-      "Preço (R$)": 350.0,
+      "Preço (R$)": 310.0,
       "Intervalo (km)": 80000.0,
-      "Tempo": "4 a 5 anos",
-      "Observação": "Câmbio manual: troca preventiva evita engates duros e desgaste de sincronizadores."
+      "Tempo": "5 anos",
+      "Observação": "Câmbio manual IB5 5m leva 2,3 L SAE 75W90 sintético (Ford WSP-M2C200-C2 ou Motul Motylgear/Castrol Transmax). Compre 3 L online (R$ 190-270) + R$ 60-90 MO. Trocar melhora engates a frio e evita desgaste de sincronizados."
     },
     {
       "Item": "Bomba de combustível (refil) + pré-filtro + boia",
-      "Preço (R$)": 440.0,
-      "Intervalo (km)": 80000.0,
-      "Tempo": "5 anos",
-      "Observação": "Evitar rodar na reserva com frequência para não superaquecer a bomba e errar leitura."
+      "Preço (R$)": 460.0,
+      "Intervalo (km)": 90000.0,
+      "Tempo": "6 anos",
+      "Observação": "Refil flex Bosch F000TE159A / Magneti Marelli 3,0 bar R$ 155-270 online (módulo completo DS/Bosch ~R$ 550-750) + R$ 150-200 MO (Focus Mk2.5 geralmente requer baixar o tanque p/ acesso). Não rode na reserva."
     },
     {
       "Item": "Coxins do motor e do câmbio",
-      "Preço (R$)": 540.0,
+      "Preço (R$)": 890.0,
       "Intervalo (km)": 80000.0,
       "Tempo": "5 anos",
-      "Observação": "Vibração excessiva na cabine ou trancos ao arrancar/trocar marcha indicam desgaste."
+      "Observação": "3 coxins: direito hidráulico (CRÔNICO 3M51-6F012-CJ — estoura e vibra a cabine toda!), esquerdo do câmbio e inferior traseiro/raquete (AV61-6P082-AC). Kit 3 peças Mobensani/Nakata online R$ 550-700 + R$ 220-280 MO."
     },
     {
       "Item": "Rolamentos de roda",
-      "Preço (R$)": 480.0,
-      "Intervalo (km)": 80000.0,
-      "Tempo": "5 anos",
-      "Observação": "Ronco contínuo que aumenta conforme a velocidade indica desgaste do rolamento."
+      "Preço (R$)": 580.0,
+      "Intervalo (km)": 90000.0,
+      "Tempo": "6 anos",
+      "Observação": "Vem integrado ao CUBO de roda (5 furos, c/ anel magnético do ABS!). Unitário online: dianteiro Nakata NKF8109/Hipper HFCD18F R$ 250-350; traseiro Cofap CRC08003 R$ 350-480 + R$ 150-200 MO (por roda). Troque só o que roncar."
     },
     {
       "Item": "Juntas homocinéticas e coifas da transmissão",
-      "Preço (R$)": 580.0,
-      "Intervalo (km)": 80000.0,
-      "Tempo": "5 anos",
-      "Observação": "Estalos ao esterçar e acelerar indicam folga; trocar coifas rasgadas imediatamente."
+      "Preço (R$)": 460.0,
+      "Intervalo (km)": 90000.0,
+      "Tempo": "6 anos",
+      "Observação": "Valor p/ 1 lado (par roda Nakata NJH001421/Cofap JHC08104 sai R$ 420-450 online; unit. R$ 210-260) + R$ 180-220 MO. Confira 21x36 estrias câmbio manual! Se rasgar só a coifa, troque rápido antes de estragar a junta."
     },
     {
       "Item": "Escapamento / silencioso / coxins / anéis de vedação",
-      "Preço (R$)": 500.0,
-      "Intervalo (km)": 80000.0,
-      "Tempo": "5 anos",
-      "Observação": "Checar corrosão, furos e ruído excessivo; afeta consumo, conforto e emissões."
+      "Preço (R$)": 520.0,
+      "Intervalo (km)": 100000.0,
+      "Tempo": "6 anos",
+      "Observação": "Silencioso traseiro/intermediário Scapex/Mastra/Tuper R$ 280-400 online + coxins borracha e abraçadeiras + R$ 120-160 MO. Carros que rodam só em etanol condensam água e oxidam abafador mais rápido."
     },
     {
       "Item": "Sonda Lambda (sensor de oxigênio)",
-      "Preço (R$)": 330.0,
-      "Intervalo (km)": 80000.0,
-      "Tempo": "5 anos",
-      "Observação": "Controla a mistura ar/combustível; sonda lenta aumenta bastante o consumo."
+      "Preço (R$)": 430.0,
+      "Intervalo (km)": 100000.0,
+      "Tempo": "6 anos",
+      "Observação": "Usa 2 sondas (pré e pós-catalisador). Pré-catalisador NTK/MTE-Thomson online R$ 245-360 + R$ 80-120 MO. Dê preferência a NTK/Bosch/Original; evite paralelas baratas. Sintoma: consumo alto e luz de injeção."
     },
     {
       "Item": "Sensores de rotação, fase, temperatura e MAP/MAF",
-      "Preço (R$)": 360.0,
-      "Intervalo (km)": 80000.0,
-      "Tempo": "5 a 6 anos",
-      "Observação": "Avaliar em scanner se houver luz da injeção, falha de leitura ou perda de potência."
+      "Preço (R$)": 240.0,
+      "Intervalo (km)": 100000.0,
+      "Tempo": "6 anos",
+      "Observação": "Troca por diagnóstico via scanner (custo médio unitário). Online: sensor temperatura ECT original Ford 7M5Z-12A648-A R$ 125-160 (MTE ~R$ 45), MAP/TMAP R$ 110-185 + R$ 80-120 MO. Não usa MAF no Sigma 1.6."
     },
     {
       "Item": "Mangueiras e flexíveis de freio",
-      "Preço (R$)": 270.0,
-      "Intervalo (km)": 80000.0,
-      "Tempo": "5 a 6 anos",
-      "Observação": "Verificar trincas, bolhas ou ressecamento; falha compromete toda a frenagem."
+      "Preço (R$)": 340.0,
+      "Intervalo (km)": 100000.0,
+      "Tempo": "6 anos",
+      "Observação": "Kit 4 flexíveis (diant. 435 mm TRW RPFX07110/Norflex 3110 + tras. 410 mm Norflex 3111) sai R$ 150-220 online + R$ 130-160 MO c/ sangria DOT 4. Troque se houver trincas, bolhas ou ressecamento na borracha."
     },
     {
       "Item": "Kit embreagem (platô, disco e atuador/rolamento)",
-      "Preço (R$)": 1560.0,
+      "Preço (R$)": 1650.0,
       "Intervalo (km)": 100000.0,
-      "Tempo": "5 a 7 anos",
-      "Observação": "Pedal duro, alto ou patinando em subidas indica necessidade de substituição."
+      "Tempo": "7 anos",
+      "Observação": "Disco 220 mm / 17 estrias + platô + atuador hidráulico concêntrico (LuK 6223150330 ou Sachs). Kit novo online R$ 950-1.350 + R$ 550-750 MO (baixa o câmbio IB5). Fuja de embreagem remanufaturada e sempre troque o atuador!"
     },
     {
       "Item": "Molas da suspensão (jogo dianteiro e traseiro)",
-      "Preço (R$)": 800.0,
-      "Intervalo (km)": 100000.0,
-      "Tempo": "6 a 8 anos",
-      "Observação": "Trocar se o carro estiver arriado, inclinado ou com elo trincado/quebrado."
+      "Preço (R$)": 980.0,
+      "Intervalo (km)": 120000.0,
+      "Tempo": "8 anos",
+      "Observação": "Par dianteiro Fabrini/Fama AL003/Tigre R$ 320-430 + par traseiro Fama AL007G R$ 320-400 online + R$ 280-360 MO (zero se trocar junto c/ amortecedores). Troque se ceder altura, quebrar elo ou pegar peso constante."
     },
     {
       "Item": "Coifas e reparo da caixa de direção",
-      "Preço (R$)": 450.0,
+      "Preço (R$)": 850.0,
       "Intervalo (km)": 100000.0,
       "Tempo": "6 anos",
-      "Observação": "Checar folgas, ruídos ao esterçar parado e vazamento de fluido/graxa."
+      "Observação": "Direção hidráulica: se rasgar só o par de coifas (~R$ 70 online), troque logo. Caso vaze óleo nas pontas ou tenha folga na cremalheira, reparo completo + retentores/bancada + fluido sai R$ 700-1.200."
     },
     {
       "Item": "Radiador / eletroventilador (ventoinha)",
-      "Preço (R$)": 680.0,
-      "Intervalo (km)": 100000.0,
-      "Tempo": "6 a 8 anos",
-      "Observação": "Inspecionar aletas obstruídas, vazamentos e acionamento correto dos estágios."
+      "Preço (R$)": 950.0,
+      "Intervalo (km)": 120000.0,
+      "Tempo": "8 anos",
+      "Observação": "Radiador brasado Denso/Magneti Marelli RMM1114FD/3M5H-8005-RK R$ 395-560 online; eletroventilador Gauss GE1127/c/ ar R$ 240-480 + R$ 200-300 MO. Monitore vazamento nas caixas laterais e ruído no motor da ventoinha."
     },
     {
       "Item": "Amortecedores a gás do porta-malas",
       "Preço (R$)": 130.0,
       "Intervalo (km)": 100000.0,
-      "Tempo": "5 a 7 anos",
-      "Observação": "Trocar o par quando a tampa não sustentar mais o peso ou descer rápido demais."
+      "Tempo": "6 anos",
+      "Observação": "Mola a gás 483 mm aberto (Ford 8M51-A406A10-AC / Cofap MGC16692 / Nakata MG17232). Par online R$ 90-160 (marcas paralelas a partir de R$ 55), instalação DIY em 5 min. Sempre troque o par para não empenar a tampa."
     },
     {
       "Item": "Retentores de virabrequim e comando de válvulas",
-      "Preço (R$)": 470.0,
+      "Preço (R$)": 420.0,
       "Intervalo (km)": 120000.0,
-      "Tempo": "6 a 8 anos",
-      "Observação": "Avaliar vazamentos de óleo na região das correias e embreagem ao revisar."
+      "Tempo": "8 anos",
+      "Observação": "Retentor dianteiro virabrequim (Sabó 05941BRGF / Ford 6M5G-6700-BA R$ 50-80) e comandos (~R$ 60-90). Se feitos junto c/ a correia dentada sai bem em conta; retentor traseiro do volante exige baixar câmbio (junto c/ embreagem)."
     },
     {
       "Item": "Catalisador",
-      "Preço (R$)": 1240.0,
+      "Preço (R$)": 1520.0,
+      "Intervalo (km)": 150000.0,
+      "Tempo": "10 anos",
+      "Observação": "Novo homologado INMETRO (Scapex 57457 / Tuper / Mastra) sai R$ 1.120-1.360 online + R$ 200-280 MO. Antes de trocar, corrija falhas de ignição (bobina/cabos/velas) para não derreter a cerâmica do catalisador novo."
+    },
+    {
+      "Item": "Separador de óleo / válvula antichama (PCV) + junta",
+      "Preço (R$)": 360.0,
+      "Intervalo (km)": 40000.0,
+      "Tempo": "2 anos",
+      "Observação": "PREVENTIVO DO MANUAL FORD (AE8G-6A785-BE)! Peça Wisa/original online R$ 190-290 + R$ 100-140 MO (exige remover coletor de admissão). Quando entope ou fura o diafragma, causa marcha lenta irregular, assobio e consumo de óleo."
+    },
+    {
+      "Item": "Kit de buchas da suspensão traseira Multilink (facão, braços reto/curvo e bandeja)",
+      "Preço (R$)": 1480.0,
+      "Intervalo (km)": 80000.0,
+      "Tempo": "5 anos",
+      "Observação": "PONTO CRÔNICO DO FOCUS: traseira Multilink independente com 14 buchas (2 facão Axios 511.5493, 4 braço reto Axios 011.5459, 4 braço curvo Sampel 2788, 4 bandeja Sampel 2791/2796). Kit completo online R$ 730-1.030 + R$ 550-750 MO c/ prensa e alinhamento 4 rodas."
+    },
+    {
+      "Item": "Bieletas e buchas da barra estabilizadora traseira",
+      "Preço (R$)": 280.0,
+      "Intervalo (km)": 70000.0,
+      "Tempo": "5 anos",
+      "Observação": "Par bieleta traseira TRW JTSB0009 + par buchas Axios 541.5458 sai R$ 140-190 online + R$ 80-120 MO (economia se feito junto c/ o kit Multilink). Barulho de 'toc-toc' ao torcer o eixo ou passar em lombada em diagonal."
+    },
+    {
+      "Item": "Cabos de engate e seleção de marchas (trambulador IB5)",
+      "Preço (R$)": 520.0,
       "Intervalo (km)": 120000.0,
-      "Tempo": "8 a 10 anos",
-      "Observação": "Trocar se houver perda de rendimento, cheiro de enxofre ou falha na inspeção de emissões."
+      "Tempo": "8 anos",
+      "Observação": "Cód. 8M5R-7E395-AB (Sigma 1.6 manual, 186 cm e 163 cm — NÃO serve no 2.0!). Ymax/similar online R$ 250-320 + R$ 180-260 MO. Troque o cabo completo apenas se partir o aço ou endurecer demais a alavanca."
+    },
+    {
+      "Item": "Kit reparo e buchas dos cabos do seletor de marcha",
+      "Preço (R$)": 110.0,
+      "Intervalo (km)": 60000.0,
+      "Tempo": "4 anos",
+      "Observação": "DEFEITO CRÔNICO: bucha plástica da ponta resseca e solta, deixando o câmbio 'bobo' sem engatar marcha! Kit reparo/bucha online R$ 25-58 + R$ 50-80 MO (dá para ter 1 kit de reserva no porta-luvas)."
+    },
+    {
+      "Item": "Mangueira fina de retorno do reservatório de expansão",
+      "Preço (R$)": 170.0,
+      "Intervalo (km)": 60000.0,
+      "Tempo": "4 anos",
+      "Observação": "PONTO CRÔNICO SIGMA (3M5H-8C012-CH): conexão plástica fina resseca, quebra ao encostar e vaza todo o fluido rapidamente. Peça online R$ 75-135 + R$ 40-70 MO (ou DIY c/ cuidado). Sempre confira ao fazer revisão de arrefecimento."
+    },
+    {
+      "Item": "Reservatório e mangueira da direção hidráulica",
+      "Preço (R$)": 310.0,
+      "Intervalo (km)": 90000.0,
+      "Tempo": "6 anos",
+      "Observação": "Crônico suar/vazar fluido na base e braçadeiras. Reservatório 4M51-3R700-AC (R$ 90-180 online) + mangueira 4M51-3691-AA (R$ 46-65 online) + R$ 90-130 MO + completar ATF. Troque abraçadeiras originais de pressão por inox largas."
+    },
+    {
+      "Item": "Sistema de partida a frio (tanquinho, bomba e solenoide)",
+      "Preço (R$)": 240.0,
+      "Intervalo (km)": 80000.0,
+      "Tempo": "5 anos",
+      "Observação": "Cód. AM55-9A123-AE (tanquinho completo c/ bomba e solenoide online R$ 130-190) + R$ 80-120 MO. Mantenha sempre gasolina aditivada/Podium renovada a cada 2-3 meses para não ressecar vedador/bomba nem entupir a solenoide."
+    },
+    {
+      "Item": "Cilindro mestre do pedal da embreagem hidráulica",
+      "Preço (R$)": 520.0,
+      "Intervalo (km)": 100000.0,
+      "Tempo": "7 anos",
+      "Observação": "Cód. Ford AM55-7A543-AA (mesmo corpo plástico de 2009-2019). Online original R$ 310-390 + R$ 140-200 MO c/ sangria DOT 4. Sintomas: pedal fundo/mole, vazamento de fluido no tapete do motorista ou engate difícil da 1a/ré."
+    },
+    {
+      "Item": "Tambores de freio traseiro (par)",
+      "Preço (R$)": 640.0,
+      "Intervalo (km)": 100000.0,
+      "Tempo": "7 anos",
+      "Observação": "228 mm, 5 furos, sem cubo integrado (Fremax BD3961 / Hipper HF113A / OEM 3M51-1126-BB). Par online R$ 460-520 + R$ 120-160 MO (zero se trocado junto c/ sapatas). Confira se seu carro tem ABS antes de comprar."
+    },
+    {
+      "Item": "Sensor de velocidade / ABS de roda e anel magnético",
+      "Preço (R$)": 220.0,
+      "Intervalo (km)": 120000.0,
+      "Tempo": "8 anos",
+      "Observação": "Custo unitário (só nas versões c/ ABS). Online: dianteiro 3M5T-2B372-DA R$ 45-70 ou traseiro R$ 55-120; par anéis magnéticos ~R$ 130 + R$ 80-120 MO. Luz de ABS acesa geralmente é sensor sujo/cabo rompido ou cubo paralelo sem anel."
+    },
+    {
+      "Item": "Juntas do coletor de admissão e vedações",
+      "Preço (R$)": 210.0,
+      "Intervalo (km)": 100000.0,
+      "Tempo": "6 anos",
+      "Observação": "Cód. Ford 4M5G-9441-FA / Corcerama 100281-100282 (online R$ 50-80) + R$ 130-160 MO (troca OBRIGATÓRIA sempre que remover o coletor para trocar válvula PCV!). Evita entrada falsa de ar e marcha lenta oscilando."
+    },
+    {
+      "Item": "Limpeza de drenos da churrasqueira e vedação contra infiltração (assoalho/porta-malas)",
+      "Preço (R$)": 150.0,
+      "Intervalo (km)": 20000.0,
+      "Tempo": "1 ano",
+      "Observação": "PROBLEMA CRÔNICO FOCUS MK2.5: folhas entopem os drenos sob a grade do para-brisa, alagando assoalho do passageiro/caixa de fusíveis (PJB); também veda calha e suspiros traseiros do porta-malas. Pode ser feito em casa com limpeza e silicone neutro/massa de calafetar flexível."
+    },
+    {
+      "Item": "Conferência/regulagem de folga de tuchos mecânicos (copos do motor Sigma)",
+      "Preço (R$)": 350.0,
+      "Intervalo (km)": 120000.0,
+      "Tempo": "8 anos",
+      "Observação": "Motor Sigma 1.6 NÃO tem tuchos hidráulicos — usa copos/tuchos mecânicos! A conferência c/ calibre de lâminas custa R$ 280-400 (troca de junta da tampa à parte). Faça se ouvir 'tec-tec' forte ou em revisões acima de 120k km (especial atenção se rodar em GNV)."
     }
   ],
   "agenda": [
@@ -457,7 +555,7 @@
       "Item": "Água/fluido do limpador de para-brisa + aditivo",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 3,
+      "Trocar a cada (meses)": 1,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 5.000 km · 3 meses"
     },
@@ -465,7 +563,7 @@
       "Item": "Óleo do motor + filtro de óleo",
       "Última Troca (Data)": "2026-12-11",
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 12,
+      "Trocar a cada (meses)": 6,
       "Próxima Troca (km)": null,
       "Data / Observação": "Troquei dia 11/12/2026 (xxx km)"
     },
@@ -497,7 +595,7 @@
       "Item": "Alinhamento, balanceamento e rodízio de pneus",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 12,
+      "Trocar a cada (meses)": 6,
       "Próxima Troca (km)": 234000.0,
       "Data / Observação": ""
     },
@@ -513,7 +611,7 @@
       "Item": "Lavagem técnica e enceramento / proteção de pintura",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 6,
+      "Trocar a cada (meses)": 3,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 10.000 km · 6 meses"
     },
@@ -521,7 +619,7 @@
       "Item": "Palhetas do limpador de para-brisa (jogo completo)",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 6,
+      "Trocar a cada (meses)": 12,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 15.000 km · 6 meses a 1 ano"
     },
@@ -537,7 +635,7 @@
       "Item": "Limpeza / hidratação de bancos e painel (proteção UV)",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 12,
+      "Trocar a cada (meses)": 6,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 20.000 km · 1 ano"
     },
@@ -545,7 +643,7 @@
       "Item": "Borrachas de portas e lubrificação de fechaduras/dobradiças",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 24,
+      "Trocar a cada (meses)": 6,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 20.000 km · 1 a 2 anos"
     },
@@ -569,7 +667,7 @@
       "Item": "Pastilhas de freio dianteiras + limpeza das pinças",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 36,
+      "Trocar a cada (meses)": 24,
       "Próxima Troca (km)": 234000.0,
       "Data / Observação": ""
     },
@@ -593,7 +691,7 @@
       "Item": "Lâmpadas (farol, lanterna, freio, ré e setas)",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 36,
+      "Trocar a cada (meses)": 24,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 30.000 km · 2 a 3 anos"
     },
@@ -633,7 +731,7 @@
       "Item": "Recarga / revisão do gás e óleo do ar-condicionado",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 48,
+      "Trocar a cada (meses)": 36,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 40.000 km · 3 a 4 anos"
     },
@@ -673,7 +771,7 @@
       "Item": "Kit correia dentada + tensor/rolamento",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 48,
+      "Trocar a cada (meses)": 60,
       "Próxima Troca (km)": 250000.0,
       "Data / Observação": ""
     },
@@ -689,7 +787,7 @@
       "Item": "Discos de freio dianteiros",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 60,
+      "Trocar a cada (meses)": 48,
       "Próxima Troca (km)": 234000.0,
       "Data / Observação": ""
     },
@@ -697,7 +795,7 @@
       "Item": "Lonas / sapatas de freio traseiro e cilindros de roda",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 48,
+      "Trocar a cada (meses)": 60,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 60.000 km · 4 anos"
     },
@@ -721,7 +819,7 @@
       "Item": "Terminais de direção e barras axiais",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 48,
+      "Trocar a cada (meses)": 60,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 60.000 km · 4 anos"
     },
@@ -729,7 +827,7 @@
       "Item": "Válvula termostática + mangueiras do radiador",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 48,
+      "Trocar a cada (meses)": 60,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 60.000 km · 4 anos"
     },
@@ -745,7 +843,7 @@
       "Item": "Junta da tampa de válvulas",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 48,
+      "Trocar a cada (meses)": 60,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 60.000 km · 4 anos"
     },
@@ -761,7 +859,7 @@
       "Item": "Polimento e vitrificação de faróis",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 48,
+      "Trocar a cada (meses)": 36,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 60.000 km · 3 a 4 anos"
     },
@@ -769,7 +867,7 @@
       "Item": "Limpeza do evaporador e filtro secador do A/C",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 60,
+      "Trocar a cada (meses)": 48,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 60.000 km · 4 a 5 anos"
     },
@@ -793,7 +891,7 @@
       "Item": "Bomba de combustível (refil) + pré-filtro + boia",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 60,
+      "Trocar a cada (meses)": 72,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 80.000 km · 5 anos"
     },
@@ -809,7 +907,7 @@
       "Item": "Rolamentos de roda",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 60,
+      "Trocar a cada (meses)": 72,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 80.000 km · 5 anos"
     },
@@ -817,7 +915,7 @@
       "Item": "Juntas homocinéticas e coifas da transmissão",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 60,
+      "Trocar a cada (meses)": 72,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 80.000 km · 5 anos"
     },
@@ -825,7 +923,7 @@
       "Item": "Escapamento / silencioso / coxins / anéis de vedação",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 60,
+      "Trocar a cada (meses)": 72,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 80.000 km · 5 anos"
     },
@@ -833,7 +931,7 @@
       "Item": "Sonda Lambda (sensor de oxigênio)",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 60,
+      "Trocar a cada (meses)": 72,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 80.000 km · 5 anos"
     },
@@ -889,7 +987,7 @@
       "Item": "Amortecedores a gás do porta-malas",
       "Última Troca (Data)": null,
       "Km da Última Troca": null,
-      "Trocar a cada (meses)": 84,
+      "Trocar a cada (meses)": 72,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 100.000 km · 5 a 7 anos"
     },
@@ -908,6 +1006,118 @@
       "Trocar a cada (meses)": 120,
       "Próxima Troca (km)": null,
       "Data / Observação": "A cada 120.000 km · 8 a 10 anos"
+    },
+    {
+      "Item": "Separador de óleo / válvula antichama (PCV) + junta",
+      "Última Troca (Data)": null,
+      "Km da Última Troca": null,
+      "Trocar a cada (meses)": 24,
+      "Próxima Troca (km)": null,
+      "Data / Observação": ""
+    },
+    {
+      "Item": "Kit de buchas da suspensão traseira Multilink (facão, braços reto/curvo e bandeja)",
+      "Última Troca (Data)": null,
+      "Km da Última Troca": null,
+      "Trocar a cada (meses)": 60,
+      "Próxima Troca (km)": null,
+      "Data / Observação": ""
+    },
+    {
+      "Item": "Bieletas e buchas da barra estabilizadora traseira",
+      "Última Troca (Data)": null,
+      "Km da Última Troca": null,
+      "Trocar a cada (meses)": 60,
+      "Próxima Troca (km)": null,
+      "Data / Observação": ""
+    },
+    {
+      "Item": "Cabos de engate e seleção de marchas (trambulador IB5)",
+      "Última Troca (Data)": null,
+      "Km da Última Troca": null,
+      "Trocar a cada (meses)": 96,
+      "Próxima Troca (km)": null,
+      "Data / Observação": ""
+    },
+    {
+      "Item": "Kit reparo e buchas dos cabos do seletor de marcha",
+      "Última Troca (Data)": null,
+      "Km da Última Troca": null,
+      "Trocar a cada (meses)": 48,
+      "Próxima Troca (km)": null,
+      "Data / Observação": ""
+    },
+    {
+      "Item": "Mangueira fina de retorno do reservatório de expansão",
+      "Última Troca (Data)": null,
+      "Km da Última Troca": null,
+      "Trocar a cada (meses)": 48,
+      "Próxima Troca (km)": null,
+      "Data / Observação": ""
+    },
+    {
+      "Item": "Reservatório e mangueira da direção hidráulica",
+      "Última Troca (Data)": null,
+      "Km da Última Troca": null,
+      "Trocar a cada (meses)": 72,
+      "Próxima Troca (km)": null,
+      "Data / Observação": ""
+    },
+    {
+      "Item": "Sistema de partida a frio (tanquinho, bomba e solenoide)",
+      "Última Troca (Data)": null,
+      "Km da Última Troca": null,
+      "Trocar a cada (meses)": 60,
+      "Próxima Troca (km)": null,
+      "Data / Observação": ""
+    },
+    {
+      "Item": "Cilindro mestre do pedal da embreagem hidráulica",
+      "Última Troca (Data)": null,
+      "Km da Última Troca": null,
+      "Trocar a cada (meses)": 84,
+      "Próxima Troca (km)": null,
+      "Data / Observação": ""
+    },
+    {
+      "Item": "Tambores de freio traseiro (par)",
+      "Última Troca (Data)": null,
+      "Km da Última Troca": null,
+      "Trocar a cada (meses)": 84,
+      "Próxima Troca (km)": null,
+      "Data / Observação": ""
+    },
+    {
+      "Item": "Sensor de velocidade / ABS de roda e anel magnético",
+      "Última Troca (Data)": null,
+      "Km da Última Troca": null,
+      "Trocar a cada (meses)": 96,
+      "Próxima Troca (km)": null,
+      "Data / Observação": ""
+    },
+    {
+      "Item": "Juntas do coletor de admissão e vedações",
+      "Última Troca (Data)": null,
+      "Km da Última Troca": null,
+      "Trocar a cada (meses)": 72,
+      "Próxima Troca (km)": null,
+      "Data / Observação": ""
+    },
+    {
+      "Item": "Limpeza de drenos da churrasqueira e vedação contra infiltração (assoalho/porta-malas)",
+      "Última Troca (Data)": null,
+      "Km da Última Troca": null,
+      "Trocar a cada (meses)": 12,
+      "Próxima Troca (km)": null,
+      "Data / Observação": ""
+    },
+    {
+      "Item": "Conferência/regulagem de folga de tuchos mecânicos (copos do motor Sigma)",
+      "Última Troca (Data)": null,
+      "Km da Última Troca": null,
+      "Trocar a cada (meses)": 96,
+      "Próxima Troca (km)": null,
+      "Data / Observação": ""
     }
   ],
   "favoritos_enderecos": [
