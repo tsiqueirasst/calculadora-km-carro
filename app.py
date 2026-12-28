@@ -1050,50 +1050,69 @@ CONFIG_PADRAO: Dict[str, Any] = {
 }
 
 MANUTENCAO_PADRAO: List[Dict[str, Any]] = [
-    # --- Itens originais da sua planilha (preservados e enriquecidos) ---
-    {"Item": "Óleo motor + Filtro do óleo", "Preço (R$)": 270.00, "Intervalo (km)": 10000.0, "Tempo": "1 ano", "Observação": "Ou a cada 6 meses em uso severo (só cidade / trânsito pesado). Use a especificação do manual."},
-    {"Item": "Filtro de ar do motor", "Preço (R$)": 80.00, "Intervalo (km)": 10000.0, "Tempo": "1 ano", "Observação": "Inspecionar antes se rodar em estrada de terra; filtro limpo melhora consumo."},
-    {"Item": "Alinhamento e balanceamento", "Preço (R$)": 160.00, "Intervalo (km)": 10000.0, "Tempo": "1 ano", "Observação": "Rodízio de pneu em X. Refazer após buracos fortes ou troca de pneus/suspensão."},
-    {"Item": "Filtro de combustível", "Preço (R$)": 30.00, "Intervalo (km)": 10000.0, "Tempo": "1 ano", "Observação": "Essencial em carros flex para proteger bicos injetores e bomba de combustível."},
-    {"Item": "Filtro do ar condicionado", "Preço (R$)": 30.00, "Intervalo (km)": 10000.0, "Tempo": "6 meses a 1 ano", "Observação": "Trocar junto com higienização do ar para evitar mau cheiro e fungos."},
-    {"Item": "Fluído de freio", "Preço (R$)": 80.00, "Intervalo (km)": 20000.0, "Tempo": "2 anos", "Observação": "Absorve umidade com o tempo. Fazer sangria completa (DOT 4 na maioria dos carros)."},
-    {"Item": "Pastilha de freio / Limpeza do freio", "Preço (R$)": 450.00, "Intervalo (km)": 30000.0, "Tempo": "2 a 3 anos", "Observação": "Verificar a cada 10.000 km. Trocar se espessura estiver abaixo de 2–3 mm ou chiar."},
-    {"Item": "Pneu (4 pneus + mão de obra)", "Preço (R$)": 1492.22, "Intervalo (km)": 40000.0, "Tempo": "5 anos", "Observação": "Acompanhar marca TWI (1,6 mm) e validade da borracha (máx. 5 anos mesmo pouco rodado)."},
-    {"Item": "Kit Correia dentada", "Preço (R$)": 352.00, "Intervalo (km)": 40000.0, "Tempo": "4 anos", "Observação": "Trocar junto com tensor/rolamento. Rompimento pode causar dano grave ao motor."},
-    {"Item": "Fluído do radiador", "Preço (R$)": 30.00, "Intervalo (km)": 40000.0, "Tempo": "2 anos", "Observação": "Usar aditivo + água desmineralizada (nunca só água da torneira) para evitar corrosão."},
-    {"Item": "Fluído da Transmissão / Direção Hidráulica", "Preço (R$)": 150.00, "Intervalo (km)": 40000.0, "Tempo": "3 anos", "Observação": "Checar nível mensalmente e verificar vazamentos em mangueiras e caixa de direção."},
-    {"Item": "Correia do alternador", "Preço (R$)": 225.00, "Intervalo (km)": 40000.0, "Tempo": "4 anos", "Observação": "Observar ressecamento, trincas e tensor; aproveitar troca junto com a correia dentada."},
-    {"Item": "Velas de ignição", "Preço (R$)": 300.00, "Intervalo (km)": 40000.0, "Tempo": "3 anos", "Observação": "Velas gastas aumentam consumo e falham na partida (irídio costuma durar 60–100 mil km)."},
-    {"Item": "Discos de freio / sensor de combustível (bóia)", "Preço (R$)": 750.00, "Intervalo (km)": 60000.0, "Tempo": "4 a 5 anos", "Observação": "Medir espessura mínima e empenamento dos discos a cada troca de pastilha."},
-    {"Item": "Óleo do câmbio", "Preço (R$)": 350.00, "Intervalo (km)": 80000.0, "Tempo": "4 a 5 anos", "Observação": "Óleo vencido causa trancos, engates duros e desgaste prematuro das engrenagens."},
-    {"Item": "Bomba d'água", "Preço (R$)": 300.00, "Intervalo (km)": 75000.0, "Tempo": "5 anos", "Observação": "Recomendado trocar preventivamente junto com a correia dentada (economiza mão de obra)."},
-    # --- Demais itens recomendados de manutenção automotiva ---
-    {"Item": "Água/fluido do limpador de para-brisa + aditivo", "Preço (R$)": 25.00, "Intervalo (km)": 5000.0, "Tempo": "3 meses", "Observação": "Evitar detergente comum (resseca borrachas e entope os esguichos)."},
+    # --- 1) Cuidados rápidos, fluidos e filtros (5.000 – 10.000 km) ---
     {"Item": "Calibragem dos pneus e checagem do estepe", "Preço (R$)": 0.00, "Intervalo (km)": 5000.0, "Tempo": "15 dias", "Observação": "Calibrar sempre com pneus frios (incluir estepe). Reduz consumo e desgaste irregular."},
-    {"Item": "Enceramento / proteção de pintura", "Preço (R$)": 150.00, "Intervalo (km)": 10000.0, "Tempo": "6 meses", "Observação": "Protege o verniz contra sol, chuva ácida e desgaste da pintura."},
-    {"Item": "Palhetas do limpador de para-brisa", "Preço (R$)": 70.00, "Intervalo (km)": 15000.0, "Tempo": "6 meses a 1 ano", "Observação": "Trocar se riscar o vidro, trepidar ou estiver ressecada pelo sol."},
-    {"Item": "Higienização do ar-condicionado", "Preço (R$)": 80.00, "Intervalo (km)": 15000.0, "Tempo": "1 ano", "Observação": "Fazer junto com a troca do filtro de cabine para eliminar bactérias e odor."},
-    {"Item": "Limpeza de bicos injetores", "Preço (R$)": 220.00, "Intervalo (km)": 30000.0, "Tempo": "2 a 3 anos", "Observação": "Fazer se notar engasgos, marcha lenta irregular ou aumento de consumo."},
-    {"Item": "Limpeza do corpo de borboleta (TBI)", "Preço (R$)": 150.00, "Intervalo (km)": 30000.0, "Tempo": "2 anos", "Observação": "Evita oscilações na marcha lenta e melhora resposta do acelerador."},
-    {"Item": "Lâmpadas (farol, freio, lanterna e seta)", "Preço (R$)": 120.00, "Intervalo (km)": 30000.0, "Tempo": "2 a 3 anos", "Observação": "Conferir todas antes de viajar; evita risco de acidente e multa."},
-    {"Item": "Bateria automotiva (60 Ah)", "Preço (R$)": 480.00, "Intervalo (km)": 50000.0, "Tempo": "2 a 3 anos", "Observação": "Testar carga e alternador periodicamente; evitar deixar descarregar por completo."},
-    {"Item": "Cabos de vela / bobina de ignição", "Preço (R$)": 280.00, "Intervalo (km)": 50000.0, "Tempo": "4 anos", "Observação": "Avaliar fuga de corrente na troca de velas; falhas aumentam consumo."},
-    {"Item": "Buchas de bandeja, pivôs e bieletas", "Preço (R$)": 550.00, "Intervalo (km)": 50000.0, "Tempo": "3 a 4 anos", "Observação": "Batidas secas em buracos indicam folga; fazer alinhamento após substituir."},
-    {"Item": "Recarga / revisão do gás do ar-condicionado", "Preço (R$)": 250.00, "Intervalo (km)": 50000.0, "Tempo": "3 a 4 anos", "Observação": "Fazer teste de vazamento caso o ar pare de gelar com eficiência."},
-    {"Item": "Lona / sapata de freio traseiro", "Preço (R$)": 320.00, "Intervalo (km)": 60000.0, "Tempo": "4 anos", "Observação": "Inspecionar desgaste, regulagem e vazamento nos cilindros de roda."},
-    {"Item": "Válvula termostática + mangueiras do radiador", "Preço (R$)": 260.00, "Intervalo (km)": 60000.0, "Tempo": "4 anos", "Observação": "Previne superaquecimento do motor; trocar se houver ressecamento ou vazamento."},
-    {"Item": "Amortecedores (jogo dianteiro e traseiro)", "Preço (R$)": 1300.00, "Intervalo (km)": 60000.0, "Tempo": "4 a 5 anos", "Observação": "Checar vazamento e estabilidade; desgastados aumentam distância de frenagem."},
-    {"Item": "Kits de amortecedor (coxins, batentes e coifas)", "Preço (R$)": 380.00, "Intervalo (km)": 60000.0, "Tempo": "4 a 5 anos", "Observação": "Trocar sempre junto com os amortecedores para evitar ruídos e folgas."},
-    {"Item": "Terminais e barras axiais de direção", "Preço (R$)": 340.00, "Intervalo (km)": 60000.0, "Tempo": "4 anos", "Observação": "Folgas causam vibração no volante e desgaste irregular dos pneus."},
-    {"Item": "Junta da tampa de válvulas", "Preço (R$)": 180.00, "Intervalo (km)": 60000.0, "Tempo": "4 anos", "Observação": "Trocar se houver vazamento de óleo no motor ou nos alojamentos das velas."},
-    {"Item": "Rolamentos de roda", "Preço (R$)": 420.00, "Intervalo (km)": 80000.0, "Tempo": "5 anos", "Observação": "Ronco contínuo que sobe com a velocidade indica desgaste do rolamento."},
-    {"Item": "Coxins do motor e do câmbio", "Preço (R$)": 480.00, "Intervalo (km)": 80000.0, "Tempo": "5 anos", "Observação": "Vibração excessiva na cabine ou trancos ao arrancar indicam desgaste."},
-    {"Item": "Homocinéticas / coifas da transmissão", "Preço (R$)": 520.00, "Intervalo (km)": 80000.0, "Tempo": "5 anos", "Observação": "Estalos ao virar o volante e acelerar indicam desgaste; inspecionar coifas."},
-    {"Item": "Bomba de combustível (refil) + pré-filtro", "Preço (R$)": 350.00, "Intervalo (km)": 80000.0, "Tempo": "5 anos", "Observação": "Evitar rodar frequentemente na reserva para não superaquecer a bomba."},
-    {"Item": "Escapamento / silencioso / coxins", "Preço (R$)": 450.00, "Intervalo (km)": 80000.0, "Tempo": "5 anos", "Observação": "Verificar corrosão, furos e ruído excessivo; pode afetar consumo e emissões."},
-    {"Item": "Sensor de oxigênio (Sonda Lambda)", "Preço (R$)": 280.00, "Intervalo (km)": 80000.0, "Tempo": "5 anos", "Observação": "Controla a mistura ar/combustível; sonda lenta aumenta bastante o consumo."},
-    {"Item": "Molas da suspensão (jogo)", "Preço (R$)": 700.00, "Intervalo (km)": 100000.0, "Tempo": "6 a 8 anos", "Observação": "Trocar se o carro ficar arriado, inclinado ou com elo trincado/quebrado."},
-    {"Item": "Kit embreagem (platô, disco e atuador/rolamento)", "Preço (R$)": 1450.00, "Intervalo (km)": 100000.0, "Tempo": "5 a 7 anos", "Observação": "Se o pedal estiver duro, alto ou patinando em subidas, programar substituição."},
+    {"Item": "Água/fluido do limpador de para-brisa + aditivo", "Preço (R$)": 25.00, "Intervalo (km)": 5000.0, "Tempo": "3 meses", "Observação": "Evitar detergente comum (resseca borrachas e entope os esguichos)."},
+    {"Item": "Óleo do motor + filtro de óleo", "Preço (R$)": 280.00, "Intervalo (km)": 10000.0, "Tempo": "1 ano", "Observação": "Ou a cada 6 meses em uso severo (cidade / trânsito pesado). Seguir especificação do manual."},
+    {"Item": "Filtro de ar do motor", "Preço (R$)": 80.00, "Intervalo (km)": 10000.0, "Tempo": "1 ano", "Observação": "Inspecionar antes se rodar em estrada de terra; filtro limpo melhora consumo e potência."},
+    {"Item": "Filtro de combustível", "Preço (R$)": 35.00, "Intervalo (km)": 10000.0, "Tempo": "1 ano", "Observação": "Essencial em carros flex para proteger bicos injetores e bomba de combustível."},
+    {"Item": "Filtro do ar-condicionado (cabine)", "Preço (R$)": 40.00, "Intervalo (km)": 10000.0, "Tempo": "6 meses a 1 ano", "Observação": "Trocar junto com a higienização do A/C para evitar mau cheiro, ácaros e fungos."},
+    {"Item": "Alinhamento, balanceamento e rodízio de pneus", "Preço (R$)": 160.00, "Intervalo (km)": 10000.0, "Tempo": "1 ano", "Observação": "Rodízio em X/cruzado. Refazer após buracos fortes ou troca de pneus/suspensão."},
+    {"Item": "Aditivo de limpeza do sistema de combustível", "Preço (R$)": 45.00, "Intervalo (km)": 10000.0, "Tempo": "6 meses", "Observação": "Ajuda a reduzir carbonização em bicos e válvulas, principalmente usando gasolina comum."},
+    {"Item": "Lavagem técnica e enceramento / proteção de pintura", "Preço (R$)": 150.00, "Intervalo (km)": 10000.0, "Tempo": "6 meses", "Observação": "Protege o verniz contra sol, chuva ácida, seiva e desgaste prematuro da pintura."},
+    # --- 2) Visibilidade, cabine e revisão anual (15.000 – 20.000 km) ---
+    {"Item": "Palhetas do limpador de para-brisa (jogo completo)", "Preço (R$)": 90.00, "Intervalo (km)": 15000.0, "Tempo": "6 meses a 1 ano", "Observação": "Trocar dianteiras e traseira se riscarem o vidro, trepidarem ou estiverem ressecadas."},
+    {"Item": "Higienização do ar-condicionado (ozônio / antibacteriano)", "Preço (R$)": 90.00, "Intervalo (km)": 15000.0, "Tempo": "1 ano", "Observação": "Fazer junto com o filtro de cabine para eliminar bactérias, fungos e mau odor."},
+    {"Item": "Limpeza / hidratação de bancos e painel (proteção UV)", "Preço (R$)": 180.00, "Intervalo (km)": 20000.0, "Tempo": "1 ano", "Observação": "Evita ressecamento de plásticos, borrachas e rachaduras em bancos de couro/vinil."},
+    {"Item": "Borrachas de portas e lubrificação de fechaduras/dobradiças", "Preço (R$)": 60.00, "Intervalo (km)": 20000.0, "Tempo": "1 a 2 anos", "Observação": "Reduz ruídos de vedação, infiltração de água e desgaste de maçanetas e trilhos."},
+    {"Item": "Fluido de freio (DOT 4 — sangria completa)", "Preço (R$)": 120.00, "Intervalo (km)": 20000.0, "Tempo": "2 anos", "Observação": "Higroscópico: absorve umidade com o tempo e perde eficiência mesmo rodando pouco."},
+    {"Item": "Revisão elétrica (alternador, partida, fusíveis e aterramentos)", "Preço (R$)": 150.00, "Intervalo (km)": 20000.0, "Tempo": "2 anos", "Observação": "Conferir carga da bateria/alternador e limpar bornes para evitar falhas na partida."},
+    # --- 3) Freios, injeção, ignição e pneus (30.000 – 40.000 km) ---
+    {"Item": "Pastilhas de freio dianteiras + limpeza das pinças", "Preço (R$)": 450.00, "Intervalo (km)": 30000.0, "Tempo": "2 a 3 anos", "Observação": "Inspecionar a cada 10.000 km. Trocar se espessura estiver abaixo de 2–3 mm ou chiar."},
+    {"Item": "Limpeza de bicos injetores + reparos (o-rings e filtros)", "Preço (R$)": 240.00, "Intervalo (km)": 30000.0, "Tempo": "2 a 3 anos", "Observação": "Indicado em caso de engasgos, falha na partida a frio ou aumento de consumo."},
+    {"Item": "Limpeza do corpo de borboleta (TBI)", "Preço (R$)": 160.00, "Intervalo (km)": 30000.0, "Tempo": "2 anos", "Observação": "Remove carbonização, estabiliza marcha lenta e melhora resposta do acelerador."},
+    {"Item": "Lâmpadas (farol, lanterna, freio, ré e setas)", "Preço (R$)": 130.00, "Intervalo (km)": 30000.0, "Tempo": "2 a 3 anos", "Observação": "Conferir todas antes de viajar; evita risco de acidente e autuação/multa."},
+    {"Item": "Velas de ignição", "Preço (R$)": 300.00, "Intervalo (km)": 40000.0, "Tempo": "3 anos", "Observação": "Velas gastas aumentam consumo e forçam bobina (irídio pode durar 60–100 mil km)."},
+    {"Item": "Fluido de arrefecimento (radiador + água desmineralizada)", "Preço (R$)": 140.00, "Intervalo (km)": 40000.0, "Tempo": "2 anos", "Observação": "Nunca completar só com água da torneira; evita ferrugem, entupimento e superaquecimento."},
+    {"Item": "Fluido da direção hidráulica (ou checagem elétrica)", "Preço (R$)": 150.00, "Intervalo (km)": 40000.0, "Tempo": "3 anos", "Observação": "Verificar nível mensalmente e observar vazamentos em mangueiras e caixa de direção."},
+    {"Item": "Pneus (4 pneus + válvulas + montagem)", "Preço (R$)": 1800.00, "Intervalo (km)": 40000.0, "Tempo": "5 anos", "Observação": "Acompanhar marca TWI (1,6 mm) e validade DOT da borracha (máx. 5 anos mesmo pouco rodado)."},
+    {"Item": "Recarga / revisão do gás e óleo do ar-condicionado", "Preço (R$)": 260.00, "Intervalo (km)": 40000.0, "Tempo": "3 a 4 anos", "Observação": "Fazer teste de vazamento e vácuo caso o ar perca eficiência ao gelar."},
+    {"Item": "Geometria traseira / cambagem / cáster", "Preço (R$)": 180.00, "Intervalo (km)": 40000.0, "Tempo": "3 anos", "Observação": "Previne desgaste irregular nos ombros dos pneus e melhora estabilidade em curvas."},
+    # --- 4) Bateria, correias, discos e suspensão (50.000 – 60.000 km) ---
+    {"Item": "Bateria automotiva (60 Ah)", "Preço (R$)": 480.00, "Intervalo (km)": 50000.0, "Tempo": "2 a 3 anos", "Observação": "Testar saúde da bateria antes de viagens; evitar deixar descarregar por completo."},
+    {"Item": "Cabos de vela e bobina de ignição", "Preço (R$)": 320.00, "Intervalo (km)": 50000.0, "Tempo": "4 anos", "Observação": "Avaliar fuga de corrente na troca de velas; falhas aumentam consumo e trepidação."},
+    {"Item": "Buchas de bandeja, pivôs e bieletas", "Preço (R$)": 580.00, "Intervalo (km)": 50000.0, "Tempo": "3 a 4 anos", "Observação": "Batidas secas em buracos indicam folga; fazer alinhamento após substituir."},
+    {"Item": "Kit correia dentada + tensor/rolamento", "Preço (R$)": 550.00, "Intervalo (km)": 50000.0, "Tempo": "4 anos", "Observação": "Se aplicável ao motor; rompimento causa dano grave ao cabeçote e válvulas."},
+    {"Item": "Correia de acessórios (alternador/poly-V) + tensionador", "Preço (R$)": 260.00, "Intervalo (km)": 50000.0, "Tempo": "4 anos", "Observação": "Checar ressecamento, trincas e chiados; ideal trocar junto com a correia dentada."},
+    {"Item": "Discos de freio dianteiros", "Preço (R$)": 650.00, "Intervalo (km)": 60000.0, "Tempo": "4 a 5 anos", "Observação": "Medir espessura mínima e empenamento (vibração ao frear) a cada troca de pastilha."},
+    {"Item": "Lonas / sapatas de freio traseiro e cilindros de roda", "Preço (R$)": 380.00, "Intervalo (km)": 60000.0, "Tempo": "4 anos", "Observação": "Inspecionar desgaste, regulagem e possíveis vazamentos nos cilindros de roda."},
+    {"Item": "Amortecedores (jogo dianteiro e traseiro)", "Preço (R$)": 1400.00, "Intervalo (km)": 60000.0, "Tempo": "4 a 5 anos", "Observação": "Checar vazamentos e estabilidade; gastos aumentam distância de frenagem e desgaste dos pneus."},
+    {"Item": "Kits de amortecedor (coxins, batentes e coifas)", "Preço (R$)": 400.00, "Intervalo (km)": 60000.0, "Tempo": "4 a 5 anos", "Observação": "Trocar sempre junto com os amortecedores para evitar ruídos, folgas e sujeira na haste."},
+    {"Item": "Terminais de direção e barras axiais", "Preço (R$)": 360.00, "Intervalo (km)": 60000.0, "Tempo": "4 anos", "Observação": "Folgas causam vibração no volante e perda de precisão; alinhar após trocar."},
+    {"Item": "Válvula termostática + mangueiras do radiador", "Preço (R$)": 290.00, "Intervalo (km)": 60000.0, "Tempo": "4 anos", "Observação": "Previne superaquecimento; trocar se houver ressecamento, inchaço ou vazamento."},
+    {"Item": "Reservatório de expansão do radiador e tampa", "Preço (R$)": 150.00, "Intervalo (km)": 60000.0, "Tempo": "4 a 5 anos", "Observação": "Trincas e tampa vencida causam perda de pressão, bolhas e vazamento de fluido."},
+    {"Item": "Junta da tampa de válvulas", "Preço (R$)": 200.00, "Intervalo (km)": 60000.0, "Tempo": "4 anos", "Observação": "Trocar se houver vazamento de óleo no bloco ou óleo entrando nos poços das velas."},
+    {"Item": "Cabo e regulagem do freio de mão", "Preço (R$)": 220.00, "Intervalo (km)": 60000.0, "Tempo": "4 a 5 anos", "Observação": "Se a alavanca subir demais ou não segurar em ladeira, revisar cabo e regulagem."},
+    {"Item": "Polimento e vitrificação de faróis", "Preço (R$)": 160.00, "Intervalo (km)": 60000.0, "Tempo": "3 a 4 anos", "Observação": "Remove o amarelado das lentes e recupera a iluminação noturna."},
+    {"Item": "Limpeza do evaporador e filtro secador do A/C", "Preço (R$)": 350.00, "Intervalo (km)": 60000.0, "Tempo": "4 a 5 anos", "Observação": "Protege o compressor e mantém a vazão de ar e resfriamento originais."},
+    # --- 5) Arrefecimento, câmbio, vedação e trem de força (75.000 – 120.000 km) ---
+    {"Item": "Bomba d'água", "Preço (R$)": 380.00, "Intervalo (km)": 75000.0, "Tempo": "5 anos", "Observação": "Recomendado trocar preventivamente junto com a correia dentada (economiza mão de obra)."},
+    {"Item": "Óleo do câmbio (manual ou automático)", "Preço (R$)": 420.00, "Intervalo (km)": 80000.0, "Tempo": "4 a 5 anos", "Observação": "Óleo vencido causa trancos, engates duros e desgaste prematuro das engrenagens."},
+    {"Item": "Bomba de combustível (refil) + pré-filtro + boia", "Preço (R$)": 420.00, "Intervalo (km)": 80000.0, "Tempo": "5 anos", "Observação": "Evitar rodar na reserva com frequência para não superaquecer a bomba e errar leitura."},
+    {"Item": "Coxins do motor e do câmbio", "Preço (R$)": 520.00, "Intervalo (km)": 80000.0, "Tempo": "5 anos", "Observação": "Vibração excessiva na cabine ou trancos ao arrancar/trocar marcha indicam desgaste."},
+    {"Item": "Rolamentos de roda", "Preço (R$)": 460.00, "Intervalo (km)": 80000.0, "Tempo": "5 anos", "Observação": "Ronco contínuo que aumenta conforme a velocidade indica desgaste do rolamento."},
+    {"Item": "Juntas homocinéticas e coifas da transmissão", "Preço (R$)": 560.00, "Intervalo (km)": 80000.0, "Tempo": "5 anos", "Observação": "Estalos ao esterçar e acelerar indicam folga; trocar coifas rasgadas imediatamente."},
+    {"Item": "Escapamento / silencioso / coxins / anéis de vedação", "Preço (R$)": 480.00, "Intervalo (km)": 80000.0, "Tempo": "5 anos", "Observação": "Checar corrosão, furos e ruído excessivo; afeta consumo, conforto e emissões."},
+    {"Item": "Sonda Lambda (sensor de oxigênio)", "Preço (R$)": 320.00, "Intervalo (km)": 80000.0, "Tempo": "5 anos", "Observação": "Controla a mistura ar/combustível; sonda lenta aumenta bastante o consumo."},
+    {"Item": "Sensores de rotação, fase, temperatura e MAP/MAF", "Preço (R$)": 350.00, "Intervalo (km)": 80000.0, "Tempo": "5 a 6 anos", "Observação": "Avaliar em scanner se houver luz da injeção, falha de leitura ou perda de potência."},
+    {"Item": "Mangueiras e flexíveis de freio", "Preço (R$)": 280.00, "Intervalo (km)": 80000.0, "Tempo": "5 a 6 anos", "Observação": "Verificar trincas, bolhas ou ressecamento; falha compromete toda a frenagem."},
+    {"Item": "Kit embreagem (platô, disco e atuador/rolamento)", "Preço (R$)": 1500.00, "Intervalo (km)": 100000.0, "Tempo": "5 a 7 anos", "Observação": "Pedal duro, alto ou patinando em subidas indica necessidade de substituição."},
+    {"Item": "Molas da suspensão (jogo dianteiro e traseiro)", "Preço (R$)": 750.00, "Intervalo (km)": 100000.0, "Tempo": "6 a 8 anos", "Observação": "Trocar se o carro estiver arriado, inclinado ou com elo trincado/quebrado."},
+    {"Item": "Coifas e reparo da caixa de direção", "Preço (R$)": 420.00, "Intervalo (km)": 100000.0, "Tempo": "6 anos", "Observação": "Checar folgas, ruídos ao esterçar parado e vazamento de fluido/graxa."},
+    {"Item": "Radiador / eletroventilador (ventoinha)", "Preço (R$)": 650.00, "Intervalo (km)": 100000.0, "Tempo": "6 a 8 anos", "Observação": "Inspecionar aletas obstruídas, vazamentos e acionamento correto dos estágios."},
+    {"Item": "Amortecedores a gás do porta-malas", "Preço (R$)": 140.00, "Intervalo (km)": 100000.0, "Tempo": "5 a 7 anos", "Observação": "Trocar o par quando a tampa não sustentar mais o peso ou descer rápido demais."},
+    {"Item": "Retentores de virabrequim e comando de válvulas", "Preço (R$)": 450.00, "Intervalo (km)": 120000.0, "Tempo": "6 a 8 anos", "Observação": "Avaliar vazamentos de óleo na região das correias e embreagem ao revisar."},
+    {"Item": "Catalisador", "Preço (R$)": 1200.00, "Intervalo (km)": 120000.0, "Tempo": "8 a 10 anos", "Observação": "Trocar se houver perda de rendimento, cheiro de enxofre ou falha na inspeção de emissões."},
 ]
 
 AGENDA_PADRAO: List[Dict[str, Any]] = [
@@ -2014,7 +2033,12 @@ def inicializar_estado() -> None:
                 st.session_state["_persist_ultimo_cloud"] = str(raw_carregado.get("salvo_em") or "")
 
         migrou_algo = False
-        if not bool(st.session_state["cfg"].get("_manut_v2_migrado")):
+        if not bool(st.session_state["cfg"].get("_manut_v3_reset_completo")):
+            st.session_state["df_manut"] = pd.DataFrame(MANUTENCAO_PADRAO)
+            st.session_state["cfg"]["_manut_v2_migrado"] = True
+            st.session_state["cfg"]["_manut_v3_reset_completo"] = True
+            migrou_algo = True
+        elif not bool(st.session_state["cfg"].get("_manut_v2_migrado")):
             df_mig, _ = _completar_manutencao_padrao(st.session_state["df_manut"])
             st.session_state["df_manut"] = df_mig
             st.session_state["cfg"]["_manut_v2_migrado"] = True
@@ -4127,7 +4151,10 @@ def main() -> None:
         except Exception:
             _st_ver_ed = (0, 0)
         _num_rows_sort_ed = "delete" if _st_ver_ed >= (1, 53) else "fixed"
-        _busca_m_ativa = bool(str(st.session_state.get("inp_busca_manut") or "").strip())
+        _sb_m_st = st.session_state.get("sb_busca_manut")
+        _busca_m_ativa = bool(isinstance(_sb_m_st, dict) and (_sb_m_st.get("result") or "")) or bool(
+            str(st.session_state.get("inp_busca_manut") or "").strip()
+        )
 
         mb_sp, mb_comp, mb_row, mb_add, mb_rem = st.columns([2.15, 1.15, 0.76, 0.78, 0.78], vertical_alignment="center")
         mb_sp.markdown(
@@ -4186,13 +4213,6 @@ def main() -> None:
             else:
                 st.info("Não há colunas extras para remover.")
 
-        # Campo de busca (ignora acentos e maiúsculas/minúsculas, busca em todas as colunas)
-        busca_m = st.text_input(
-            "🔎 Buscar item na manutenção",
-            placeholder="Digite para filtrar (ex.: óleo, pneu, freio, bateria, correia, 10000)...",
-            key="inp_busca_manut",
-        ).strip()
-
         # Prepara exibição de Preço (R$) no formato brasileiro exato (ex.: R$ 1.300,00)
         df_manut_view = df_manut_base.copy()
         for col_txt in ("Tempo", "Observação"):
@@ -4205,6 +4225,73 @@ def main() -> None:
                 return fmt_brl(_parse_brl(v), 2)
 
             df_manut_view["Preço (R$)"] = df_manut_view["Preço (R$)"].apply(_fmt_celula_brl)
+
+        # Campo de busca com sugestões ao vivo enquanto digita (antes de apertar Enter)
+        def _buscar_itens_manut_live(termo: str) -> List[Tuple[str, str]]:
+            termo_limpo = str(termo or "").strip()
+            termo_n = _norm_busca(termo_limpo)
+            opcoes: List[Tuple[str, str]] = []
+            for _, row_s in df_manut_view.iterrows():
+                item_s = _texto_limpo_celula(row_s.get("Item"))
+                if not item_s:
+                    continue
+                preco_s = _texto_limpo_celula(row_s.get("Preço (R$)")) or "—"
+                try:
+                    km_num_s = float(row_s.get("Intervalo (km)") or 0.0)
+                    km_s = f"{fmt_num(km_num_s, 0)} km" if km_num_s > 0 else "—"
+                    km_raw_s = str(int(round(km_num_s))) if km_num_s > 0 else ""
+                except Exception:
+                    km_s = "—"
+                    km_raw_s = ""
+                tempo_s = _texto_limpo_celula(row_s.get("Tempo")) or "—"
+                if termo_n:
+                    hay = _norm_busca(
+                        " ".join(str(val) for val in row_s.values) + f" {km_raw_s}"
+                    )
+                    if termo_n not in hay:
+                        continue
+                lbl_s = f"{item_s} — {preco_s} · {km_s} · {tempo_s}"
+                opcoes.append((lbl_s, item_s))
+            if not termo_n:
+                return opcoes[:15]
+            if len(opcoes) >= 2:
+                return [
+                    (
+                        f'🔎 Filtrar tabela por "{termo_limpo}" ({len(opcoes)} itens)',
+                        f"__CG_FILTER__:{termo_limpo}",
+                    )
+                ] + opcoes
+            return opcoes
+
+        busca_m = ""
+        if SEARCHBOX_DISPONIVEL and st_searchbox is not None:
+            sb_kw_m: Dict[str, Any] = dict(sb_style_kw) if "sb_style_kw" in locals() else {}
+            _sb_p_m = _sb_params if "_sb_params" in locals() else {}
+            if "edit_after_submit" in _sb_p_m:
+                sb_kw_m["edit_after_submit"] = "option"
+            st.markdown('<div class="cg-sb-label">🔎 Buscar item na manutenção</div>', unsafe_allow_html=True)
+            sel_m = st_searchbox(
+                _buscar_itens_manut_live,
+                label=None,
+                placeholder="Digite para ver opções na hora (ex.: óleo, pneu, freio, bateria, correia, 10000)...",
+                default=None,
+                debounce=120,
+                clear_on_submit=False,
+                key="sb_busca_manut",
+                **sb_kw_m,
+            )
+            if sel_m:
+                sel_m_str = str(sel_m).strip()
+                if sel_m_str.startswith("__CG_FILTER__:"):
+                    busca_m = sel_m_str.split(":", 1)[1].strip()
+                else:
+                    busca_m = sel_m_str
+        else:
+            busca_m = st.text_input(
+                "🔎 Buscar item na manutenção",
+                placeholder="Digite para filtrar (ex.: óleo, pneu, freio, bateria, correia, 10000)...",
+                key="inp_busca_manut",
+            ).strip()
 
         termo_norm_m = _norm_busca(busca_m)
         if termo_norm_m:
