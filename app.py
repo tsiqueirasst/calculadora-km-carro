@@ -208,6 +208,21 @@ CSS_GLOBAL = """
         padding-bottom: 6px !important;
         flex-wrap: wrap !important;
     }
+    html body:not(#_cg) .cg-sticky-tabs,
+    html body:not(#_cg) div[data-testid="stTabs"]:first-of-type {
+        overflow: visible !important;
+    }
+    html body:not(#_cg) .cg-sticky-tablist {
+        position: sticky !important;
+        top: 0 !important;
+        z-index: 950 !important;
+        background: rgba(2, 11, 24, 0.96) !important;
+        backdrop-filter: blur(8px) !important;
+        -webkit-backdrop-filter: blur(8px) !important;
+        padding-top: 8px !important;
+        padding-bottom: 2px !important;
+        margin-top: 0 !important;
+    }
     .stTabs [data-baseweb="tab-border"],
     .stTabs [data-baseweb="tab-highlight"] {
         display: none !important;
@@ -739,19 +754,31 @@ CSS_GLOBAL = """
         margin-top: 0 !important;
         border-top: none !important;
     }
+    html body:not(#_cg) div.cg-has-top-scroll {
+        position: relative !important;
+    }
     .cg-top-scroll-shell {
+        position: absolute !important;
+        z-index: 6 !important;
         box-sizing: border-box;
-        width: 100%;
-        height: 12px;
-        min-height: 12px;
+        height: 10px;
+        min-height: 10px;
         background: #0B1933;
-        border: 1px solid rgba(56, 189, 248, 0.28);
-        border-bottom: 1px solid rgba(56, 189, 248, 0.14);
-        border-radius: 10px 10px 0 0;
+        border: none;
+        border-radius: 9px 9px 0 0;
         margin: 0 !important;
         padding: 0 !important;
         overflow: hidden;
-        box-shadow: none;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.14s ease;
+    }
+    html body:not(#_cg) div.cg-has-top-scroll:hover > div.cg-top-scroll-shell,
+    html body:not(#_cg) div.cg-top-scroll-shell:hover,
+    html body:not(#_cg) div.cg-top-scroll-shell:active,
+    html body:not(#_cg) div.cg-top-scroll-shell.cg-top-scroll-dragging {
+        opacity: 1;
+        pointer-events: auto;
     }
     .cg-top-scroll-ed {
         height: 10px;
@@ -761,24 +788,7 @@ CSS_GLOBAL = """
         background: #0B1933;
         margin: 0;
         padding: 0;
-    }
-    html body:not(#_cg) div[data-testid="stElementContainer"]:has(> div.cg-top-scroll-shell) {
-        gap: 0 !important;
-    }
-    html body:not(#_cg) div.cg-top-scroll-shell:not([style*="display: none"]) + div[data-testid="stDataEditor"],
-    html body:not(#_cg) div.cg-top-scroll-shell:not([style*="display: none"]) + div[data-testid="stDataFrame"] {
-        margin-top: 0 !important;
-        padding-top: 0 !important;
-    }
-    html body:not(#_cg) div.cg-top-scroll-shell:not([style*="display: none"]) + div[data-testid="stDataEditor"] div[data-testid="stDataFrameResizable"],
-    html body:not(#_cg) div.cg-top-scroll-shell:not([style*="display: none"]) + div[data-testid="stDataFrame"] div[data-testid="stDataFrameResizable"] {
-        border-top: none !important;
-        border-top-left-radius: 0 !important;
-        border-top-right-radius: 0 !important;
-    }
-    html body:not(#_cg) div.cg-top-scroll-shell:not([style*="display: none"]) + div[data-testid="stDataEditor"] div[data-testid="stElementToolbar"],
-    html body:not(#_cg) div.cg-top-scroll-shell:not([style*="display: none"]) + div[data-testid="stDataFrame"] div[data-testid="stElementToolbar"] {
-        translate: 0 -14px !important;
+        will-change: scroll-position;
     }
     .cg-top-scroll-inner {
         height: 1px;
@@ -4956,7 +4966,7 @@ def main() -> None:
               return null;
             }
 
-            function sincronizarPar(shell, topBar, scroller, larguraConteudo, larguraVisivel, larguraBarra) {
+            function sincronizarPar(shell, topBar, scroller, larguraConteudo, larguraVisivel, topPx, leftPx, largShell) {
               var inner = topBar.firstElementChild;
               if (!inner) {
                 inner = pDoc.createElement('div');
@@ -4964,44 +4974,157 @@ def main() -> None:
                 topBar.appendChild(inner);
               }
               var precisa = larguraConteudo > larguraVisivel + 2 && larguraVisivel > 40;
-              shell.style.display = precisa ? 'block' : 'none';
+              var dispVal = precisa ? 'block' : 'none';
+              if (shell._lastDisp !== dispVal) {
+                shell._lastDisp = dispVal;
+                shell.style.display = dispVal;
+              }
               if (precisa) {
-                if (larguraBarra && larguraBarra > 40) {
-                  shell.style.width = larguraBarra + 'px';
-                } else {
-                  shell.style.width = '100%';
+                if (shell._lastTop !== topPx) {
+                  shell._lastTop = topPx;
+                  shell.style.top = topPx + 'px';
                 }
-                topBar.style.width = Math.max(40, larguraVisivel) + 'px';
-                inner.style.width = larguraConteudo + 'px';
-                if (Math.abs(topBar.scrollLeft - scroller.scrollLeft) > 1) {
-                  topBar.scrollLeft = scroller.scrollLeft;
+                if (shell._lastLeft !== leftPx) {
+                  shell._lastLeft = leftPx;
+                  shell.style.left = leftPx + 'px';
+                }
+                var wShell = Math.max(40, largShell);
+                if (shell._lastW !== wShell) {
+                  shell._lastW = wShell;
+                  shell.style.width = wShell + 'px';
+                }
+                var wTop = Math.max(40, larguraVisivel);
+                if (topBar._lastW !== wTop) {
+                  topBar._lastW = wTop;
+                  topBar.style.width = wTop + 'px';
+                }
+                if (inner._lastW !== larguraConteudo) {
+                  inner._lastW = larguraConteudo;
+                  inner.style.width = larguraConteudo + 'px';
+                }
+                // Nunca sobrescreve scrollLeft enquanto o usuário estiver interagindo com a barra
+                var agoraSync = Date.now();
+                if (!topBar._cgDragging && agoraSync - (topBar._cgLastUserScroll || 0) > 350) {
+                  if (Math.abs(topBar.scrollLeft - scroller.scrollLeft) > 1) {
+                    topBar._cgOwner = 'bot';
+                    topBar._cgOwnerTs = agoraSync;
+                    topBar.scrollLeft = scroller.scrollLeft;
+                  }
                 }
               }
-              if (topBar._cgScroller !== scroller) {
-                topBar._cgScroller = scroller;
-                var lockTop = false, lockBot = false;
-                if (topBar.dataset.cgSyncTop !== '1') {
-                  topBar.dataset.cgSyncTop = '1';
-                  topBar.addEventListener('scroll', function () {
-                    if (lockTop) { lockTop = false; return; }
-                    var sc = topBar._cgScroller;
-                    if (!sc) return;
-                    lockBot = true;
-                    sc.scrollLeft = topBar.scrollLeft;
-                  }, { passive: true });
+
+              topBar._cgScroller = scroller;
+              scroller._cgTopBar = topBar;
+
+              if (!topBar._cgSyncBound) {
+                topBar._cgSyncBound = true;
+                topBar._cgOwner = '';
+                topBar._cgOwnerTs = 0;
+                topBar._cgLastUserScroll = 0;
+                topBar._cgDragging = false;
+                topBar._cgRafTop = 0;
+                topBar._cgRafBot = 0;
+                topBar._cgPendingTop = 0;
+                topBar._cgPendingBot = 0;
+
+                var setDragTop = function (ativo) {
+                  topBar._cgDragging = ativo;
+                  shell.classList.toggle('cg-top-scroll-dragging', ativo);
+                  if (ativo) {
+                    topBar._cgOwner = 'top';
+                    topBar._cgOwnerTs = Date.now();
+                  }
+                };
+                topBar.addEventListener('pointerdown', function () { setDragTop(true); }, { passive: true });
+                topBar.addEventListener('mousedown', function () { setDragTop(true); }, { passive: true });
+
+                var endDragTop = function () {
+                  if (!topBar.isConnected) {
+                    pWin.removeEventListener('pointerup', endDragTop);
+                    pWin.removeEventListener('mouseup', endDragTop);
+                    pWin.removeEventListener('pointercancel', endDragTop);
+                    return;
+                  }
+                  if (topBar._cgDragging) setDragTop(false);
+                };
+                pWin.addEventListener('pointerup', endDragTop, { passive: true });
+                pWin.addEventListener('mouseup', endDragTop, { passive: true });
+                pWin.addEventListener('pointercancel', endDragTop, { passive: true });
+
+                topBar.addEventListener('scroll', function () {
+                  var agora = Date.now();
+                  pWin.__cgLastScrollTs = agora;
+                  if (topBar._cgOwner === 'bot' && agora - topBar._cgOwnerTs < 120) return;
+                  topBar._cgOwner = 'top';
+                  topBar._cgOwnerTs = agora;
+                  topBar._cgLastUserScroll = agora;
+                  topBar._cgPendingTop = topBar.scrollLeft;
+                  if (!topBar._cgRafTop) {
+                    topBar._cgRafTop = pWin.requestAnimationFrame(function () {
+                      topBar._cgRafTop = 0;
+                      var sc = topBar._cgScroller;
+                      if (!sc) return;
+                      if (Math.abs(sc.scrollLeft - topBar._cgPendingTop) >= 1) {
+                        sc.scrollLeft = topBar._cgPendingTop;
+                      }
+                    });
+                  }
+                }, { passive: true });
+              }
+
+              if (scroller.dataset.cgSyncBot !== '1') {
+                scroller.dataset.cgSyncBot = '1';
+                scroller.addEventListener('scroll', function () {
+                  var tb = scroller._cgTopBar;
+                  if (!tb) return;
+                  var agora = Date.now();
+                  pWin.__cgLastScrollTs = agora;
+                  if (tb._cgDragging || (tb._cgOwner === 'top' && agora - tb._cgOwnerTs < 120)) return;
+                  tb._cgOwner = 'bot';
+                  tb._cgOwnerTs = agora;
+                  tb._cgPendingBot = scroller.scrollLeft;
+                  if (!tb._cgRafBot) {
+                    tb._cgRafBot = pWin.requestAnimationFrame(function () {
+                      tb._cgRafBot = 0;
+                      if (tb._cgDragging) return;
+                      if (Math.abs(tb.scrollLeft - tb._cgPendingBot) >= 1) {
+                        tb.scrollLeft = tb._cgPendingBot;
+                      }
+                    });
+                  }
+                }, { passive: true });
+              }
+            }
+
+            function prepararAbasFixas() {
+              var mainTabs = pDoc.querySelector('div[data-testid="stTabs"]');
+              if (!mainTabs) return;
+              if (!mainTabs.classList.contains('cg-sticky-tabs')) {
+                mainTabs.classList.add('cg-sticky-tabs');
+              }
+              var tabList = mainTabs.querySelector('[role="tablist"], [data-baseweb="tab-list"]');
+              if (!tabList) return;
+              if (!tabList.classList.contains('cg-sticky-tablist')) {
+                tabList.classList.add('cg-sticky-tablist');
+              }
+              // Remove overflow: hidden/clip/auto apenas nos ancestrais diretos da barra de abas para permitir position: sticky
+              var el = tabList.parentElement;
+              while (el && el !== pDoc.body && el !== pDoc.documentElement) {
+                var tid = el.getAttribute ? (el.getAttribute('data-testid') || '') : '';
+                if (tid === 'stAppViewContainer' || tid === 'stMain' || el.tagName === 'SECTION') break;
+                var cs = pWin.getComputedStyle(el);
+                if (cs.overflowY !== 'visible' || cs.overflowX !== 'visible') {
+                  el.style.setProperty('overflow', 'visible', 'important');
                 }
-                if (scroller.dataset.cgSyncBot !== '1') {
-                  scroller.dataset.cgSyncBot = '1';
-                  scroller.addEventListener('scroll', function () {
-                    if (lockBot) { lockBot = false; return; }
-                    lockTop = true;
-                    topBar.scrollLeft = scroller.scrollLeft;
-                  }, { passive: true });
-                }
+                el = el.parentElement;
               }
             }
 
             function aplicarBarrasDuplas() {
+              if (pWin.__cgLastScrollTs && (Date.now() - pWin.__cgLastScrollTs) < 220) {
+                return;
+              }
+
               // 1) Tabelas HTML (.cg-tbl-card) — remove barras de scroll avulsas inseridas antes
               pDoc.querySelectorAll('.cg-top-scroll-tbl').forEach(function (bar) {
                 if (bar.parentNode) bar.parentNode.removeChild(bar);
@@ -5022,23 +5145,31 @@ def main() -> None:
                   if (rm.parentNode) rm.parentNode.removeChild(rm);
                 }
 
+                var cont = ed.parentNode;
+                if (!cont) return;
+                if (!cont.classList.contains('cg-has-top-scroll')) {
+                  cont.classList.add('cg-has-top-scroll');
+                }
+
                 var scroller = acharScrollerInterno(ed);
                 var shell = (prev && prev.classList.contains('cg-top-scroll-shell')) ? prev : null;
 
                 if (!scroller) {
-                  if (shell) shell.style.display = 'none';
+                  if (shell && shell._lastDisp !== 'none') {
+                    shell._lastDisp = 'none';
+                    shell.style.display = 'none';
+                  }
                   return;
                 }
 
-                if (!shell && ed.parentNode) {
+                if (!shell) {
                   shell = pDoc.createElement('div');
                   shell.className = 'cg-top-scroll-shell';
                   var novaBar = pDoc.createElement('div');
                   novaBar.className = 'cg-top-scroll cg-top-scroll-ed';
                   shell.appendChild(novaBar);
-                  ed.parentNode.insertBefore(shell, ed);
+                  cont.insertBefore(shell, ed);
                 }
-                if (!shell) return;
                 var topBar = shell.querySelector('.cg-top-scroll-ed');
                 if (!topBar) {
                   topBar = pDoc.createElement('div');
@@ -5049,8 +5180,13 @@ def main() -> None:
                 var dvnInner = scroller.querySelector('.dvn-scroll-inner, [class*="dvn-scroll-inner"]');
                 var largCont = Math.max(scroller.scrollWidth, dvnInner ? dvnInner.offsetWidth : 0);
                 var resz = ed.querySelector('div[data-testid="stDataFrameResizable"]');
-                var largBarra = resz ? Math.round(resz.getBoundingClientRect().width) : scroller.offsetWidth;
-                sincronizarPar(shell, topBar, scroller, largCont, scroller.clientWidth, largBarra);
+                var refEl = resz || scroller;
+                var contRect = cont.getBoundingClientRect();
+                var refRect = refEl.getBoundingClientRect();
+                var topPx = Math.round(refRect.top - contRect.top) + (resz ? 1 : 0);
+                var leftPx = Math.round(refRect.left - contRect.left) + (resz ? 1 : 0);
+                var largShell = Math.round(refRect.width) - (resz ? 2 : 0);
+                sincronizarPar(shell, topBar, scroller, largCont, scroller.clientWidth, topPx, leftPx, largShell);
               });
             }
 
@@ -5205,12 +5341,16 @@ def main() -> None:
             }
 
             pWin.__cgAplicarBarrasDuplas = aplicarBarrasDuplas;
-            if (!pWin.__cgDualScrollV4) {
-              pWin.__cgDualScrollV4 = true;
+            pWin.__cgPrepararAbasFixas = prepararAbasFixas;
+            if (!pWin.__cgDualScrollV5) {
+              pWin.__cgDualScrollV5 = true;
               if (pWin.__cgDualScrollTimer) {
                 pWin.clearInterval(pWin.__cgDualScrollTimer);
               }
               pWin.__cgDualScrollTimer = pWin.setInterval(function () {
+                if (typeof pWin.__cgPrepararAbasFixas === 'function') {
+                  pWin.__cgPrepararAbasFixas();
+                }
                 if (typeof pWin.__cgAplicarBarrasDuplas === 'function') {
                   pWin.__cgAplicarBarrasDuplas();
                 }
@@ -5225,6 +5365,7 @@ def main() -> None:
                 }, { passive: true });
               }
             }
+            prepararAbasFixas();
             aplicarBarrasDuplas();
             prepararTabelasInterativas();
           } catch (_) {}
