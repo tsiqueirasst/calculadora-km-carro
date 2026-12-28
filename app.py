@@ -3122,23 +3122,59 @@ def _renderizar_ponte_tampermonkey_manut(
     components.html(html_comp, height=58)
 
 
-def _montar_prompt_consumo_ia(veiculo_nome: str, obs_extra: str = "") -> str:
+def _montar_prompt_consumo_ia(
+    veiculo_nome: str,
+    obs_extra: str = "",
+    df_manut_atual: Optional[pd.DataFrame] = None,
+    modo_manut: str = "substituir",
+) -> str:
     hoje_str = datetime.now().strftime("%d/%m/%Y")
     veic_limpo = str(veiculo_nome or "").strip() or "Carro de passeio flex no Brasil"
-    bloco_obs = f"\nOBSERVAÇÕES / CONDIÇÕES DO USUÁRIO: {obs_extra.strip()}\n" if obs_extra.strip() else ""
+    bloco_obs = f"\nPREFERÊNCIAS / CONDIÇÕES DO USUÁRIO: {obs_extra.strip()}\n" if obs_extra.strip() else ""
+
+    itens_atuais_lista: List[str] = []
+    if isinstance(df_manut_atual, pd.DataFrame) and not df_manut_atual.empty and "Item" in df_manut_atual.columns:
+        for _, row in df_manut_atual.iterrows():
+            nm = _texto_limpo_celula(row.get("Item"))
+            if nm:
+                itens_atuais_lista.append(nm)
+
+    if modo_manut == "atualizar" and itens_atuais_lista:
+        bloco_modo_manut = (
+            f"ATUALIZAR + COMPLETAR MANUTENÇÃO: Em `\"dados\"`, retorne TODOS os {len(itens_atuais_lista)} itens da lista atual "
+            f"atualizados para o **{veic_limpo}** (mantendo o nome exato de cada item) E TAMBÉM inclua ao final todos os demais itens "
+            "específicos e problemas crônicos conhecidos que devem ser monitorados para possível troca nesse carro.\n"
+            "LISTA ATUAL DE ITENS:\n" + "\n".join(f"- {nm}" for nm in itens_atuais_lista) + "\n\n"
+        )
+    else:
+        bloco_modo_manut = (
+            f"MONTAR LISTA COMPLETA DO ZERO: Em `\"dados\"`, pesquise e retorne TODOS os itens de manutenção preventiva "
+            f"e peças que DEVEM SER MONITORADAS para possível troca no **{veic_limpo}** "
+            "(cobrindo motor/fluidos/filtros, arrefecimento específico, distribuição correia vs. corrente, transmissão/embreagem/câmbio, "
+            "freios, suspensão/direção/pneus, elétrica/ar-condicionado/segurança e problemas crônicos conhecidos desse modelo/ano no Brasil — "
+            "não inclua peças que o carro não possui).\n\n"
+        )
+
     return (
-        f"Ative a pesquisa na web (Google Search) e busque o consumo oficial/real de combustível no Brasil "
-        f"(data de referência: {hoje_str}) para o seguinte veículo:\n"
-        f"VEÍCULO: {veic_limpo}\n"
+        f"Ative a pesquisa na web (Google Search) e busque TUDO DE UMA VEZ no Brasil (data de referência: {hoje_str}) "
+        f"para o veículo abaixo:\n"
+        f"1) O NOME COMPLETO E CORRETO DO VEÍCULO (marca, modelo, carroceria, motor, válvulas, combustível, câmbio e ano/geração)\n"
+        f"2) O CONSUMO OFICIAL/REAL DE COMBUSTÍVEL (km/L)\n"
+        f"3) A TABELA COMPLETA DE MANUTENÇÃO PREVENTIVA E ITENS A MONITORAR PARA POSSÍVEL TROCA\n\n"
+        f"VEÍCULO PESQUISADO: {veic_limpo}\n"
         f"{bloco_obs}\n"
-        "REGRAS DE PRECISÃO:\n"
-        "1. Priorize dados oficiais do **INMETRO / PBEV** (Programa Brasileiro de Etiquetagem Veicular). "
-        "Se o carro for anterior ao INMETRO ou não constar na tabela, use ficha técnica oficial da montadora ou média confiável de testes (Quatro Rodas, Carros na Web, Motor1 Brasil, Mobilidade Estadão) e indique isso em \"fonte\".\n"
-        "2. Respeite exatamente o motor, potência, câmbio (manual, automático, CVT, automatizado), ano/geração e combustível (Flex, Gasolina, Diesel, Híbrido, etc.) informados.\n"
-        "3. Se o carro for **Flex**, informe TODOS os 4 valores em km/L: cidade gasolina, rodovia gasolina, cidade etanol e rodovia etanol.\n"
-        "4. Se o carro for **somente Gasolina / Diesel / Híbrido a gasolina** (não flex), informe `cidade_gas` e `rodovia_gas` e defina `cidade_eta` e `rodovia_eta` como `null`.\n"
-        "5. Use números decimais puros com ponto (ex.: 9.7, 12.9) — sem \"km/L\".\n"
-        "6. Retorne EXCLUSIVAMENTE um bloco JSON válido dentro de ```json ... ``` (sem texto fora do JSON e sem comentários).\n\n"
+        "REGRAS DE CONSUMO:\n"
+        "- Priorize dados oficiais do **INMETRO / PBEV**. Se não constar, use ficha técnica da montadora ou média de testes (Quatro Rodas, Carros na Web, Motor1 Brasil) e informe em `\"fonte\"`.\n"
+        "- Se for **Flex**, informe todos os 4 valores em km/L (`cidade_gas`, `rodovia_gas`, `cidade_eta`, `rodovia_eta`).\n"
+        "- Se for **Gasolina / Diesel / Híbrido** (não flex), informe `cidade_gas` e `rodovia_gas` e coloque `cidade_eta` e `rodovia_eta` como `null`.\n"
+        "- Use números decimais puros com ponto (ex.: 9.7, 12.9) — sem \"km/L\".\n\n"
+        "REGRAS DA TABELA DE MANUTENÇÃO (`\"dados\"`):\n"
+        f"{bloco_modo_manut}"
+        "- Pesquise preços médios reais NO BRASIL (peça de boa qualidade/OEM + mão de obra média em oficina independente, salvo se o usuário pedir compra online/peça separada nas preferências acima).\n"
+        "- Respeite as características reais desse motor/ano/câmbio (viscosidade/norma/litros de óleo, velas, correia dentada vs. corrente, direção hidráulica vs. elétrica, freio tambor vs. disco, medida de pneu, bateria Ah e peças crônicas conhecidas).\n"
+        "- `\"Preço (R$)\"`: número puro em reais (sem \"R$\"). `\"Intervalo (km)\"`: inteiro em km. `\"Tempo\"`: prazo curto (ex.: \"1 ano\", \"4 anos\"). `\"Observação\"`: código/especificação/marca, sintomas de troca e dica útil.\n"
+        "- Compacte cada objeto em 1 linha dentro de `\"dados\"` para não truncar. Se passar de ~35 itens, entregue em lotes de ~30 itens usando `\"paginacao\"` com `\"tem_mais\": true` e `\"proximo_recorte\"` indicando os próximos sistemas/itens (mantendo os campos de consumo já preenchidos na Etapa 1).\n"
+        "- Retorne EXCLUSIVAMENTE um bloco JSON válido dentro de ```json ... ``` (sem texto fora do JSON, sem comentários // e sem NaN).\n\n"
         "SCHEMA JSON OBRIGATÓRIO:\n"
         "```json\n"
         "{\n"
@@ -3148,11 +3184,12 @@ def _montar_prompt_consumo_ia(veiculo_nome: str, obs_extra: str = "") -> str:
         '  "rodovia_gas": 12.9,\n'
         '  "cidade_eta": 6.5,\n'
         '  "rodovia_eta": 8.7,\n'
-        '  "fonte": "INMETRO/PBEV (ano) ou Ficha técnica / Carros na Web / Quatro Rodas",\n'
-        '  "observacao": "Resumo curto sobre versão/motor/câmbio considerado e dica de consumo real",\n'
+        '  "fonte": "INMETRO/PBEV (ano) + referência dos preços",\n'
+        '  "observacao": "Resumo curto sobre versão/motor/câmbio, consumo real e principais pontos crônicos",\n'
         '  "dados": [\n'
-        f'    {{"veiculo": "{veic_limpo}", "cidade_gas": 9.7, "rodovia_gas": 12.9, "cidade_eta": 6.5, "rodovia_eta": 8.7}}\n'
-        "  ]\n"
+        '    {"Item": "Óleo do motor + filtro de óleo", "Preço (R$)": 310.00, "Intervalo (km)": 10000, "Tempo": "1 ano", "Observação": "Especificação, litros, marca e dica para este carro"}\n'
+        '  ],\n'
+        '  "paginacao": {"etapa_atual": 1, "total_etapas_estimado": 1, "tem_mais": false, "proximo_recorte": ""}\n'
         "}\n"
         "```"
     )
@@ -3211,8 +3248,8 @@ def _aplicar_json_consumo_ia(obj_parsed: Any, veiculo_fallback: str = "") -> Dic
 
     veic_nm = _txt_opt(("veiculo", "modelo", "carro", "nome")) or str(veiculo_fallback or "").strip()
     comb = _txt_opt(("combustivel", "tipo_combustivel")) or ("Flex" if (cid_eta or rod_eta) else "Gasolina")
-    fonte = _txt_opt(("fonte", "origem", "referencia")) or "Google AI Studio (pesquisa web)"
-    obs = _txt_opt(("observacao", "obs", "resumo", "nota"))
+    fonte = _txt_opt(("fonte_consumo", "fonte", "origem", "referencia")) or "Google AI Studio (pesquisa web)"
+    obs = _txt_opt(("observacao_consumo", "observacao", "obs", "resumo", "nota"))
 
     return {
         "veiculo": veic_nm,
@@ -4378,7 +4415,9 @@ def main() -> None:
 
                 cfg["km_atual"] = r1_c2.number_input("Km atual do carro", min_value=0.0, value=float(cfg["km_atual"]), step=500.0, format="%.0f", key=f"inp_km_at_{wseq}")
 
-                if INMETRO_DISPONIVEL and obter_veiculo_inmetro_exato is not None:
+                _info_cons_ia_chk = cfg.get("_consumo_ia_info")
+                _cons_ia_ativo = isinstance(_info_cons_ia_chk, dict) and str(_info_cons_ia_chk.get("veiculo") or "") == str(cfg.get("veiculo") or "")
+                if (not _cons_ia_ativo) and INMETRO_DISPONIVEL and obter_veiculo_inmetro_exato is not None:
                     ref_inm_at = obter_veiculo_inmetro_exato(str(cfg.get("veiculo") or ""))
                     if ref_inm_at is None:
                         _ref_salvo = cfg.get("_veiculo_ref_obj")
@@ -4437,17 +4476,18 @@ def main() -> None:
                 else:
                     _exp_cons_kw["expanded"] = _exp_cons_def
 
-                with st.expander("🤖 Digitar carro completo e puxar consumo via Tampermonkey (Google AI Studio)", **_exp_cons_kw):
+                with st.expander("🤖 Buscar Carro Completo: Nome + Consumo + Tabela de Manutenção (Tampermonkey)", **_exp_cons_kw):
                     st.markdown(
                         '<div class="cg-ai-note">'
                         '<span class="cg-ai-badge">Ai</span>'
-                        '<span>Digite o <strong>nome completo do carro</strong> (marca, modelo, motor, versão, câmbio, ano e combustível) '
-                        'para buscar automaticamente o consumo (<strong>Cidade/Rodovia — Gasolina e Etanol</strong>) no Google AI Studio.</span>'
+                        '<span>Digite o <strong>nome completo do carro</strong> para buscar <strong>TUDO de uma só vez</strong> no Google AI Studio: '
+                        '<strong>nome oficial no campo Veículo</strong> + <strong>consumo (Gas./Eta.)</strong> + '
+                        '<strong>tabela completa de manutenção e itens a monitorar</strong> (+ Agenda).</span>'
                         '</div>',
                         unsafe_allow_html=True,
                     )
                     _veic_c_sig = hashlib.md5(veic_atual_str.encode("utf-8")).hexdigest()[:8]
-                    cc_i1, cc_i2 = st.columns([2.0, 1.3], vertical_alignment="bottom")
+                    cc_i1, cc_i2 = st.columns([1.95, 1.35], vertical_alignment="bottom")
                     veic_cons_in = cc_i1.text_input(
                         "🚗 Nome completo do carro (marca, modelo, motor, câmbio, ano)",
                         value=veic_atual_str,
@@ -4455,18 +4495,46 @@ def main() -> None:
                         key=f"inp_cons_ia_veic_{_veic_c_sig}",
                         on_change=lambda: st.session_state.update({"_consumo_ia_exp_aberto": True}),
                     ).strip()
+                    _obs_def_unif = str(st.session_state.get("_consumo_ia_obs") or st.session_state.get("_manut_ia_obs") or "")
                     obs_cons_in = cc_i2.text_input(
-                        "📍 Observação / versão extra (opcional)",
-                        value=str(st.session_state.get("_consumo_ia_obs") or ""),
-                        placeholder="Ex.: câmbio manual, ar-condicionado ligado...",
+                        "📍 Preferência de preços / obs. (opcional)",
+                        value=_obs_def_unif,
+                        placeholder="Ex.: comprar peças online Shopee/Mercado Livre, câmbio manual...",
                         key="inp_cons_ia_obs",
                         on_change=lambda: st.session_state.update({"_consumo_ia_exp_aberto": True}),
                     )
                     st.session_state["_consumo_ia_obs"] = obs_cons_in
 
+                    op_modo_unif = [
+                        "♻️ Montar tabela de manutenção completa do zero p/ o carro (Padrão)",
+                        "🔄 Atualizar itens atuais + adicionar itens do modelo",
+                    ]
+                    modo_unif_lbl = st.radio(
+                        "🔧 Como atualizar a tabela de manutenção junto com o consumo:",
+                        options=op_modo_unif,
+                        index=0,
+                        horizontal=True,
+                        key="rad_cons_ia_modo_manut",
+                        on_change=lambda: st.session_state.update({"_consumo_ia_exp_aberto": True}),
+                    )
+                    modo_manut_unif = "atualizar" if modo_unif_lbl.startswith("🔄") else "substituir"
+
+                    sinc_ag_unif = st.checkbox(
+                        "📅 Sincronizar também a aba Agenda ('Trocar com o Km') preservando minhas datas e km já anotados",
+                        value=bool(st.session_state.get("_manut_ia_sinc_agenda", True)),
+                        key="chk_cons_ia_sinc_agenda",
+                        on_change=lambda: st.session_state.update({"_consumo_ia_exp_aberto": True}),
+                    )
+                    st.session_state["_manut_ia_sinc_agenda"] = sinc_ag_unif
+
                     veic_cons_efetivo = veic_cons_in or veic_atual_str
                     if veic_cons_efetivo:
-                        prompt_cons = _montar_prompt_consumo_ia(veic_cons_efetivo, obs_cons_in)
+                        prompt_cons = _montar_prompt_consumo_ia(
+                            veiculo_nome=veic_cons_efetivo,
+                            obs_extra=obs_cons_in,
+                            df_manut_atual=st.session_state.get("df_manut"),
+                            modo_manut=modo_manut_unif,
+                        )
                         _renderizar_ponte_tampermonkey_consumo(
                             prompt_texto=prompt_cons,
                             veiculo_nome=veic_cons_efetivo,
@@ -4483,8 +4551,8 @@ def main() -> None:
 
                     json_cons_colado = st.text_area(
                         "Cole aqui o JSON do Consumo (Google AI Studio)",
-                        placeholder="Tampermonkey: o JSON de consumo retornado pelo Google AI Studio é colado aqui automaticamente (ou cole manualmente)...",
-                        height=90,
+                        placeholder="Tampermonkey: o JSON completo (carro + consumo + manutenção) é colado aqui automaticamente (ou cole manualmente)...",
+                        height=95,
                         key="ta_consumo_ia_json",
                         on_change=lambda: st.session_state.update({"_consumo_ia_exp_aberto": True}),
                     )
@@ -4502,11 +4570,13 @@ def main() -> None:
                             try:
                                 _registrar_snapshot_undo()
                                 res_c = _aplicar_json_consumo_ia(obj_c, veic_cons_efetivo)
-                                nome_final_c = veic_cons_efetivo or res_c["veiculo"] or veic_atual_str
+                                # Prioriza o nome oficial/completo retornado pela IA para preencher o campo Veículo
+                                nome_final_c = str(res_c.get("veiculo") or "").strip() or veic_cons_efetivo or veic_atual_str
                                 cfg["veiculo"] = nome_final_c
                                 res_c["veiculo"] = nome_final_c
                                 cfg.pop("_veiculo_ref_obj", None)
                                 cfg["_consumo_ia_info"] = res_c
+                                st.session_state["_ultimo_veiculo_inmetro_aplicado"] = ""
                                 if res_c.get("cid_gas"):
                                     cfg["consumo_cidade_gas"] = float(res_c["cid_gas"])
                                 if res_c.get("rod_gas"):
@@ -4515,20 +4585,56 @@ def main() -> None:
                                     cfg["consumo_cidade_eta"] = float(res_c["cid_eta"])
                                 if res_c.get("rod_eta"):
                                     cfg["consumo_rodovia_eta"] = float(res_c["rod_eta"])
+
+                                # Atualiza também a tabela de manutenção (se vierem itens no JSON)
+                                suf_manut_c = ""
+                                itens_cand_m = []
+                                if isinstance(obj_c, dict):
+                                    for ch_m in ("dados", "itens", "items", "manutencao"):
+                                        lst_m = obj_c.get(ch_m)
+                                        if isinstance(lst_m, list) and lst_m and isinstance(lst_m[0], dict):
+                                            if any(_norm_busca(k) in ("item", "item de manutencao", "servico", "nome") for k in lst_m[0].keys()):
+                                                itens_cand_m = lst_m
+                                                break
+                                if itens_cand_m:
+                                    df_m_atual = st.session_state.get("df_manut", pd.DataFrame(MANUTENCAO_PADRAO)).copy()
+                                    df_nova_m, q_upd_m, q_add_m, resumo_m_ia = _aplicar_json_manutencao_ia(
+                                        obj_parsed=obj_c,
+                                        df_atual=df_m_atual,
+                                        veiculo_nome=nome_final_c,
+                                        modo_aplicacao=modo_manut_unif,
+                                    )
+                                    st.session_state["df_manut"] = df_nova_m
+                                    cfg["_manut_perfil_veiculo"] = nome_final_c
+                                    cfg["_manut_perfil_resumo"] = resumo_m_ia
+                                    cfg["_manut_v2_migrado"] = True
+                                    cfg["_manut_v3_reset_completo"] = True
+                                    st.session_state["_manut_col_seq"] = int(st.session_state.get("_manut_col_seq") or 0) + 1
+                                    suf_manut_c = f" · Manutenção: {len(df_nova_m)} itens ({q_upd_m} atualiz., {q_add_m} novos)"
+                                    if sinc_ag_unif:
+                                        df_ag_sync, ag_novos, ag_prazos, ag_rem, ag_pres = _sincronizar_agenda_total_com_manutencao(
+                                            st.session_state["df_agenda"],
+                                            df_nova_m,
+                                        )
+                                        st.session_state["df_agenda"] = df_ag_sync
+                                        st.session_state["_agenda_col_seq"] = int(st.session_state.get("_agenda_col_seq") or 0) + 1
+                                        suf_manut_c += f" · Agenda sincronizada (+{ag_novos}, {ag_pres} anotados mantidos)"
+
                                 st.session_state["_consumo_ia_bridge_seq"] = int(st.session_state.get("_consumo_ia_bridge_seq") or 1) + 1
                                 st.session_state["wseq"] += 1
                                 st.session_state["_persist_sig_local"] = ""
                                 st.session_state["_persist_sig_cloud"] = ""
                                 st.session_state["_limpar_ta_consumo_ia_json"] = True
                                 st.session_state["_consumo_ia_flash"] = (
-                                    f"✅ Consumo atualizado para {nome_final_c}! "
-                                    f"(Gas: {fmt_num(float(cfg['consumo_cidade_gas']), 1)}/{fmt_num(float(cfg['consumo_rodovia_gas']), 1)} · "
-                                    f"Eta: {fmt_num(float(cfg['consumo_cidade_eta']), 1)}/{fmt_num(float(cfg['consumo_rodovia_eta']), 1)} km/L)"
+                                    f"✅ Tudo atualizado para {nome_final_c}! "
+                                    f"Gas: {fmt_num(float(cfg['consumo_cidade_gas']), 1)}/{fmt_num(float(cfg['consumo_rodovia_gas']), 1)} · "
+                                    f"Eta: {fmt_num(float(cfg['consumo_cidade_eta']), 1)}/{fmt_num(float(cfg['consumo_rodovia_eta']), 1)} km/L"
+                                    f"{suf_manut_c}"
                                 )
-                                st.toast("Consumo preenchido pela IA!", icon="⛽")
+                                st.toast(f"Carro, consumo e manutenção atualizados para {nome_final_c}!", icon="🚗")
                                 st.rerun()
                             except Exception as exc_c:
-                                st.error(f"Erro ao aplicar consumo: {exc_c}")
+                                st.error(f"Erro ao aplicar dados do carro: {exc_c}")
 
             b2_esq, b2_dir = st.columns(2, gap="medium")
             with b2_esq:
