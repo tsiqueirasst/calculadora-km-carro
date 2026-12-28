@@ -31,18 +31,22 @@ except Exception:
 
 try:
     from veiculos_inmetro import (
+        buscar_veiculos_completo,
         buscar_veiculos_inmetro,
         classificar_perfil_manutencao,
         estimar_manutencao_por_veiculo,
         obter_veiculo_inmetro_exato,
+        resolver_veiculo_selecionado,
     )
     INMETRO_DISPONIVEL = True
 except Exception:
     INMETRO_DISPONIVEL = False
+    buscar_veiculos_completo = None  # type: ignore[assignment]
     buscar_veiculos_inmetro = None  # type: ignore[assignment]
     classificar_perfil_manutencao = None  # type: ignore[assignment]
     estimar_manutencao_por_veiculo = None  # type: ignore[assignment]
     obter_veiculo_inmetro_exato = None  # type: ignore[assignment]
+    resolver_veiculo_selecionado = None  # type: ignore[assignment]
 
 
 # ==============================================================================
@@ -3118,10 +3122,11 @@ def main() -> None:
                 r1_c1, r1_c2 = st.columns(2)
                 veic_atual_str = str(cfg.get("veiculo") or "").strip()
 
-                if SEARCHBOX_DISPONIVEL and st_searchbox is not None and INMETRO_DISPONIVEL and buscar_veiculos_inmetro is not None:
+                if SEARCHBOX_DISPONIVEL and st_searchbox is not None and INMETRO_DISPONIVEL and (buscar_veiculos_completo is not None or buscar_veiculos_inmetro is not None):
                     def _buscar_veiculo_ui(termo: str) -> List[Tuple[str, str]]:
                         t_limpo = str(termo or "").strip()
-                        sug = list(buscar_veiculos_inmetro(t_limpo, limite=12))
+                        fn_busca = buscar_veiculos_completo or buscar_veiculos_inmetro
+                        sug = list(fn_busca(t_limpo, limite=15))
                         if t_limpo:
                             exato_ja = any(val.lower() == t_limpo.lower() for _, val in sug)
                             if not exato_ja:
@@ -3195,13 +3200,16 @@ def main() -> None:
                             nome_custom = sel_veic_s.split(":", 1)[1].strip()
                             if nome_custom and nome_custom != veic_atual_str:
                                 cfg["veiculo"] = nome_custom
+                                cfg.pop("_veiculo_ref_obj", None)
                                 st.session_state["_ultimo_veiculo_inmetro_aplicado"] = ""
                                 st.session_state["wseq"] += 1
                                 st.rerun()
-                        elif sel_veic_s != veic_atual_str and obter_veiculo_inmetro_exato is not None:
-                            info_inm = obter_veiculo_inmetro_exato(sel_veic_s)
-                            if info_inm is not None:
+                        elif sel_veic_s != veic_atual_str and (resolver_veiculo_selecionado is not None or obter_veiculo_inmetro_exato is not None):
+                            fn_res = resolver_veiculo_selecionado or obter_veiculo_inmetro_exato
+                            info_inm = fn_res(sel_veic_s)
+                            if info_inm is not None and info_inm["nome"] != veic_atual_str:
                                 cfg["veiculo"] = info_inm["nome"]
+                                cfg["_veiculo_ref_obj"] = dict(info_inm)
                                 cfg["consumo_cidade_gas"] = float(info_inm["cid_gas"])
                                 cfg["consumo_rodovia_gas"] = float(info_inm["rod_gas"])
                                 if float(info_inm.get("cid_eta") or 0.0) > 0:
@@ -3227,12 +3235,13 @@ def main() -> None:
                                     if float(info_inm.get("cid_eta") or 0.0) > 0
                                     else f" ({info_inm['combustivel']})"
                                 )
+                                orig_lbl = "FIPE estimado" if info_inm.get("fonte") == "FIPE" else "INMETRO"
                                 st.toast(
-                                    f"INMETRO aplicado: Gas {fmt_num(info_inm['cid_gas'], 1)}/{fmt_num(info_inm['rod_gas'], 1)}{msg_eta} km/L{msg_manut_auto}!",
+                                    f"{orig_lbl}: Gas {fmt_num(info_inm['cid_gas'], 1)}/{fmt_num(info_inm['rod_gas'], 1)}{msg_eta} km/L{msg_manut_auto}!",
                                     icon="🚗",
                                 )
                                 st.rerun()
-                            else:
+                            elif info_inm is None:
                                 cfg["veiculo"] = sel_veic_s
                 else:
                     novo_veic_txt = r1_c1.text_input("Veículo", value=veic_atual_str, key=f"inp_veiculo_{wseq}")
@@ -3264,6 +3273,10 @@ def main() -> None:
 
                 if INMETRO_DISPONIVEL and obter_veiculo_inmetro_exato is not None:
                     ref_inm_at = obter_veiculo_inmetro_exato(str(cfg.get("veiculo") or ""))
+                    if ref_inm_at is None:
+                        _ref_salvo = cfg.get("_veiculo_ref_obj")
+                        if isinstance(_ref_salvo, dict) and str(_ref_salvo.get("nome") or "") == str(cfg.get("veiculo") or ""):
+                            ref_inm_at = _ref_salvo
                     if ref_inm_at is not None:
                         gas_ok = (
                             abs(float(cfg["consumo_cidade_gas"]) - float(ref_inm_at["cid_gas"])) < 0.05
@@ -3279,14 +3292,15 @@ def main() -> None:
                             if tem_eta_ref
                             else f" · {ref_inm_at['combustivel']}"
                         )
+                        lbl_fonte_v = "Tabela FIPE (estimativa pelo motor/porte)" if ref_inm_at.get("fonte") == "FIPE" else "INMETRO/PBEV"
                         if gas_ok and eta_ok:
                             st.caption(
-                                f"📊 **Consumo de referência INMETRO/PBEV** (Gas.: {fmt_num(ref_inm_at['cid_gas'], 1)}/{fmt_num(ref_inm_at['rod_gas'], 1)} km/L{txt_ref_eta}) — "
+                                f"📊 **Consumo de referência {lbl_fonte_v}** (Gas.: {fmt_num(ref_inm_at['cid_gas'], 1)}/{fmt_num(ref_inm_at['rod_gas'], 1)} km/L{txt_ref_eta}) — "
                                 "você pode editar qualquer campo de consumo abaixo livremente."
                             )
                         else:
                             st.caption(
-                                f"✏️ **Consumo editado manualmente** (referência INMETRO/PBEV: Gas.: {fmt_num(ref_inm_at['cid_gas'], 1)}/{fmt_num(ref_inm_at['rod_gas'], 1)} km/L{txt_ref_eta})."
+                                f"✏️ **Consumo editado manualmente** (referência {lbl_fonte_v}: Gas.: {fmt_num(ref_inm_at['cid_gas'], 1)}/{fmt_num(ref_inm_at['rod_gas'], 1)} km/L{txt_ref_eta})."
                             )
 
             b2_esq, b2_dir = st.columns(2, gap="medium")
@@ -4567,6 +4581,10 @@ def main() -> None:
             if (INMETRO_DISPONIVEL and obter_veiculo_inmetro_exato is not None)
             else None
         )
+        if _veic_ref_manut is None:
+            _ref_m_cfg = cfg.get("_veiculo_ref_obj")
+            if isinstance(_ref_m_cfg, dict) and str(_ref_m_cfg.get("nome") or "") == str(cfg.get("veiculo") or ""):
+                _veic_ref_manut = _ref_m_cfg
         mb_sp, mb_est, mb_comp, mb_row, mb_add, mb_rem = st.columns([1.65, 1.18, 1.05, 0.72, 0.76, 0.76], vertical_alignment="center")
         mb_sp.markdown(
             f'<div class="cg-col-bar-hint">📐 Colunas: <strong>{len(df_manut_base.columns)}</strong> · Itens: <strong>{len(df_manut_base)}</strong> · clique no título da coluna para ordenar.</div>',
