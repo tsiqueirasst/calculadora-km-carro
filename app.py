@@ -3030,10 +3030,53 @@ def main() -> None:
     vencedor_cid = "Etanol" if km_cid_eta < km_cid_gas else "Gasolina"
     vencedor_rod = "Etanol" if km_rod_eta < km_rod_gas else "Gasolina"
 
-    # Placeholder do cabeçalho (preenchido ao final com os valores já atualizados pelos inputs)
-    ph_header = st.empty()
+    def _gerar_html_header(cfg_obj: Dict[str, Any]) -> Tuple[str, Tuple[Any, ...]]:
+        km_cg = _safe_div(cfg_obj["preco_gasolina"], cfg_obj["consumo_cidade_gas"])
+        km_ce = _safe_div(cfg_obj["preco_etanol"], cfg_obj["consumo_cidade_eta"])
+        km_rg = _safe_div(cfg_obj["preco_gasolina"], cfg_obj["consumo_rodovia_gas"])
+        km_re = _safe_div(cfg_obj["preco_etanol"], cfg_obj["consumo_rodovia_eta"])
+        v_cid = "Etanol" if km_ce < km_cg else "Gasolina"
+        v_rod = "Etanol" if km_re < km_rg else "Gasolina"
+        veic_s = str(cfg_obj.get("veiculo") or "")
+        km_at_v = float(cfg_obj.get("km_atual") or 0.0)
+        sig = (veic_s, round(km_at_v, 1), v_cid, v_rod)
+        markup = f"""
+        <div class="cg-header-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+                <div>
+                    <h1 style="margin:0;font-size:1.55rem;font-weight:800;color:#F8FAFC;line-height:1.2;">
+                        🚗 {html.escape(veic_s)}
+                    </h1>
+                    <div style="color:#94A3B8;font-size:0.92rem;margin-top:4px;">
+                        Calculadora do Preço do Km Rodado (Combustível + Manutenção + Pedágios) e Agenda de Revisões
+                    </div>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <span class="cg-badge">🧭 {fmt_num(km_at_v, 0)} km</span>
+                    <span class="cg-badge cg-badge-green">Cidade: {v_cid} · Rodovia: {v_rod}</span>
+                </div>
+            </div>
+        </div>
+        """
+        return markup, sig
 
-    ph_undo_bar = st.empty()
+    # Renderiza cabeçalho imediatamente (evita colapso/pulo durante reruns) e só atualiza no fim se mudar
+    ph_header = st.empty()
+    _html_hdr_ini, _sig_hdr_ini = _gerar_html_header(cfg)
+    ph_header.markdown(_html_hdr_ini, unsafe_allow_html=True)
+
+    # Renderiza barra Desfazer imediatamente no topo para evitar pulo vertical ao digitar
+    _qtd_undo_topo = max(0, len(st.session_state.get("_undo_stack") or []) - 1)
+    u_sp, u_btn = st.columns([4.2, 1.15], vertical_alignment="center")
+    _lbl_undo_topo = f"↩️ Desfazer ({_qtd_undo_topo}) · Ctrl+Z" if _qtd_undo_topo > 0 else "↩️ Desfazer · Ctrl+Z"
+    u_btn.button(
+        _lbl_undo_topo,
+        disabled=(_qtd_undo_topo == 0),
+        use_container_width=True,
+        key="btn_desfazer_global",
+        on_click=_callback_desfazer_global,
+        help="Volta a última alteração feita no site (atalho: Ctrl+Z ou Cmd+Z).",
+    )
 
     aba_calc, aba_manut, aba_agenda, aba_dados = st.tabs(
         [
@@ -5438,49 +5481,11 @@ def main() -> None:
             st.toast("Dados restaurados para o padrão da planilha!", icon="↺")
             st.rerun()
 
-    # Atualiza histórico de Desfazer e renderiza barra global (botão + Ctrl+Z)
+    # Atualiza histórico de Desfazer e só reescreve o cabeçalho se algum dado dele tiver mudado
     _registrar_snapshot_undo()
-    qtd_undo = max(0, len(st.session_state.get("_undo_stack") or []) - 1)
-    # Renderiza o cabeçalho com os valores mais recentes (após inputs de Parâmetros)
-    _cfg_hdr = st.session_state["cfg"]
-    _km_cid_gas_h = _safe_div(_cfg_hdr["preco_gasolina"], _cfg_hdr["consumo_cidade_gas"])
-    _km_cid_eta_h = _safe_div(_cfg_hdr["preco_etanol"], _cfg_hdr["consumo_cidade_eta"])
-    _km_rod_gas_h = _safe_div(_cfg_hdr["preco_gasolina"], _cfg_hdr["consumo_rodovia_gas"])
-    _km_rod_eta_h = _safe_div(_cfg_hdr["preco_etanol"], _cfg_hdr["consumo_rodovia_eta"])
-    _vencedor_cid_h = "Etanol" if _km_cid_eta_h < _km_cid_gas_h else "Gasolina"
-    _vencedor_rod_h = "Etanol" if _km_rod_eta_h < _km_rod_gas_h else "Gasolina"
-    ph_header.markdown(
-        f"""
-        <div class="cg-header-card">
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
-                <div>
-                    <h1 style="margin:0;font-size:1.55rem;font-weight:800;color:#F8FAFC;line-height:1.2;">
-                        🚗 {html.escape(str(_cfg_hdr["veiculo"]))}
-                    </h1>
-                    <div style="color:#94A3B8;font-size:0.92rem;margin-top:4px;">
-                        Calculadora do Preço do Km Rodado (Combustível + Manutenção + Pedágios) e Agenda de Revisões
-                    </div>
-                </div>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                    <span class="cg-badge">🧭 {fmt_num(_cfg_hdr["km_atual"], 0)} km</span>
-                    <span class="cg-badge cg-badge-green">Cidade: {_vencedor_cid_h} · Rodovia: {_vencedor_rod_h}</span>
-                </div>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-    with ph_undo_bar.container():
-        u_sp, u_btn = st.columns([4.2, 1.15], vertical_alignment="center")
-        lbl_undo = f"↩️ Desfazer ({qtd_undo}) · Ctrl+Z" if qtd_undo > 0 else "↩️ Desfazer · Ctrl+Z"
-        u_btn.button(
-            lbl_undo,
-            disabled=(qtd_undo == 0),
-            use_container_width=True,
-            key="btn_desfazer_global",
-            on_click=_callback_desfazer_global,
-            help="Volta a última alteração feita no site (atalho: Ctrl+Z ou Cmd+Z).",
-        )
+    _html_hdr_fim, _sig_hdr_fim = _gerar_html_header(st.session_state["cfg"])
+    if _sig_hdr_fim != _sig_hdr_ini:
+        ph_header.markdown(_html_hdr_fim, unsafe_allow_html=True)
 
     components.html(
         """
