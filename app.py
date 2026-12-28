@@ -1226,6 +1226,160 @@ CSS_GLOBAL = """
         padding: 1px 6px;
         font-size: 0.80rem;
     }
+    .ft-hero {
+        display: grid;
+        grid-template-columns: minmax(260px, 1.05fr) minmax(260px, 1.35fr);
+        gap: 16px;
+        background: linear-gradient(135deg, rgba(10, 24, 52, 0.96) 0%, rgba(7, 15, 34, 0.98) 100%);
+        border: 1px solid rgba(56, 189, 248, 0.36);
+        border-radius: 14px;
+        padding: 16px;
+        margin: 8px 0 14px 0;
+        box-shadow: 0 10px 28px rgba(2, 6, 23, 0.45);
+    }
+    .ft-hero-img-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    .ft-hero-img {
+        width: 100%;
+        max-height: 270px;
+        object-fit: cover;
+        border-radius: 10px;
+        border: 1px solid rgba(56, 189, 248, 0.30);
+        background: rgba(15, 23, 42, 0.85);
+    }
+    .ft-hero-placeholder {
+        width: 100%;
+        height: 210px;
+        border-radius: 10px;
+        border: 1px dashed rgba(96, 165, 250, 0.38);
+        background: rgba(15, 23, 42, 0.55);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        color: #94A3B8;
+        font-size: 0.86rem;
+    }
+    .ft-ratings {
+        background: rgba(15, 28, 58, 0.68);
+        border: 1px solid rgba(59, 130, 246, 0.24);
+        border-radius: 10px;
+        padding: 8px 12px;
+        font-size: 0.84rem;
+    }
+    .ft-card {
+        background: linear-gradient(180deg, rgba(10, 22, 48, 0.94), rgba(7, 14, 32, 0.98));
+        border: 1px solid rgba(59, 130, 246, 0.32);
+        border-radius: 12px;
+        padding: 14px 16px;
+        margin-bottom: 12px;
+        box-shadow: 0 6px 20px rgba(2, 6, 23, 0.36);
+    }
+    .ft-sec-title {
+        font-size: 0.96rem;
+        font-weight: 800;
+        color: #38BDF8;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        border-bottom: 1px solid rgba(56, 189, 248, 0.24);
+        padding-bottom: 6px;
+        margin: 0 0 10px 0;
+    }
+    .ft-kv-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 5px 20px;
+    }
+    .ft-kv-grid-1 {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 4px;
+    }
+    .ft-kv-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        padding: 5px 8px;
+        border-radius: 6px;
+        background: rgba(15, 29, 60, 0.45);
+        border-bottom: 1px solid rgba(59, 130, 246, 0.10);
+        font-size: 0.84rem;
+    }
+    .ft-kv-row:nth-child(even) {
+        background: rgba(19, 36, 72, 0.32);
+    }
+    .ft-kv-lbl {
+        color: #93C5FD;
+        font-weight: 600;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+    .ft-kv-val {
+        color: #F1F5F9;
+        font-weight: 500;
+        text-align: right;
+        word-break: break-word;
+    }
+    .ft-eq-sub {
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: #FCA5A5;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        margin: 10px 0 6px 0;
+    }
+    .ft-eq-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 5px 14px;
+    }
+    .ft-eq-item {
+        font-size: 0.83rem;
+        color: #E2E8F0;
+        padding: 4px 8px;
+        border-radius: 6px;
+        background: rgba(15, 28, 56, 0.44);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .ft-foto-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+        gap: 10px;
+        margin-top: 8px;
+    }
+    .ft-foto-card {
+        display: block;
+        border-radius: 9px;
+        overflow: hidden;
+        border: 1px solid rgba(56, 189, 248, 0.28);
+        background: rgba(15, 23, 42, 0.72);
+        text-decoration: none;
+        transition: border-color 0.15s ease, transform 0.12s ease;
+    }
+    .ft-foto-card:hover {
+        border-color: #38BDF8;
+        transform: translateY(-1px);
+    }
+    .ft-foto-card img {
+        width: 100%;
+        height: 120px;
+        object-fit: cover;
+        display: block;
+    }
+    @media (max-width: 768px) {
+        .ft-hero,
+        .ft-kv-grid,
+        .ft-eq-grid {
+            grid-template-columns: 1fr !important;
+        }
+    }
     button[data-testid="stBaseButton-primary"],
     button[kind="primary"] {
         background: linear-gradient(90deg, #38BDF8 0%, #0EA5E9 50%, #0284C7 100%) !important;
@@ -3445,6 +3599,425 @@ def _renderizar_ponte_tampermonkey_consumo(
     </html>
     """
     components.html(html_comp, height=58)
+
+
+def _montar_prompt_ficha_tecnica_ia(veiculo_nome: str, obs_extra: str = "") -> str:
+    hoje_str = datetime.now().strftime("%d/%m/%Y")
+    veic_limpo = str(veiculo_nome or "").strip() or "Ford Focus GL 1.6 16V 2013"
+    bloco_obs = f"\nOBSERVAÇÕES / VERSÃO EXTRA: {obs_extra.strip()}\n" if obs_extra.strip() else ""
+    return (
+        f"Ative a pesquisa na web (Google Search) e busque a FICHA TÉCNICA COMPLETA estilo 'Carros na Web' no Brasil "
+        f"(data de referência: {hoje_str}) para o seguinte veículo:\n"
+        f"VEÍCULO: {veic_limpo}\n"
+        f"{bloco_obs}\n"
+        "REGRAS OBRIGATÓRIAS:\n"
+        "1. Pesquise prioritariamente em **carrosnaweb.com.br**, ficha técnica oficial da montadora, **Tabela FIPE** e **INMETRO/PBEV**.\n"
+        "2. Preencha TODOS os grupos técnicos (use `\"Indisponível\"` somente se não encontrar de jeito nenhum — não invente valores!).\n"
+        "3. Em `\"equipamentos\"`, classifique cada item como `\"serie\"` (equipamento de série) ou `\"opcional\"`.\n"
+        "4. Em `\"fotos\"`, inclua URLs diretas reais e públicas (começando com `https://`) encontradas na pesquisa (foto principal e até 9 fotos: frente, traseira, lateral, porta-malas, interior/painel, bancos, motor). Se não achar URL direta válida, deixe a lista vazia `[]` e preencha `\"link_fonte\"` com a página oficial do carro no Carros na Web / busca.\n"
+        "5. Em `\"consumo_numerico\"`, informe os números decimais puros (ex.: 9.7, 12.9) — ou `null` para etanol se não for flex.\n"
+        "6. Retorne EXCLUSIVAMENTE um bloco JSON válido dentro de ```json ... ``` (sem texto fora do JSON e sem comentários //).\n\n"
+        "SCHEMA JSON OBRIGATÓRIO:\n"
+        "```json\n"
+        "{\n"
+        f'  "veiculo": "{veic_limpo}",\n'
+        '  "fonte": "Carros na Web / Tabela FIPE / INMETRO",\n'
+        '  "link_fonte": "https://www.carrosnaweb.com.br/...",\n'
+        f'  "data_referencia": "{hoje_str}",\n'
+        '  "foto_principal": "https://...",\n'
+        '  "fotos": [{"url": "https://...", "legenda": "Frente/Lateral"}],\n'
+        '  "geral": {\n'
+        '    "Ano": "2013", "Preço": "R$ 40.052", "Desvalorização": "-8,66%", "Propulsão": "Combustão",\n'
+        '    "Combustível": "Flex (álcool/gasolina)", "IPVA": "R$ 1.602", "Seguro": "Indisponível",\n'
+        '    "Revisões": "Preços não tabelados", "Procedência": "Importado", "Garantia": "3 anos",\n'
+        '    "Configuração": "Hatchback", "Porte": "Médio", "Lugares": "5", "Portas": "4",\n'
+        '    "Geração": "2", "Plataforma": "Ford C1", "Índice CNW": "1.590,40", "Ranking CNW": "8053",\n'
+        '    "Nota do leitor": "8,1", "Proteção adulto": "16,52", "Proteção infantil": "38,06"\n'
+        '  },\n'
+        '  "motor": {\n'
+        '    "Instalação": "Dianteiro", "Aspiração": "Natural", "Disposição": "Transversal", "Alimentação": "Injeção multiponto",\n'
+        '    "Cilindros": "4 em linha", "Comando de válvulas": "Duplo no cabeçote", "Cilindrada unitária": "399 cm³",\n'
+        '    "Acionamento comando": "Correia dentada", "Válvulas por cilindro": "4", "Diâmetro do cilindro": "79 mm",\n'
+        '    "Razão de compressão": "11:1", "Curso do pistão": "81,4 mm", "Deslocamento": "1596 cm³",\n'
+        '    "Potência máxima": "116 cv (A) 109 cv (G) a 5500 rpm", "Código do motor": "Sigma",\n'
+        '    "Torque máximo": "16,3 kgfm (A) 15,4 kgfm (G) a 4250 rpm", "Peso/potência": "11,12 kg/cv",\n'
+        '    "Torque específico": "10,2 kgfm/litro", "Peso/torque": "79,1 kg/kgfm", "Potência específica": "72,7 cv/litro"\n'
+        '  },\n'
+        '  "transmissao": {"Tração": "Dianteira", "Câmbio": "Manual de 5 marchas", "Código do câmbio": "IB5", "Acoplamento": "Embreagem monodisco a seco"},\n'
+        '  "suspensao": {"Dianteira": "Independente, McPherson", "Elemento elástico dianteiro": "Mola helicoidal", "Traseira": "Independente, multibraço", "Elemento elástico traseiro": "Mola helicoidal"},\n'
+        '  "freios": {"Dianteiros": "Disco ventilado", "Traseiros": "Tambor"},\n'
+        '  "direcao": {"Assistência": "Hidráulica", "Diâmetro de giro": "10,4 m"},\n'
+        '  "pneus": {"Dianteiros": "205/55 R16", "Altura do flanco dianteiro": "113 mm", "Traseiros": "205/55 R16", "Altura do flanco traseiro": "113 mm"},\n'
+        '  "dimensoes": {\n'
+        '    "Comprimento": "4337 mm", "Largura": "1840 mm", "Distância entre-eixos": "2640 mm", "Altura": "1497 mm",\n'
+        '    "Bitola dianteira": "1540 mm", "Bitola traseira": "1536 mm", "Porta-malas": "328 litros",\n'
+        '    "Tanque de combustível": "55 litros", "Peso": "1290 kg", "Carga útil": "400 kg", "Altura mínima do solo": "149 mm"\n'
+        '  },\n'
+        '  "aerodinamica": {"Área frontal (A)": "2,34 m²", "Coef. de arrasto (Cx)": "0,324", "Área frontal corrigida": "0,758 m²"},\n'
+        '  "desempenho": {"Velocidade máxima": "189 km/h", "Aceleração 0-100 km/h": "12,5 s"},\n'
+        '  "consumo": {"Urbano (A)": "6,5 km/l", "Urbano (G)": "9,7 km/l", "Rodoviário (A)": "8,7 km/l", "Rodoviário (G)": "12,9 km/l"},\n'
+        '  "consumo_numerico": {"cidade_gas": 9.7, "rodovia_gas": 12.9, "cidade_eta": 6.5, "rodovia_eta": 8.7},\n'
+        '  "autonomia": {"Urbana (A)": "358 km", "Urbana (G)": "534 km", "Rodoviária (A)": "478 km", "Rodoviária (G)": "710 km"},\n'
+        '  "equipamentos": {\n'
+        '    "seguranca": [{"nome": "Airbags frontais", "tipo": "serie"}],\n'
+        '    "conforto": [{"nome": "Ar-condicionado", "tipo": "serie"}],\n'
+        '    "infotenimento": [{"nome": "Computador de bordo", "tipo": "serie"}]\n'
+        '  }\n'
+        "}\n"
+        "```"
+    )
+
+
+def _normalizar_ficha_tecnica_ia(obj_parsed: Any, veiculo_fallback: str = "") -> Dict[str, Any]:
+    if not isinstance(obj_parsed, dict):
+        raise ValueError("O JSON da ficha técnica precisa ser um objeto {...}.")
+
+    def _dict_str(chave: str) -> Dict[str, str]:
+        bruto = obj_parsed.get(chave)
+        if not isinstance(bruto, dict):
+            return {}
+        return {str(k).strip(): _texto_limpo_celula(v) for k, v in bruto.items() if str(k).strip() and _texto_limpo_celula(v)}
+
+    def _lista_eq(sec: str) -> List[Dict[str, str]]:
+        eq_root = obj_parsed.get("equipamentos")
+        if not isinstance(eq_root, dict):
+            return []
+        bruto = eq_root.get(sec)
+        if not isinstance(bruto, list):
+            return []
+        out: List[Dict[str, str]] = []
+        for it in bruto:
+            if isinstance(it, str) and it.strip():
+                out.append({"nome": it.strip(), "tipo": "serie"})
+            elif isinstance(it, dict):
+                nm = _texto_limpo_celula(it.get("nome") or it.get("item") or it.get("label"))
+                if nm:
+                    tp = str(it.get("tipo") or "serie").strip().lower()
+                    out.append({"nome": nm, "tipo": "opcional" if "opc" in tp else "serie"})
+        return out
+
+    fotos_clean: List[Dict[str, str]] = []
+    fotos_raw = obj_parsed.get("fotos")
+    if isinstance(fotos_raw, list):
+        for f in fotos_raw:
+            if isinstance(f, str) and f.strip().startswith(("http://", "https://")):
+                fotos_clean.append({"url": f.strip(), "legenda": ""})
+            elif isinstance(f, dict):
+                u = str(f.get("url") or f.get("src") or "").strip()
+                if u.startswith(("http://", "https://")):
+                    fotos_clean.append({"url": u, "legenda": _texto_limpo_celula(f.get("legenda") or f.get("alt"))})
+    foto_p = str(obj_parsed.get("foto_principal") or "").strip()
+    if not foto_p.startswith(("http://", "https://")):
+        foto_p = fotos_clean[0]["url"] if fotos_clean else ""
+
+    cn_raw = obj_parsed.get("consumo_numerico")
+    cons_num: Dict[str, Optional[float]] = {"cidade_gas": None, "rodovia_gas": None, "cidade_eta": None, "rodovia_eta": None}
+    if isinstance(cn_raw, dict):
+        for k_cn in list(cons_num.keys()):
+            v = cn_raw.get(k_cn)
+            if v is not None and str(v).strip() not in ("", "null", "None"):
+                s = re.sub(r"[^\d.,]", "", str(v))
+                if s:
+                    fv = _parse_brl(s)
+                    if fv > 0:
+                        cons_num[k_cn] = round(float(fv), 1)
+
+    veic_nm = _texto_limpo_celula(obj_parsed.get("veiculo") or obj_parsed.get("modelo")) or str(veiculo_fallback or "").strip()
+    link_f = str(obj_parsed.get("link_fonte") or "").strip()
+    if link_f and not link_f.startswith(("http://", "https://")):
+        link_f = ""
+
+    return {
+        "veiculo": veic_nm,
+        "fonte": _texto_limpo_celula(obj_parsed.get("fonte")) or "Google AI Studio",
+        "link_fonte": link_f,
+        "data_referencia": _texto_limpo_celula(obj_parsed.get("data_referencia")) or datetime.now().strftime("%d/%m/%Y"),
+        "foto_principal": foto_p,
+        "fotos": fotos_clean[:12],
+        "geral": _dict_str("geral"),
+        "motor": _dict_str("motor"),
+        "transmissao": _dict_str("transmissao"),
+        "suspensao": _dict_str("suspensao"),
+        "freios": _dict_str("freios"),
+        "direcao": _dict_str("direcao"),
+        "pneus": _dict_str("pneus"),
+        "dimensoes": _dict_str("dimensoes"),
+        "aerodinamica": _dict_str("aerodinamica"),
+        "desempenho": _dict_str("desempenho"),
+        "consumo": _dict_str("consumo"),
+        "consumo_numerico": cons_num,
+        "autonomia": _dict_str("autonomia"),
+        "equipamentos": {
+            "seguranca": _lista_eq("seguranca"),
+            "conforto": _lista_eq("conforto"),
+            "infotenimento": _lista_eq("infotenimento"),
+        },
+    }
+
+
+def _renderizar_ponte_tampermonkey_ficha(
+    prompt_texto: str,
+    veiculo_nome: str,
+    obs_usuario: str = "",
+) -> None:
+    seq = int(st.session_state.get("_ficha_ia_bridge_seq") or 1)
+    catalogo_ai = obter_catalogo_modelos_ai_studio()
+    modelos_cat = catalogo_ai.get("modelos") or _MODELOS_AI_STUDIO_FALLBACK
+    modelos_gratis = [m for m in modelos_cat if m.get("free")]
+    modelos_pagos = [m for m in modelos_cat if not m.get("free")]
+    ids_gratis = [m["id"] for m in modelos_gratis]
+    mapa_nomes = {m["id"]: m["nome"] for m in modelos_cat}
+
+    pulados = [mid for mid in (st.session_state.get("_ficha_ai_pulados") or []) if mid in ids_gratis]
+    fila_disp = [mid for mid in ids_gratis if mid not in pulados]
+    if not fila_disp and ids_gratis:
+        pulados = []
+        fila_disp = list(ids_gratis)
+        st.session_state["_ficha_ai_pulados"] = []
+
+    topo_gratis = fila_disp[0] if fila_disp else ""
+    topo_nome = mapa_nomes.get(topo_gratis, topo_gratis)
+
+    opcoes_mod: List[Tuple[str, str]] = [
+        ("auto_free", f"⚡ Auto — Melhor IA grátis ({topo_nome})" if topo_nome else "⚡ Auto — Melhor IA grátis")
+    ]
+    for idx_g, m in enumerate(modelos_gratis):
+        opcoes_mod.append((m["id"], f"{m['nome']}{' · #1 grátis' if idx_g == 0 else ' · Grátis'}"))
+    for m in modelos_pagos:
+        opcoes_mod.append((m["id"], f"{m['nome']} · Pago / Plano"))
+    opcoes_mod.append(("", "Padrão do AI Studio (sem fixar modelo)"))
+
+    cods_mod = [m[0] for m in opcoes_mod]
+    nomes_mod = {m[0]: m[1] for m in opcoes_mod}
+    mod_atual = st.session_state.get("_ficha_ai_modelo", "auto_free")
+    if mod_atual not in cods_mod:
+        mod_atual = "auto_free"
+
+    c_sel, c_skip, c_ref = st.columns([5.0, 1.0, 0.6], vertical_alignment="bottom")
+    modelo_sel = c_sel.selectbox(
+        "Modelo no Google AI Studio",
+        options=cods_mod,
+        index=cods_mod.index(mod_atual),
+        format_func=lambda c: nomes_mod.get(c, c),
+        key="sel_modelo_ai_ficha",
+        on_change=lambda: st.session_state.update({"_ficha_ia_exp_aberto": True}),
+    )
+    st.session_state["_ficha_ai_modelo"] = modelo_sel
+
+    if modelo_sel == "auto_free":
+        modelo_efetivo, fila_envio, modelo_modo = topo_gratis, list(fila_disp), "auto_free"
+    elif modelo_sel in ids_gratis:
+        modelo_efetivo = modelo_sel
+        fila_envio = [modelo_sel] + [mid for mid in fila_disp if mid != modelo_sel]
+        modelo_modo = "fixo_com_fallback"
+    else:
+        modelo_efetivo = modelo_sel
+        fila_envio = [modelo_sel] if modelo_sel else list(fila_disp)
+        modelo_modo = "fixo"
+
+    def _pular_mod_ficha() -> None:
+        st.session_state["_ficha_ia_exp_aberto"] = True
+        p = list(st.session_state.get("_ficha_ai_pulados") or [])
+        if modelo_efetivo and modelo_efetivo not in p:
+            p.append(modelo_efetivo)
+        if ids_gratis and all(mid in p for mid in ids_gratis):
+            p = []
+        st.session_state["_ficha_ai_pulados"] = p
+        st.session_state["_ficha_ai_modelo"] = "auto_free"
+        st.session_state.pop("sel_modelo_ai_ficha", None)
+
+    def _atualizar_mods_ficha() -> None:
+        st.session_state["_ficha_ia_exp_aberto"] = True
+        obter_catalogo_modelos_ai_studio.clear()
+        st.session_state["_ficha_ai_pulados"] = []
+
+    c_skip.button("⏭️ Próximo", key="btn_skip_modelo_ai_ficha", use_container_width=True, disabled=len(ids_gratis) < 2, on_click=_pular_mod_ficha)
+    c_ref.button("🔄", key="btn_ref_modelos_ai_ficha", use_container_width=True, on_click=_atualizar_mods_ficha)
+
+    url_ai = (
+        f"https://aistudio.google.com/prompts/new_chat?model={modelo_efetivo}#tm_manut_auto=1"
+        if modelo_efetivo
+        else "https://aistudio.google.com/prompts/new_chat#tm_manut_auto=1"
+    )
+    sig_hash = hashlib.md5(f"ficha|{seq}|{veiculo_nome}|{modelo_efetivo}|{len(prompt_texto)}".encode("utf-8")).hexdigest()[:12]
+    payload_bridge = {
+        "sig": sig_hash,
+        "load_seq": seq,
+        "target_app": "calculadora-km-carro",
+        "tipo_tarefa": "ficha_tecnica",
+        "modo_envio": "ficha_tecnica_veiculo",
+        "tema": f"Ficha Técnica: {veiculo_nome[:60]}",
+        "veiculo": veiculo_nome,
+        "paises_lote": 1,
+        "total_paises": 1,
+        "lote_atual": 1,
+        "total_lotes": 1,
+        "concluido": False,
+        "pedido_usuario": obs_usuario.strip(),
+        "prompt": prompt_texto,
+        "imagens": [],
+        "modelo": modelo_efetivo,
+        "modelo_modo": modelo_modo,
+        "modelo_selecionado": modelo_efetivo,
+        "modelos_fila": fila_envio,
+        "url_ai": url_ai,
+    }
+    json_seguro = json.dumps(payload_bridge, ensure_ascii=False).replace("</", "<\\/")
+    label_btn = html.escape(f"🚀 Abrir Google AI Studio e Buscar Ficha Técnica Completa ↗")
+    html_comp = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8" />
+      <style>
+        body {{ margin: 0; padding: 3px 1px; background: transparent; font-family: system-ui, -apple-system, sans-serif; }}
+        .btn-ai {{
+          display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+          width: 100%; box-sizing: border-box; padding: 12px 18px; border-radius: 10px;
+          background: linear-gradient(180deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0) 46%), linear-gradient(90deg, #0EA5E9 0%, #2563EB 52%, #1D4ED8 100%);
+          color: #FFFFFF; font-weight: 700; font-size: 14px; text-decoration: none;
+          border: 1px solid rgba(125,211,252,0.65);
+          box-shadow: 0 4px 18px rgba(14,165,233,0.42), inset 0 1px 0 rgba(255,255,255,0.32);
+          cursor: pointer; transition: filter 0.15s ease;
+        }}
+        .btn-ai:hover {{ filter: brightness(1.09); }}
+      </style>
+    </head>
+    <body>
+      <script id="km-ficha-pr-data" type="application/json">{json_seguro}</script>
+      <a id="lnk-ai-km-ficha" class="btn-ai" href="{url_ai}" data-model="{html.escape(modelo_efetivo, quote=True)}" data-model-mode="{html.escape(modelo_modo, quote=True)}" target="_blank" rel="noopener noreferrer">{label_btn}</a>
+      <script>
+        (function () {{
+          var lnk = document.getElementById("lnk-ai-km-ficha");
+          var dataEl = document.getElementById("km-ficha-pr-data");
+          if (!lnk || !dataEl) return;
+          lnk.addEventListener("pointerdown", function () {{
+            try {{
+              var ae = window.parent.document.activeElement;
+              if (ae && (ae.tagName === "TEXTAREA" || ae.tagName === "INPUT") && ae.blur) ae.blur();
+            }} catch (_) {{}}
+          }}, true);
+        }})();
+      </script>
+    </body>
+    </html>
+    """
+    components.html(html_comp, height=58)
+
+
+def _renderizar_html_ficha_tecnica(ficha: Dict[str, Any]) -> None:
+    esc = lambda v: html.escape(str(v or ""))
+    veic_tit = esc(ficha.get("veiculo") or "Veículo")
+    fonte_txt = esc(ficha.get("fonte") or "IA")
+    dt_ref = esc(ficha.get("data_referencia") or "")
+    link_f = str(ficha.get("link_fonte") or "").strip()
+    geral = dict(ficha.get("geral") or {})
+
+    nota = geral.pop("Nota do leitor", "")
+    prot_ad = geral.pop("Proteção adulto", "")
+    prot_in = geral.pop("Proteção infantil", "")
+
+    def _kv_rows(dados: Dict[str, str], single: bool = False) -> str:
+        if not dados:
+            return '<div style="color:#64748B;font-size:0.83rem;">Informação não disponível.</div>'
+        cls = "ft-kv-grid-1" if single else "ft-kv-grid"
+        itens = "".join(
+            f'<div class="ft-kv-row"><span class="ft-kv-lbl">{esc(k)}</span><span class="ft-kv-val">{esc(v)}</span></div>'
+            for k, v in dados.items()
+        )
+        return f'<div class="{cls}">{itens}</div>'
+
+    foto_p = str(ficha.get("foto_principal") or "").strip()
+    if foto_p:
+        img_html = (
+            f'<a href="{esc(foto_p)}" target="_blank" rel="noopener noreferrer">'
+            f'<img class="ft-hero-img" src="{esc(foto_p)}" alt="{veic_tit}" referrerpolicy="no-referrer" '
+            f'onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\';" />'
+            f'<div class="ft-hero-placeholder" style="display:none;">🚗 Imagem bloqueada pelo site de origem</div></a>'
+        )
+    else:
+        img_html = '<div class="ft-hero-placeholder">🚗<br/>Sem foto direta disponível</div>'
+
+    ratings_rows = ""
+    if nota or prot_ad or prot_in:
+        r_dict = {}
+        if nota:
+            r_dict["⭐ Nota do leitor"] = nota
+        if prot_ad:
+            r_dict["🛡️ Proteção adulto"] = prot_ad
+        if prot_in:
+            r_dict["👶 Proteção infantil"] = prot_in
+        ratings_rows = f'<div class="ft-ratings">{_kv_rows(r_dict, single=True)}</div>'
+
+    link_html = (
+        f' · <a href="{esc(link_f)}" target="_blank" rel="noopener noreferrer" style="color:#38BDF8;">Abrir fonte ↗</a>'
+        if link_f else ""
+    )
+    st.markdown(
+        f'<div class="ft-hero">'
+        f'<div class="ft-hero-img-wrap">'
+        f'<div style="font-size:1.35rem;font-weight:800;color:#F8FAFC;line-height:1.2;">🚗 {veic_tit}</div>'
+        f'<div style="font-size:0.78rem;color:#94A3B8;margin-top:-6px;">Fonte: {fonte_txt} · {dt_ref}{link_html}</div>'
+        f'{img_html}{ratings_rows}'
+        f'</div>'
+        f'<div><div class="ft-sec-title">📋 Resumo Geral</div>{_kv_rows(geral, single=True)}</div>'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
+
+    secoes_principais = [
+        ("⚙️ Motor", ficha.get("motor") or {}),
+        ("🕹️ Transmissão", ficha.get("transmissao") or {}),
+        ("🛞 Suspensão", ficha.get("suspensao") or {}),
+        ("🛑 Freios", ficha.get("freios") or {}),
+        ("🧭 Direção", ficha.get("direcao") or {}),
+        ("⭕ Pneus", ficha.get("pneus") or {}),
+        ("📐 Dimensões", ficha.get("dimensoes") or {}),
+        ("💨 Aerodinâmica", ficha.get("aerodinamica") or {}),
+        ("🏁 Desempenho", ficha.get("desempenho") or {}),
+        ("⛽ Consumo", ficha.get("consumo") or {}),
+        ("🔋 Autonomia", ficha.get("autonomia") or {}),
+    ]
+    for tit_s, dic_s in secoes_principais:
+        if dic_s:
+            st.markdown(
+                f'<div class="ft-card"><div class="ft-sec-title">{tit_s}</div>{_kv_rows(dic_s)}</div>',
+                unsafe_allow_html=True,
+            )
+
+    eq = ficha.get("equipamentos") or {}
+    seg = eq.get("seguranca") or []
+    conf = eq.get("conforto") or []
+    info_t = eq.get("infotenimento") or []
+    if seg or conf or info_t:
+        blocos_eq = ""
+        for nome_grp, lista_grp in (("Segurança", seg), ("Conforto", conf), ("Infotenimento", info_t)):
+            if lista_grp:
+                itens_h = "".join(
+                    f'<div class="ft-eq-item"><span>{"⚠️" if it.get("tipo") == "opcional" else "✅"}</span><span>{esc(it.get("nome"))}</span></div>'
+                    for it in lista_grp
+                )
+                blocos_eq += f'<div class="ft-eq-sub">{nome_grp}</div><div class="ft-eq-grid">{itens_h}</div>'
+        blocos_eq += '<div style="font-size:0.78rem;color:#94A3B8;margin-top:10px;text-align:center;">Legenda: ✅ Equipamento de série &nbsp;&nbsp; ⚠️ Equipamento opcional</div>'
+        st.markdown(
+            f'<div class="ft-card"><div class="ft-sec-title">🧩 Equipamentos</div>{blocos_eq}</div>',
+            unsafe_allow_html=True,
+        )
+
+    fotos = ficha.get("fotos") or []
+    if fotos:
+        cards_f = "".join(
+            f'<a class="ft-foto-card" href="{esc(f.get("url"))}" target="_blank" rel="noopener noreferrer" title="{esc(f.get("legenda") or veic_tit)}">'
+            f'<img src="{esc(f.get("url"))}" alt="{esc(f.get("legenda") or veic_tit)}" referrerpolicy="no-referrer" '
+            f'onerror="this.parentElement.style.display=\'none\';" />'
+            + (f'<div style="font-size:0.74rem;color:#CBD5E1;padding:4px 7px;">{esc(f.get("legenda"))}</div>' if f.get("legenda") else "")
+            + '</a>'
+            for f in fotos
+        )
+        st.markdown(
+            f'<div class="ft-card"><div class="ft-sec-title">📸 Fotos</div><div class="ft-foto-grid">{cards_f}</div></div>',
+            unsafe_allow_html=True,
+        )
 
 
 TOLL_PASS_OPCOES: Dict[str, str] = {
