@@ -4540,10 +4540,6 @@ def main() -> None:
     # ABA 2 — MANUTENÇÃO (R$/KM)
     # ==========================================================================
     with aba_manut:
-        st.caption(
-            "Edite células, adicione/remova **linhas** diretamente na tabela e use os botões ao lado para **adicionar/remover colunas** "
-            "ou **completar com todos os itens recomendados**. Valores em Real no padrão **R$ 1.300,00** (pode digitar `1300`, `1300,50` ou `R$ 1.300,00`)."
-        )
         if not bool(st.session_state["cfg"].get("_manut_v3_reset_completo")):
             st.session_state["df_manut"] = pd.DataFrame(MANUTENCAO_PADRAO)
             st.session_state["cfg"]["_manut_v2_migrado"] = True
@@ -4571,18 +4567,6 @@ def main() -> None:
             if (INMETRO_DISPONIVEL and obter_veiculo_inmetro_exato is not None)
             else None
         )
-        if _veic_ref_manut is not None and classificar_perfil_manutencao is not None:
-            _pf_at = classificar_perfil_manutencao(_veic_ref_manut)
-            st.caption(
-                f"🚗 **Perfil do carro selecionado:** {_veic_ref_manut['nome']} "
-                f"({_pf_at['resumo']}) · os valores abaixo são **estimativas de mercado no Brasil** — edite qualquer célula livremente."
-            )
-        elif str(cfg.get("_manut_perfil_veiculo") or "").strip():
-            st.caption(
-                f"🚗 **Última estimativa aplicada:** {cfg.get('_manut_perfil_veiculo')} "
-                f"({cfg.get('_manut_perfil_resumo') or 'perfil automático'}) · edite qualquer célula livremente."
-            )
-
         mb_sp, mb_est, mb_comp, mb_row, mb_add, mb_rem = st.columns([1.65, 1.18, 1.05, 0.72, 0.76, 0.76], vertical_alignment="center")
         mb_sp.markdown(
             f'<div class="cg-col-bar-hint">📐 Colunas: <strong>{len(df_manut_base.columns)}</strong> · Itens: <strong>{len(df_manut_base)}</strong> · clique no título da coluna para ordenar.</div>',
