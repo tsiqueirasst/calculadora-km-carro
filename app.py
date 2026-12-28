@@ -3702,10 +3702,19 @@ def main() -> None:
                                 <div class="cg-kpi-sub">{ped_esc_sub}</div>
                             </div>
                             <div class="cg-kpi-card win">
-                                <div class="cg-kpi-label">💰 Custo Rodovia (+ pedágio)</div>
-                                <div class="cg-kpi-value green">{comb_vencedor} · {fmt_brl(menor_cm, 2)}</div>
-                                <div class="cg-kpi-sub"><strong>C/ manut.:</strong> {fmt_brl(menor_cm, 2)} · <strong>S/ manut.:</strong> {fmt_brl(menor_sm, 2)}</div>
-                                <div class="cg-kpi-sub" style="font-size:0.75rem;margin-top:2px;">Gas.: {fmt_brl(custo_cm_gas_esc, 2)} (s/ {fmt_brl(custo_sm_gas_esc, 2)}) · Eta.: {fmt_brl(custo_cm_eta_esc, 2)} (s/ {fmt_brl(custo_sm_eta_esc, 2)})</div>
+                                <div class="cg-kpi-label">💰 Custo Rodovia (+ pedágio) · {comb_vencedor}</div>
+                                <div style="display:flex;align-items:center;justify-content:center;gap:14px;margin-top:6px;">
+                                    <div style="text-align:center;">
+                                        <div style="font-size:0.68rem;font-weight:700;color:#86EFAC;text-transform:uppercase;letter-spacing:0.04em;">S/ manut.</div>
+                                        <div class="cg-kpi-value green" style="font-size:1.22rem;margin-top:2px;">{fmt_brl(menor_sm, 2)}</div>
+                                    </div>
+                                    <div style="width:1px;height:34px;background:rgba(52,211,153,0.34);"></div>
+                                    <div style="text-align:center;">
+                                        <div style="font-size:0.68rem;font-weight:700;color:#86EFAC;text-transform:uppercase;letter-spacing:0.04em;">C/ manut.</div>
+                                        <div class="cg-kpi-value green" style="font-size:1.22rem;margin-top:2px;">{fmt_brl(menor_cm, 2)}</div>
+                                    </div>
+                                </div>
+                                <div class="cg-kpi-sub" style="font-size:0.74rem;margin-top:6px;">Gas.: {fmt_brl(custo_sm_gas_esc, 2)} (c/ {fmt_brl(custo_cm_gas_esc, 2)}) · Eta.: {fmt_brl(custo_sm_eta_esc, 2)} (c/ {fmt_brl(custo_cm_eta_esc, 2)})</div>
                             </div>
                         </div>
                         """,
