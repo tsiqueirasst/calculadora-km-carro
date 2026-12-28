@@ -4122,9 +4122,16 @@ def main() -> None:
         df_manut_base = st.session_state["df_manut"].copy()
         cols_manut_protegidas = {"Item", "Preço (R$)", "Intervalo (km)"}
 
-        mb_sp, mb_comp, mb_add, mb_rem = st.columns([2.65, 1.15, 0.78, 0.78], vertical_alignment="center")
+        try:
+            _st_ver_ed = tuple(int(p) for p in str(getattr(st, "__version__", "0.0")).split(".")[:2])
+        except Exception:
+            _st_ver_ed = (0, 0)
+        _num_rows_sort_ed = "delete" if _st_ver_ed >= (1, 53) else "fixed"
+        _busca_m_ativa = bool(str(st.session_state.get("inp_busca_manut") or "").strip())
+
+        mb_sp, mb_comp, mb_row, mb_add, mb_rem = st.columns([2.15, 1.15, 0.76, 0.78, 0.78], vertical_alignment="center")
         mb_sp.markdown(
-            f'<div class="cg-col-bar-hint">📐 Colunas: <strong>{len(df_manut_base.columns)}</strong> · Itens: <strong>{len(df_manut_base)}</strong> · use ➕ no rodapé para nova linha.</div>',
+            f'<div class="cg-col-bar-hint">📐 Colunas: <strong>{len(df_manut_base.columns)}</strong> · Itens: <strong>{len(df_manut_base)}</strong> · clique no título da coluna para ordenar.</div>',
             unsafe_allow_html=True,
         )
         if mb_comp.button("📋 Completar lista", use_container_width=True, key="btn_manut_completar", help="Adiciona a coluna Tempo e todos os itens de manutenção recomendados que ainda não estiverem na sua lista, sem sobrescrever suas edições."):
@@ -4132,6 +4139,22 @@ def main() -> None:
             st.session_state["df_manut"] = df_manut_base
             st.session_state["_manut_col_seq"] = manut_col_seq + 1
             st.toast(f"Lista atualizada! (+{qtd_novas} item(ns) novo(s))", icon="📋")
+            st.rerun()
+        if mb_row.button(
+            "➕ Linha",
+            use_container_width=True,
+            key="btn_manut_add_row",
+            disabled=_busca_m_ativa,
+            help="Limpe a busca para adicionar uma nova linha." if _busca_m_ativa else "Adiciona uma nova linha vazia no final da tabela.",
+        ):
+            nova_linha_m = {
+                c: (np.nan if pd.api.types.is_numeric_dtype(df_manut_base[c]) else "")
+                for c in df_manut_base.columns
+            }
+            df_manut_base = pd.concat([df_manut_base, pd.DataFrame([nova_linha_m])], ignore_index=True)
+            st.session_state["df_manut"] = df_manut_base
+            st.session_state["_manut_col_seq"] = manut_col_seq + 1
+            st.toast("Nova linha adicionada!", icon="➕")
             st.rerun()
 
         with mb_add.popover("➕ Coluna", use_container_width=True):
@@ -4202,7 +4225,7 @@ def main() -> None:
             df_manut_exib = df_manut_view
             idxs_filtrados_m = []
             chave_ed_m = f"ed_manut_{wseq}_{manut_col_seq}"
-            num_rows_m = "dynamic"
+            num_rows_m = _num_rows_sort_ed
 
 
         col_cfg_manut_base: Dict[str, Any] = {
@@ -4654,9 +4677,10 @@ def main() -> None:
             )
 
         st.markdown("##### ✏️ Editar itens, datas, prazo (meses), km e colunas da Agenda")
-        ab_sp, ab_sync, ab_add, ab_rem = st.columns([2.55, 1.25, 0.78, 0.78], vertical_alignment="center")
+        _busca_a_ativa = bool(str(st.session_state.get("inp_busca_agenda") or "").strip())
+        ab_sp, ab_sync, ab_row, ab_add, ab_rem = st.columns([2.05, 1.25, 0.76, 0.78, 0.78], vertical_alignment="center")
         ab_sp.markdown(
-            f'<div class="cg-col-bar-hint">📐 Colunas: <strong>{len(df_ag_base.columns)}</strong> · Itens: <strong>{len(df_ag_base)}</strong> · use ➕ no rodapé para nova linha.</div>',
+            f'<div class="cg-col-bar-hint">📐 Colunas: <strong>{len(df_ag_base.columns)}</strong> · Itens: <strong>{len(df_ag_base)}</strong> · clique no título da coluna para ordenar.</div>',
             unsafe_allow_html=True,
         )
         if ab_sync.button("🔄 Sincronizar itens", use_container_width=True, key="btn_ag_sync_manut", help="Adiciona na Agenda todos os itens da aba Manutenção que ainda não estiverem aqui, sem sobrescrever suas datas ou km."):
@@ -4665,6 +4689,22 @@ def main() -> None:
             st.session_state["df_agenda"] = df_ag_sync
             st.session_state["_agenda_col_seq"] = ag_col_seq + 1
             st.toast(f"Agenda sincronizada! (+{qtd_s} item(ns) novo(s))", icon="🔄")
+            st.rerun()
+        if ab_row.button(
+            "➕ Linha",
+            use_container_width=True,
+            key="btn_ag_add_row",
+            disabled=_busca_a_ativa,
+            help="Limpe a busca para adicionar uma nova linha." if _busca_a_ativa else "Adiciona uma nova linha vazia no final da tabela.",
+        ):
+            nova_linha_a = {
+                c: (np.nan if pd.api.types.is_numeric_dtype(df_ag_base[c]) else "")
+                for c in df_ag_base.columns
+            }
+            df_ag_base = pd.concat([df_ag_base, pd.DataFrame([nova_linha_a])], ignore_index=True)
+            st.session_state["df_agenda"] = df_ag_base
+            st.session_state["_agenda_col_seq"] = ag_col_seq + 1
+            st.toast("Nova linha adicionada!", icon="➕")
             st.rerun()
         with ab_add.popover("➕ Coluna", use_container_width=True):
             novo_nome_a = st.text_input("Nome da nova coluna", placeholder="Ex: Oficina, Custo, Status...", key="inp_ag_nova_col")
@@ -4731,7 +4771,7 @@ def main() -> None:
             df_ag_exib = df_ag_view
             idxs_filtrados_a = []
             chave_ed_a = f"ed_agenda_{wseq}_{ag_col_seq}"
-            num_rows_a = "dynamic"
+            num_rows_a = _num_rows_sort_ed
 
 
         col_cfg_ag_base: Dict[str, Any] = {
