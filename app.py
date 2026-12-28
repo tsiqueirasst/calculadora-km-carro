@@ -284,6 +284,58 @@ CSS_GLOBAL = """
         box-shadow: 0 4px 16px rgba(2, 6, 23, 0.28), inset 0 1px 0 rgba(186, 230, 253, 0.10) !important;
         box-sizing: border-box !important;
     }
+    /* Cards de KPI e moldura do gráfico na aba Manutenção */
+    .cg-manut-kpi-row {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        margin: 12px 0 14px 0;
+    }
+    .cg-manut-kpi-card {
+        background: linear-gradient(180deg, rgba(13, 30, 58, 0.90), rgba(8, 20, 42, 0.95));
+        border: 1px solid rgba(56, 189, 248, 0.30);
+        border-radius: 12px;
+        padding: 15px 14px;
+        text-align: center;
+        box-shadow: 0 6px 18px rgba(2, 6, 23, 0.34), inset 0 1px 0 rgba(147, 197, 253, 0.08);
+        box-sizing: border-box;
+    }
+    .cg-manut-kpi-label {
+        font-size: 0.78rem;
+        color: #CBD5E1;
+        font-weight: 500;
+        margin-bottom: 6px;
+        line-height: 1.25;
+    }
+    .cg-manut-kpi-value {
+        font-size: 1.54rem;
+        font-weight: 800;
+        color: #F8FAFC;
+        line-height: 1.15;
+        font-variant-numeric: tabular-nums;
+    }
+    @media (max-width: 768px) {
+        .cg-manut-kpi-row {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        }
+    }
+    div[data-testid="stElementContainer"]:has(.cg-chart-box-host) {
+        height: 0 !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+        display: none !important;
+    }
+    html body:not(#_cg) [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .cg-chart-box-host) {
+        background: linear-gradient(180deg, rgba(10, 26, 52, 0.92), rgba(7, 19, 40, 0.96)) !important;
+        border: 1px solid rgba(56, 189, 248, 0.32) !important;
+        border-radius: 14px !important;
+        padding: 16px 18px 10px 18px !important;
+        margin: 0 0 12px 0 !important;
+        box-shadow: 0 8px 24px rgba(2, 6, 23, 0.38), inset 0 1px 0 rgba(147, 197, 253, 0.08) !important;
+        box-sizing: border-box !important;
+    }
     /* Esconde apenas iframes inline auxiliares (srcdoc) de altura 0, sem afetar st_searchbox */
     div[data-testid="stElementContainer"]:has(> iframe[srcdoc][height="0"]) {
         height: 0 !important;
@@ -4353,39 +4405,84 @@ def main() -> None:
         df_manut_calc = calcular_manutencao(df_manut_ed)
         custo_manut_km = float(df_manut_calc["Custo / km (R$)"].sum()) if not df_manut_calc.empty else 0.0
 
-        mk1, mk2, mk3, mk4 = st.columns(4)
-        mk1.metric("Total Manutenção / km", fmt_brl(custo_manut_km, 4))
-        mk2.metric("A cada 1.000 km", fmt_brl(custo_manut_km * 1000, 2))
-        mk3.metric("A cada 10.000 km", fmt_brl(custo_manut_km * 10000, 2))
-        mk4.metric("Soma dos preços (1 ciclo cada)", fmt_brl(float(pd.to_numeric(df_manut_calc["Preço (R$)"], errors="coerce").fillna(0).sum()), 2))
+        soma_precos_ciclo = float(pd.to_numeric(df_manut_calc["Preço (R$)"], errors="coerce").fillna(0).sum()) if not df_manut_calc.empty else 0.0
+        st.markdown(
+            f"""
+            <div class="cg-manut-kpi-row">
+                <div class="cg-manut-kpi-card">
+                    <div class="cg-manut-kpi-label">Total Manutenção / km</div>
+                    <div class="cg-manut-kpi-value">{html.escape(fmt_brl(custo_manut_km, 4))}</div>
+                </div>
+                <div class="cg-manut-kpi-card">
+                    <div class="cg-manut-kpi-label">A cada 1.000 km</div>
+                    <div class="cg-manut-kpi-value">{html.escape(fmt_brl(custo_manut_km * 1000, 2))}</div>
+                </div>
+                <div class="cg-manut-kpi-card">
+                    <div class="cg-manut-kpi-label">A cada 10.000 km</div>
+                    <div class="cg-manut-kpi-value">{html.escape(fmt_brl(custo_manut_km * 10000, 2))}</div>
+                </div>
+                <div class="cg-manut-kpi-card">
+                    <div class="cg-manut-kpi-label">Soma dos preços (1 ciclo cada)</div>
+                    <div class="cg-manut-kpi-value">{html.escape(fmt_brl(soma_precos_ciclo, 2))}</div>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
         if not df_manut_calc.empty:
             df_rank = df_manut_calc.copy()
             df_rank["Item"] = df_rank["Item"].fillna("(Sem nome)").astype(str)
             df_rank = df_rank.sort_values("Custo / km (R$)", ascending=True)
+            max_x_m = float(df_rank["Custo / km (R$)"].max() or 0.0)
             fig_m = go.Figure(
                 data=[
                     go.Bar(
                         y=df_rank["Item"],
                         x=df_rank["Custo / km (R$)"],
                         orientation="h",
-                        marker_color="#38BDF8",
+                        marker=dict(color="#14B8F5"),
                         text=[f"{fmt_brl(v, 4)} ({p:.1f}%)" for v, p in zip(df_rank["Custo / km (R$)"], df_rank["% do Total"])],
                         textposition="outside",
+                        textfont=dict(size=10, color="#CBD5E1"),
                         cliponaxis=False,
                     )
                 ]
             )
+            try:
+                fig_m.update_traces(marker_cornerradius=3)
+            except Exception:
+                pass
             fig_m.update_layout(
                 template="plotly_dark",
-                paper_bgcolor="rgba(10, 21, 46, 0.72)",
-                plot_bgcolor="rgba(15, 23, 42, 0.35)",
-                title="Peso de Cada Item no Custo por Km (R$/km)",
-                xaxis_title="R$ / km",
-                height=max(420, len(df_rank) * 28 + 110),
-                margin=dict(l=20, r=120, t=58, b=40),
+                paper_bgcolor="rgba(0,0,0,0)",
+                plot_bgcolor="rgba(0,0,0,0)",
+                title=dict(
+                    text="Peso de Cada Item no Custo por Km (R$/km)",
+                    font=dict(size=16, color="#F8FAFC"),
+                    x=0.0,
+                    xanchor="left",
+                    pad=dict(b=6),
+                ),
+                xaxis=dict(
+                    title=dict(text="R$ / km", font=dict(size=11.5, color="#94A3B8")),
+                    tickfont=dict(size=10, color="#64748B"),
+                    showgrid=False,
+                    zeroline=False,
+                    range=[0, max_x_m * 1.18] if max_x_m > 0 else None,
+                ),
+                yaxis=dict(
+                    tickfont=dict(size=10.5, color="#CBD5E1"),
+                    showgrid=False,
+                    automargin=True,
+                ),
+                bargap=0.28,
+                height=max(420, len(df_rank) * 17 + 96),
+                margin=dict(l=12, r=86, t=46, b=46),
             )
-            st.plotly_chart(fig_m, use_container_width=True, config={"displaylogo": False})
+            with st.container():
+                st.markdown('<span class="cg-chart-box-host" style="display:none;"></span>', unsafe_allow_html=True)
+                st.plotly_chart(fig_m, use_container_width=True, config={"displaylogo": False})
 
     # ==========================================================================
     # ABA 3 — AGENDA "TROCAR COM O KM"
