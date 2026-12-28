@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import json
 import re
+import time
 import unicodedata
+import urllib.error
+import urllib.request
 from typing import Any, Dict, List, Optional, Tuple
 
 
@@ -219,6 +223,120 @@ VEICULOS_INMETRO: List[Dict[str, Any]] = [
     _v("Kia", "Sportage", "1.6 Turbo MHEV Gasolina DCT", 2023, 2026, "Híbrido", 11.5, 12.1, 0.0, 0.0),
     _v("Suzuki", "Jimny Sierra", "1.5 16V Gasolina Automático", 2020, 2026, "Gasolina", 9.8, 10.2, 0.0, 0.0),
 ]
+    # --- CHEVROLET CLÁSSICOS & DIVERSOS ---
+    _v("Chevrolet", "Vectra", "2.0 / 2.2 8V/16V Gasolina Manual", 1997, 2005, "Gasolina", 8.4, 11.8, 0.0, 0.0),
+    _v("Chevrolet", "Vectra", "2.0 8V FlexPower Manual", 2006, 2011, "Flex", 8.2, 11.6, 5.7, 8.1),
+    _v("Chevrolet", "Vectra", "2.0 8V FlexPower Automático", 2006, 2011, "Flex", 7.4, 10.8, 5.2, 7.6),
+    _v("Chevrolet", "Vectra GT / GTX", "2.0 8V FlexPower Manual", 2007, 2011, "Flex", 8.3, 11.5, 5.8, 8.0),
+    _v("Chevrolet", "Astra Hatch/Sedan", "1.8 / 2.0 8V Gasolina Manual", 1999, 2004, "Gasolina", 8.8, 12.1, 0.0, 0.0),
+    _v("Chevrolet", "Astra Hatch/Sedan", "2.0 8V FlexPower Manual", 2004, 2011, "Flex", 8.5, 11.8, 6.0, 8.3),
+    _v("Chevrolet", "Astra Hatch/Sedan", "2.0 8V FlexPower Automático", 2004, 2011, "Flex", 7.6, 10.9, 5.3, 7.7),
+    _v("Chevrolet", "Corsa", "1.0 / 1.4 / 1.6 Gasolina Manual", 1996, 2005, "Gasolina", 11.0, 14.0, 0.0, 0.0),
+    _v("Chevrolet", "Corsa", "1.4 / 1.8 Econo.Flex Manual", 2006, 2012, "Flex", 10.4, 13.4, 7.3, 9.4),
+    _v("Chevrolet", "Meriva", "1.4 / 1.8 Flex Manual", 2004, 2012, "Flex", 9.4, 12.2, 6.6, 8.6),
+    _v("Chevrolet", "Zafira", "2.0 8V FlexPower Manual", 2004, 2012, "Flex", 8.1, 11.0, 5.7, 7.8),
+    _v("Chevrolet", "Cobalt", "1.4 / 1.8 Flex Manual", 2012, 2020, "Flex", 11.1, 14.2, 7.7, 9.9),
+    _v("Chevrolet", "Cobalt", "1.8 8V Flex Automático", 2014, 2020, "Flex", 10.2, 13.1, 7.1, 9.2),
+    _v("Chevrolet", "Agile", "1.4 Econo.Flex Manual", 2010, 2014, "Flex", 10.5, 13.1, 7.3, 9.1),
+    _v("Chevrolet", "Montana", "1.4 Econo.Flex Manual", 2008, 2021, "Flex", 10.3, 12.6, 7.2, 8.8),
+    _v("Chevrolet", "Monza", "1.8 / 2.0 Gasolina Manual", 1988, 1996, "Gasolina", 8.3, 11.4, 0.0, 0.0),
+    _v("Chevrolet", "Kadett", "1.8 / 2.0 Gasolina Manual", 1989, 1998, "Gasolina", 8.6, 11.7, 0.0, 0.0),
+    _v("Chevrolet", "Omega", "2.0 / 2.2 / 4.1 Gasolina", 1993, 1998, "Gasolina", 7.2, 10.2, 0.0, 0.0),
+    _v("Chevrolet", "Chevette", "1.6 Gasolina Manual", 1983, 1993, "Gasolina", 9.2, 12.2, 0.0, 0.0),
+    _v("Chevrolet", "Opala", "2.5 4cil / 4.1 6cil Gasolina", 1975, 1992, "Gasolina", 6.5, 9.2, 0.0, 0.0),
+    _v("Chevrolet", "Equinox", "1.5 Turbo Gasolina Automático", 2018, 2025, "Gasolina", 9.8, 11.9, 0.0, 0.0),
+
+    # --- CITROËN & PEUGEOT CLÁSSICOS ---
+    _v("Citroën", "Xsara", "1.6 / 1.8 / 2.0 16V Gasolina Manual", 1998, 2004, "Gasolina", 9.3, 12.5, 0.0, 0.0),
+    _v("Citroën", "Xsara Picasso", "2.0 16V Gasolina Manual/AT", 2001, 2011, "Gasolina", 8.4, 11.3, 0.0, 0.0),
+    _v("Citroën", "Xsara Picasso", "1.6 16V Flex Manual", 2006, 2012, "Flex", 9.6, 12.4, 6.7, 8.7),
+    _v("Citroën", "C3", "1.4 / 1.5 / 1.6 16V Flex Manual", 2004, 2020, "Flex", 11.2, 13.8, 7.8, 9.6),
+    _v("Citroën", "C4 Hatch / Pallas", "1.6 / 2.0 16V Flex Manual", 2008, 2014, "Flex", 9.2, 12.3, 6.4, 8.6),
+    _v("Citroën", "C4 Hatch / Pallas", "2.0 16V Flex Automático", 2008, 2014, "Flex", 8.0, 11.2, 5.6, 7.8),
+    _v("Citroën", "C4 Cactus", "1.6 16V Flex Automático", 2019, 2024, "Flex", 10.6, 12.8, 7.4, 9.0),
+    _v("Citroën", "C4 Cactus", "1.6 THP Turbo Flex Automático", 2019, 2024, "Flex", 10.4, 12.6, 7.2, 8.8),
+    _v("Peugeot", "206", "1.0 / 1.4 / 1.6 Flex/Gasolina Manual", 2000, 2009, "Flex", 11.2, 13.9, 7.8, 9.7),
+    _v("Peugeot", "207", "1.4 / 1.6 16V Flex Manual", 2009, 2015, "Flex", 11.0, 13.7, 7.6, 9.5),
+    _v("Peugeot", "307", "1.6 / 2.0 16V Flex Manual", 2004, 2012, "Flex", 9.4, 12.4, 6.5, 8.7),
+    _v("Peugeot", "308", "1.6 / 2.0 16V Flex Manual/AT", 2012, 2019, "Flex", 9.3, 12.2, 6.5, 8.6),
+    _v("Peugeot", "408", "2.0 Flex / 1.6 THP Automático", 2012, 2019, "Flex", 9.1, 12.0, 6.3, 8.4),
+
+    # --- VOLKSWAGEN CLÁSSICOS & SUVS ---
+    _v("Volkswagen", "Golf", "1.6 / 2.0 Flex Manual (MK4/MK4.5)", 2002, 2013, "Flex", 9.5, 12.4, 6.6, 8.7),
+    _v("Volkswagen", "Golf", "1.4 TSI / 1.0 TSI Automático (MK7)", 2014, 2019, "Flex", 12.1, 14.8, 8.4, 10.4),
+    _v("Volkswagen", "Bora", "2.0 8V Flex/Gasolina Manual/AT", 2001, 2011, "Flex", 8.8, 11.9, 6.2, 8.4),
+    _v("Volkswagen", "Passat", "2.0 TSI Gasolina DSG", 2009, 2019, "Gasolina", 9.6, 12.8, 0.0, 0.0),
+    _v("Volkswagen", "Santana", "1.8 / 2.0 Gasolina/Álcool Manual", 1990, 2006, "Gasolina", 8.5, 11.5, 0.0, 0.0),
+    _v("Volkswagen", "Parati", "1.6 / 1.8 Flex/Gasolina Manual", 1996, 2012, "Flex", 10.2, 12.9, 7.1, 9.0),
+    _v("Volkswagen", "SpaceFox / CrossFox", "1.6 8V/16V Flex Manual", 2006, 2019, "Flex", 10.4, 12.7, 7.2, 8.9),
+    _v("Volkswagen", "Tiguan", "2.0 TSI / 1.4 TSI Automático", 2010, 2025, "Gasolina", 9.2, 11.7, 0.0, 0.0),
+    _v("Volkswagen", "Amarok", "2.0 / 3.0 V6 Diesel 4x4 AT", 2011, 2025, "Diesel", 8.8, 10.4, 0.0, 0.0),
+    _v("Volkswagen", "Fusca", "1.3 / 1.5 / 1.6 Gasolina Manual", 1970, 1996, "Gasolina", 8.8, 11.5, 0.0, 0.0),
+    _v("Volkswagen", "Kombi", "1.4 Flex / 1.6 Gasolina Manual", 1998, 2013, "Flex", 8.4, 10.4, 5.9, 7.3),
+
+    # --- FIAT CLÁSSICOS & DIVERSOS ---
+    _v("Fiat", "Siena", "1.0 / 1.4 Fire Flex Manual", 2004, 2016, "Flex", 11.2, 13.5, 7.8, 9.5),
+    _v("Fiat", "Palio Weekend", "1.4 / 1.6 / 1.8 Flex Manual", 2004, 2020, "Flex", 10.0, 12.3, 7.0, 8.6),
+    _v("Fiat", "Punto", "1.4 / 1.6 / 1.8 Flex Manual", 2008, 2017, "Flex", 10.3, 12.7, 7.2, 8.9),
+    _v("Fiat", "Stilo", "1.8 8V/16V Flex Manual", 2003, 2011, "Flex", 9.1, 12.0, 6.4, 8.4),
+    _v("Fiat", "Bravo", "1.8 16V E.torQ Flex Manual", 2011, 2016, "Flex", 9.3, 12.1, 6.5, 8.5),
+    _v("Fiat", "Linea", "1.8 16V Flex Manual/Dualogic", 2009, 2016, "Flex", 9.4, 12.3, 6.6, 8.6),
+    _v("Fiat", "Idea", "1.4 / 1.6 / 1.8 Flex Manual", 2006, 2016, "Flex", 9.8, 12.1, 6.8, 8.5),
+    _v("Fiat", "Doblò", "1.4 / 1.8 Flex Manual", 2004, 2021, "Flex", 8.9, 10.9, 6.2, 7.6),
+    _v("Fiat", "Fiorino", "1.3 / 1.4 Fire Flex Manual", 2011, 2026, "Flex", 11.2, 12.5, 7.9, 8.8),
+    _v("Fiat", "Marea", "1.8 / 2.0 / 2.4 20V Gasolina", 1999, 2007, "Gasolina", 7.8, 11.1, 0.0, 0.0),
+    _v("Fiat", "Tempra", "2.0 8V/16V Gasolina Manual", 1992, 1999, "Gasolina", 8.0, 11.0, 0.0, 0.0),
+
+    # --- FORD CLÁSSICOS & DIVERSOS ---
+    _v("Ford", "Focus Hatch/Sedan", "1.6 / 1.8 / 2.0 Zetec/Duratec (MK1)", 2001, 2008, "Gasolina", 9.3, 12.6, 0.0, 0.0),
+    _v("Ford", "Escort", "1.6 / 1.8 Zetec/AP Gasolina Manual", 1993, 2003, "Gasolina", 9.5, 12.5, 0.0, 0.0),
+    _v("Ford", "Ka", "1.0 / 1.6 Zetec Rocam Flex Manual", 2000, 2013, "Flex", 11.2, 13.5, 7.8, 9.5),
+    _v("Ford", "Edge", "3.5 V6 Gasolina AWD Automático", 2010, 2019, "Gasolina", 6.8, 9.4, 0.0, 0.0),
+
+    # --- HONDA / TOYOTA / NISSAN / RENAULT CLÁSSICOS & SUVS ---
+    _v("Honda", "Civic", "1.6 / 1.7 / 1.8 Gasolina/Flex (1996–2011)", 1996, 2011, "Flex", 9.7, 12.7, 6.7, 8.8),
+    _v("Honda", "Fit", "1.4 / 1.5 Gasolina/Flex Manual/CVT", 2004, 2014, "Flex", 11.6, 13.8, 8.1, 9.6),
+    _v("Honda", "CR-V", "2.0 16V Gasolina/Flex Automático", 2008, 2021, "Flex", 9.1, 11.4, 6.4, 8.0),
+    _v("Honda", "WR-V", "1.5 16V Flex CVT", 2018, 2022, "Flex", 11.7, 12.4, 8.1, 8.8),
+    _v("Toyota", "Corolla", "1.6 / 1.8 Gasolina/Flex (1998–2014)", 1998, 2014, "Flex", 10.1, 12.8, 7.0, 8.9),
+    _v("Toyota", "Corolla Fielder", "1.8 16V Gasolina/Flex", 2005, 2008, "Flex", 9.8, 12.5, 6.8, 8.7),
+    _v("Toyota", "Hilux SW4", "2.7 Flex / 2.8 Diesel 4x4 AT", 2016, 2026, "Diesel", 9.6, 11.2, 0.0, 0.0),
+    _v("Toyota", "RAV4", "2.0 / 2.5 Hybrid Automático", 2014, 2025, "Híbrido", 14.5, 13.5, 0.0, 0.0),
+    _v("Renault", "Clio", "1.0 / 1.6 16V Flex Manual", 2004, 2016, "Flex", 12.8, 14.9, 8.9, 10.4),
+    _v("Renault", "Mégane / Grand Tour", "1.6 / 2.0 16V Flex Manual/AT", 2007, 2013, "Flex", 9.8, 12.6, 6.8, 8.8),
+    _v("Renault", "Scénic", "1.6 / 2.0 16V Flex/Gasolina", 2000, 2010, "Flex", 9.3, 11.8, 6.5, 8.2),
+    _v("Renault", "Fluence", "2.0 16V Flex CVT", 2011, 2018, "Flex", 9.5, 12.3, 6.6, 8.6),
+    _v("Renault", "Captur", "1.6 CVT / 1.3 Turbo TCe CVT", 2018, 2023, "Flex", 10.8, 12.0, 7.5, 8.4),
+    _v("Renault", "Oroch", "1.6 / 2.0 Flex Manual", 2016, 2026, "Flex", 10.4, 11.5, 7.2, 8.0),
+    _v("Nissan", "Tiida", "1.8 16V Flex Manual/AT", 2008, 2013, "Flex", 9.9, 12.6, 6.9, 8.8),
+    _v("Nissan", "Livina", "1.6 / 1.8 Flex Manual/AT", 2010, 2014, "Flex", 10.0, 12.4, 7.0, 8.7),
+
+    # --- HYUNDAI / KIA / MITSUBISHI / PREMIUM / HÍBRIDOS ---
+    _v("Hyundai", "i30", "2.0 16V Gasolina / 1.6 / 1.8 Flex", 2009, 2016, "Gasolina", 9.4, 12.2, 0.0, 0.0),
+    _v("Hyundai", "ix35", "2.0 16V Flex Automático", 2011, 2022, "Flex", 8.8, 10.7, 6.1, 7.5),
+    _v("Hyundai", "Tucson", "2.0 16V Flex Automático", 2006, 2018, "Flex", 8.2, 10.1, 5.7, 7.1),
+    _v("Hyundai", "Azera", "3.0 / 3.3 V6 Gasolina Automático", 2008, 2017, "Gasolina", 7.4, 10.4, 0.0, 0.0),
+    _v("Hyundai", "Elantra", "1.8 / 2.0 Flex Automático", 2012, 2019, "Flex", 9.8, 12.6, 6.8, 8.8),
+    _v("Hyundai", "Santa Fe", "2.7 / 3.3 / 3.5 V6 Gasolina AT", 2008, 2019, "Gasolina", 6.9, 9.5, 0.0, 0.0),
+    _v("Kia", "Cerato", "1.6 / 2.0 Flex Automático", 2010, 2022, "Flex", 10.1, 13.0, 7.0, 9.1),
+    _v("Kia", "Soul", "1.6 16V Flex Manual/Automático", 2010, 2019, "Flex", 10.4, 12.6, 7.2, 8.8),
+    _v("Kia", "Picanto", "1.0 12V Flex Manual/Automático", 2012, 2018, "Flex", 12.6, 14.8, 8.8, 10.3),
+    _v("Mitsubishi", "Pajero TR4", "2.0 16V Flex 4x4 Manual/AT", 2007, 2015, "Flex", 7.8, 9.4, 5.4, 6.6),
+    _v("Mitsubishi", "ASX", "2.0 16V Gasolina/Flex CVT", 2011, 2021, "Flex", 9.2, 11.4, 6.4, 8.0),
+    _v("Mitsubishi", "Lancer", "2.0 16V Gasolina Manual/CVT", 2012, 2019, "Gasolina", 9.4, 12.1, 0.0, 0.0),
+    _v("Caoa Chery", "Tiggo 2 / Tiggo 3x", "1.5 / 1.0 Turbo Flex", 2019, 2023, "Flex", 10.8, 12.4, 7.5, 8.7),
+    _v("Caoa Chery", "Tiggo 8", "1.6 Turbo Gasolina DCT", 2021, 2026, "Gasolina", 9.8, 12.0, 0.0, 0.0),
+    _v("Caoa Chery", "Arrizo 6", "1.5 Turbo Flex CVT", 2021, 2026, "Flex", 10.8, 13.2, 7.5, 9.2),
+    _v("BYD", "Song Plus", "1.5 DM-i Híbrido Plug-in", 2023, 2026, "Híbrido", 15.1, 13.5, 0.0, 0.0),
+    _v("BYD", "King", "1.5 DM-i Híbrido Plug-in", 2024, 2026, "Híbrido", 16.8, 15.0, 0.0, 0.0),
+    _v("GWM", "Haval H6", "1.5 Turbo Híbrido HEV/PHEV", 2023, 2026, "Híbrido", 14.4, 12.3, 0.0, 0.0),
+    _v("BMW", "320i", "2.0 Turbo Gasolina/Flex Automático", 2013, 2026, "Flex", 10.8, 13.7, 7.5, 9.6),
+    _v("BMW", "X1", "2.0 Turbo Gasolina/Flex Automático", 2013, 2026, "Flex", 10.2, 12.6, 7.1, 8.8),
+    _v("Audi", "A3", "1.4 TFSI / 2.0 TFSI Automático", 2014, 2025, "Gasolina", 11.8, 14.6, 0.0, 0.0),
+    _v("Audi", "Q3", "1.4 TFSI / 2.0 TFSI Automático", 2014, 2025, "Gasolina", 10.2, 12.4, 0.0, 0.0),
+    _v("Mercedes-Benz", "C180", "1.6 / 1.5 Turbo Gasolina Automático", 2013, 2025, "Gasolina", 10.9, 14.1, 0.0, 0.0),
+    _v("Volvo", "XC60", "2.0 T5/T8 Gasolina/Híbrido AT", 2015, 2026, "Híbrido", 11.5, 12.8, 0.0, 0.0),
+]
 
 
 def _formatar_label_veiculo(v: Dict[str, Any]) -> str:
@@ -330,41 +448,55 @@ def classificar_perfil_manutencao(v: Dict[str, Any]) -> Dict[str, Any]:
         mult_pneu = 1.55
         mult_susp = 1.45
         mult_freio = 1.35
-    elif modelo_n in ("strada", "saveiro", "montana"):
+    elif any(k in tudo for k in ("strada", "saveiro", "montana", "fiorino", "oroch")):
         categoria = "picape_compacta"
         cat_lbl = "Picape compacta"
         mult_porte = 1.06
         mult_pneu = 1.15
         mult_susp = 1.12
         mult_freio = 1.05
-    elif modelo_n in ("toro", "ranger", "s10", "hilux", "frontier", "l200 triton", "maverick"):
+    elif any(k in tudo for k in ("toro", "ranger", "s10", "hilux", "frontier", "l200", "amarok", "maverick", "sw4")):
         categoria = "picape_media"
-        cat_lbl = "Picape média"
+        cat_lbl = "Picape / SUV grande"
         mult_porte = 1.55 if diesel else 1.38
         mult_pneu = 2.05 if diesel else 1.70
         mult_susp = 1.65 if diesel else 1.42
         mult_freio = 1.50 if diesel else 1.35
-    elif modelo_n in ("compass", "commander", "taos", "corolla cross", "corolla cross hybrid", "territory", "tiggo 5x", "tiggo 7", "eclipse cross", "sportage", "jimny sierra"):
+    elif any(k in tudo for k in ("compass", "commander", "taos", "corolla cross", "territory", "tiggo 5", "tiggo 7", "tiggo 8", "eclipse cross", "sportage", "jimny", "equinox", "tiguan", "edge", "cr-v", "rav4", "ix35", "tucson", "santa fe", "outlander", "tr4", "song plus", "haval", "xc60", "q3", "x1")):
         categoria = "suv_medio"
         cat_lbl = "SUV médio"
         mult_porte = 1.34
         mult_pneu = 1.62
         mult_susp = 1.38
         mult_freio = 1.32
-    elif modelo_n in ("ecosport", "tracker", "nivus", "t-cross", "pulse", "fastback", "creta", "hr-v", "kicks", "duster", "kardian", "renegade", "2008", "c3 aircross", "basalt", "tera"):
+    elif any(k in tudo for k in ("ecosport", "tracker", "nivus", "t-cross", "pulse", "fastback", "creta", "hr-v", "kicks", "duster", "kardian", "renegade", "2008", "c3 aircross", "basalt", "tera", "captur", "cactus", "tiggo 2", "tiggo 3", "wr-v", "asx", "soul")):
         categoria = "suv_compacto"
         cat_lbl = "SUV compacto"
         mult_porte = 1.14
         mult_pneu = 1.30
         mult_susp = 1.18
         mult_freio = 1.12
-    elif modelo_n in ("focus hatch", "focus sedan", "focus fastback", "cruze", "corolla", "corolla hybrid", "civic", "civic hybrid", "sentra", "jetta", "virtus"):
+    elif any(k in tudo for k in ("fusion", "omega", "azera", "accord", "passat", "320i", "c180", "king")):
+        categoria = "seda_grande"
+        cat_lbl = "Sedã médio/grande"
+        mult_porte = 1.38
+        mult_pneu = 1.50
+        mult_susp = 1.40
+        mult_freio = 1.32
+    elif any(k in tudo for k in ("focus", "cruze", "corolla", "civic", "sentra", "jetta", "virtus", "vectra", "astra", "xsara", "c4", "307", "308", "408", "golf", "bora", "santana", "zafira", "cobalt", "stilo", "bravo", "linea", "marea", "tempra", "monza", "kadett", "opala", "fluence", "megane", "scenic", "i30", "elantra", "cerato", "tiida", "livina", "lancer", "arrizo", "a3", "fielder")):
         categoria = "medio"
         cat_lbl = "Médio"
         mult_porte = 1.02
         mult_pneu = 1.05
         mult_susp = 1.04
         mult_freio = 1.02
+    elif any(k in tudo for k in ("kwid", "mobi", "uno", "celta", "up!", "march", "classic", "chevette", "fusca", "picanto")):
+        categoria = "subcompacto"
+        cat_lbl = "Subcompacto"
+        mult_porte = 0.80
+        mult_pneu = 0.72
+        mult_susp = 0.80
+        mult_freio = 0.82
     else:
         categoria = "compacto"
         cat_lbl = "Compacto"
@@ -377,7 +509,9 @@ def classificar_perfil_manutencao(v: Dict[str, Any]) -> Dict[str, Any]:
     mult_marca_map = {
         "fiat": 0.93,
         "chevrolet": 0.96,
+        "gm - chevrolet": 0.96,
         "volkswagen": 1.00,
+        "vw - volkswagen": 1.00,
         "renault": 0.98,
         "ford": 1.02,
         "hyundai": 1.06,
@@ -388,47 +522,61 @@ def classificar_perfil_manutencao(v: Dict[str, Any]) -> Dict[str, Any]:
         "citroen": 1.10,
         "jeep": 1.24,
         "caoa chery": 1.18,
+        "chery": 1.18,
         "kia": 1.20,
+        "kia motors": 1.20,
         "mitsubishi": 1.25,
         "suzuki": 1.24,
+        "byd": 1.25,
+        "gwm": 1.25,
+        "bmw": 1.75,
+        "audi": 1.70,
+        "mercedes-benz": 1.80,
+        "volvo": 1.75,
+        "land rover": 1.85,
+        "subaru": 1.45,
+        "dodge": 1.55,
     }
     mult_marca = mult_marca_map.get(marca_n, 1.00)
 
     # Tipo de sincronismo (corrente de comando vs correia dentada vs banhada a óleo)
     corrente_modelos = (
-        "corolla", "corolla hybrid", "corolla cross", "corolla cross hybrid",
-        "yaris hatch", "yaris sedan", "etios hatch", "hilux",
-        "civic", "civic hybrid", "fit", "city hatch", "city sedan", "hr-v",
-        "hb20", "hb20s", "creta",
-        "kicks", "versa", "march", "sentra", "frontier",
-        "kwid", "kardian",
-        "fusion", "maverick", "territory",
+        "corolla", "corolla hybrid", "corolla cross", "corolla cross hybrid", "corolla fielder",
+        "yaris hatch", "yaris sedan", "etios hatch", "hilux", "hilux sw4", "rav4",
+        "civic", "civic hybrid", "fit", "city hatch", "city sedan", "hr-v", "wr-v", "cr-v", "accord",
+        "hb20", "hb20s", "creta", "i30", "ix35", "elantra", "azera", "santa fe",
+        "kicks", "versa", "march", "sentra", "frontier", "tiida", "livina",
+        "kwid", "kardian", "fluence",
+        "fusion", "maverick", "territory", "edge",
+        "cerato", "soul", "picanto", "sportage", "sorento",
+        "asx", "lancer", "outlander", "l200 triton",
+        "320i", "x1", "c180", "xc60", "haval h6",
     )
     corrente_por_regra = (
-        modelo_n in corrente_modelos
-        or (modelo_n in ("focus hatch", "focus sedan", "focus fastback") and "2.0" in versao_n)
-        or (modelo_n in ("argo", "cronos", "pulse", "strada") and ("firefly" in versao_n or "1.0" in versao_n or "1.3" in versao_n) and "t200" not in versao_n)
-        or (modelo_n == "mobi" and "drive" in versao_n)
-        or (modelo_n in ("sandero", "logan") and "sce" in versao_n)
-        or (modelo_n == "duster" and "1.3" in versao_n)
-        or (modelo_n in ("compass", "commander", "renegade", "toro", "fastback") and ("t270" in versao_n or "2.0" in versao_n and not diesel))
-        or (modelo_n == "208" and "firefly" in versao_n)
-        or (modelo_n == "c3" and "firefly" in versao_n)
-        or (modelo_n == "ka" and "1.0" in versao_n)
-        or (modelo_n == "ecosport" and "1.5" in versao_n)
-        or (modelo_n == "l200 triton")
-        or (modelo_n == "sportage")
-        or (modelo_n == "jimny sierra")
-        or (modelo_n == "eclipse cross")
+        any(m in tudo for m in corrente_modelos)
+        or ("focus" in tudo and "2.0" in versao_n)
+        or (any(m in tudo for m in ("argo", "cronos", "pulse", "strada")) and ("firefly" in versao_n or "1.0" in versao_n or "1.3" in versao_n) and "t200" not in versao_n)
+        or ("mobi" in tudo and "drive" in versao_n)
+        or (any(m in tudo for m in ("sandero", "logan")) and "sce" in versao_n)
+        or ("duster" in tudo and "1.3" in versao_n)
+        or (any(m in tudo for m in ("compass", "commander", "renegade", "toro", "fastback")) and ("t270" in versao_n or ("2.0" in versao_n and not diesel)))
+        or ("208" in tudo and "firefly" in versao_n)
+        or ("c3" in tudo and "firefly" in versao_n)
+        or ("ka" in tudo and "1.0" in versao_n and ano_ini >= 2015)
+        or ("ecosport" in tudo and "1.5" in versao_n)
+        or ("thp" in versao_n)
+        or ("tsi" in versao_n and any(k in versao_n for k in ("1.4", "2.0", "1.8")))
+        or any(k in tudo for k in ("opala", "chevette", "fusca", "kombi"))
     )
     banhada_oleo = (
-        (modelo_n in ("onix hatch", "onix plus") and ano_ini >= 2020)
-        or modelo_n in ("tracker", "montana")
-        or (modelo_n == "ka" and "1.5" in versao_n and ano_ini >= 2019)
+        (any(m in tudo for m in ("onix hatch", "onix plus")) and ano_ini >= 2020)
+        or ("tracker" in tudo and ano_ini >= 2020)
+        or ("montana" in tudo and ano_ini >= 2023)
+        or ("ka" in tudo and "1.5" in versao_n and ano_ini >= 2019)
     )
     tem_correia_dentada = not corrente_por_regra
     if not tem_correia_dentada:
-        nota_correia = "Motor usa corrente de comando (sem troca periódica por km; apenas inspeção preventiva)."
+        nota_correia = "Motor usa corrente/engrenagem de comando (sem troca periódica por km; apenas inspeção preventiva)."
     elif banhada_oleo:
         nota_correia = "Correia dentada banhada a óleo: usar estritamente o óleo especificado no manual!"
     else:
@@ -436,15 +584,26 @@ def classificar_perfil_manutencao(v: Dict[str, Any]) -> Dict[str, Any]:
 
     # Direção elétrica vs hidráulica
     hidraulica = (
-        (modelo_n in ("focus hatch", "focus sedan") and ano_ini <= 2013)
-        or modelo_n in ("fiesta rocam", "celta", "classic", "palio", "uno", "grand siena", "gol", "voyage", "fox", "saveiro", "sandero", "logan", "duster", "s10", "hilux", "frontier", "l200 triton")
-        or (modelo_n in ("onix hatch", "prisma") and ano_ini <= 2016)
-        or (modelo_n == "ecosport" and ano_ini <= 2012)
-        or (modelo_n == "strada" and ano_ini <= 2020)
+        ("focus" in tudo and ano_ini <= 2013)
+        or any(m in tudo for m in (
+            "fiesta rocam", "celta", "classic", "palio", "uno", "grand siena", "siena",
+            "gol", "voyage", "fox", "saveiro", "parati", "santana", "bora", "spacefox",
+            "sandero", "logan", "duster", "s10", "hilux", "frontier", "l200", "amarok",
+            "vectra", "astra", "corsa", "meriva", "zafira", "agile", "monza", "kadett", "omega", "opala",
+            "xsara", "206", "207", "307", "c4", "stilo", "punto", "bravo", "linea", "idea", "doblo", "fiorino", "marea", "tempra",
+            "escort", "tucson", "pajero", "scenic", "megane",
+        ))
+        or (any(m in tudo for m in ("onix hatch", "prisma", "cobalt")) and ano_ini <= 2016)
+        or ("ecosport" in tudo and ano_ini <= 2012)
+        or ("strada" in tudo and ano_ini <= 2020)
+        or ("civic" in tudo and ano_ini <= 2011)
+        or ("corolla" in tudo and ano_ini <= 2008)
     )
-    if modelo_n == "duster" and ano_ini >= 2022:
+    if "duster" in tudo and ano_ini >= 2022:
         hidraulica = False
-    if modelo_n in ("sandero", "logan") and ano_ini >= 2020:
+    if any(m in tudo for m in ("sandero", "logan")) and ano_ini >= 2020:
+        hidraulica = False
+    if "c4 cactus" in tudo:
         hidraulica = False
     direcao_eletrica = not hidraulica
 
@@ -669,3 +828,348 @@ def estimar_manutencao_por_veiculo(
 
     pf["obs_resumo"] = f"{marca_lbl} {modelo_lbl} ({pf['resumo']})"
     return resultado, pf
+
+
+# ==============================================================================
+# INTEGRAÇÃO COM TABELA FIPE (COBRE TODOS OS MODELOS VENDIDOS NO BRASIL)
+# ==============================================================================
+_FIPE_BASE_URL = "https://parallelum.com.br/fipe/api/v1/carros"
+_FIPE_CACHE_MARCAS: Dict[str, Any] = {"ts": 0.0, "data": []}
+_FIPE_CACHE_MODELOS: Dict[str, Dict[str, Any]] = {}
+_FIPE_TTL_SEG = 86400.0
+
+# Mapa auxiliar para permitir busca direta pelo nome do modelo mesmo sem digitar a marca
+_MODELO_PARA_MARCA_FIPE: Dict[str, List[str]] = {
+    "vectra": ["gm - chevrolet"],
+    "astra": ["gm - chevrolet"],
+    "corsa": ["gm - chevrolet"],
+    "meriva": ["gm - chevrolet"],
+    "zafira": ["gm - chevrolet"],
+    "cobalt": ["gm - chevrolet"],
+    "omega": ["gm - chevrolet"],
+    "monza": ["gm - chevrolet"],
+    "kadett": ["gm - chevrolet"],
+    "opala": ["gm - chevrolet"],
+    "chevette": ["gm - chevrolet"],
+    "captiva": ["gm - chevrolet"],
+    "cruze": ["gm - chevrolet"],
+    "onix": ["gm - chevrolet"],
+    "prisma": ["gm - chevrolet"],
+    "tracker": ["gm - chevrolet"],
+    "s10": ["gm - chevrolet"],
+    "xsara": ["citroen"],
+    "picasso": ["citroen"],
+    "c3": ["citroen"],
+    "c4": ["citroen"],
+    "c5": ["citroen"],
+    "aircross": ["citroen"],
+    "206": ["peugeot"],
+    "207": ["peugeot"],
+    "208": ["peugeot"],
+    "307": ["peugeot"],
+    "308": ["peugeot"],
+    "408": ["peugeot"],
+    "3008": ["peugeot"],
+    "focus": ["ford"],
+    "fiesta": ["ford"],
+    "ka": ["ford"],
+    "ecosport": ["ford"],
+    "fusion": ["ford"],
+    "escort": ["ford"],
+    "ranger": ["ford"],
+    "golf": ["vw - volkswagen"],
+    "gol": ["vw - volkswagen"],
+    "polo": ["vw - volkswagen"],
+    "virtus": ["vw - volkswagen"],
+    "nivus": ["vw - volkswagen"],
+    "t-cross": ["vw - volkswagen"],
+    "tcross": ["vw - volkswagen"],
+    "jetta": ["vw - volkswagen"],
+    "bora": ["vw - volkswagen"],
+    "passat": ["vw - volkswagen"],
+    "santana": ["vw - volkswagen"],
+    "parati": ["vw - volkswagen"],
+    "fusca": ["vw - volkswagen"],
+    "kombi": ["vw - volkswagen"],
+    "tiguan": ["vw - volkswagen"],
+    "amarok": ["vw - volkswagen"],
+    "uno": ["fiat"],
+    "palio": ["fiat"],
+    "siena": ["fiat"],
+    "argo": ["fiat"],
+    "cronos": ["fiat"],
+    "mobi": ["fiat"],
+    "punto": ["fiat"],
+    "stilo": ["fiat"],
+    "bravo": ["fiat"],
+    "linea": ["fiat"],
+    "marea": ["fiat"],
+    "tempra": ["fiat"],
+    "toro": ["fiat"],
+    "strada": ["fiat"],
+    "pulse": ["fiat"],
+    "fastback": ["fiat"],
+    "corolla": ["toyota"],
+    "hilux": ["toyota"],
+    "yaris": ["toyota"],
+    "etios": ["toyota"],
+    "sw4": ["toyota"],
+    "rav4": ["toyota"],
+    "civic": ["honda"],
+    "fit": ["honda"],
+    "city": ["honda"],
+    "hr-v": ["honda"],
+    "hrv": ["honda"],
+    "cr-v": ["honda"],
+    "accord": ["honda"],
+    "hb20": ["hyundai"],
+    "creta": ["hyundai"],
+    "i30": ["hyundai"],
+    "ix35": ["hyundai"],
+    "tucson": ["hyundai"],
+    "azera": ["hyundai"],
+    "elantra": ["hyundai"],
+    "clio": ["renault"],
+    "sandero": ["renault"],
+    "logan": ["renault"],
+    "kwid": ["renault"],
+    "duster": ["renault"],
+    "megane": ["renault"],
+    "scenic": ["renault"],
+    "fluence": ["renault"],
+    "kicks": ["nissan"],
+    "versa": ["nissan"],
+    "sentra": ["nissan"],
+    "march": ["nissan"],
+    "tiida": ["nissan"],
+    "frontier": ["nissan"],
+    "renegade": ["jeep"],
+    "compass": ["jeep"],
+    "commander": ["jeep"],
+    "cerato": ["kia motors"],
+    "sportage": ["kia motors"],
+    "soul": ["kia motors"],
+    "pajero": ["mitsubishi"],
+    "lancer": ["mitsubishi"],
+    "asx": ["mitsubishi"],
+    "l200": ["mitsubishi"],
+    "tiggo": ["caoa chery", "chery"],
+    "arrizo": ["caoa chery", "chery"],
+    "troller": ["troller"],
+    "impreza": ["subaru"],
+    "forester": ["subaru"],
+    "legacy": ["subaru"],
+    "xc60": ["volvo"],
+    "xc40": ["volvo"],
+    "evoque": ["land rover"],
+    "discovery": ["land rover"],
+    "dolphin": ["byd"],
+    "song": ["byd"],
+    "haval": ["gwm"],
+    "320i": ["bmw"],
+    "x1": ["bmw"],
+    "a3": ["audi"],
+    "q3": ["audi"],
+    "c180": ["mercedes-benz"],
+    "journey": ["dodge"],
+}
+
+
+def _fipe_get_json(url: str, timeout: float = 2.5) -> Any:
+    req = urllib.request.Request(url, headers={"User-Agent": "CalculadoraKmCarro/1.0"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def _fipe_listar_marcas() -> List[Dict[str, str]]:
+    agora = time.time()
+    if _FIPE_CACHE_MARCAS["data"] and (agora - float(_FIPE_CACHE_MARCAS["ts"])) < _FIPE_TTL_SEG:
+        return _FIPE_CACHE_MARCAS["data"]
+    try:
+        dados = _fipe_get_json(f"{_FIPE_BASE_URL}/marcas", timeout=2.5)
+        if isinstance(dados, list) and dados:
+            _FIPE_CACHE_MARCAS["ts"] = agora
+            _FIPE_CACHE_MARCAS["data"] = dados
+            return dados
+    except Exception:
+        pass
+    return _FIPE_CACHE_MARCAS["data"] or []
+
+
+def _fipe_listar_modelos(cod_marca: str) -> List[Dict[str, Any]]:
+    agora = time.time()
+    ent = _FIPE_CACHE_MODELOS.get(cod_marca)
+    if ent and ent.get("data") and (agora - float(ent.get("ts") or 0.0)) < _FIPE_TTL_SEG:
+        return ent["data"]
+    try:
+        dados = _fipe_get_json(f"{_FIPE_BASE_URL}/marcas/{cod_marca}/modelos", timeout=2.8)
+        modelos = dados.get("modelos") if isinstance(dados, dict) else []
+        if isinstance(modelos, list) and modelos:
+            _FIPE_CACHE_MODELOS[cod_marca] = {"ts": agora, "data": modelos}
+            return modelos
+    except Exception:
+        pass
+    return (ent or {}).get("data") or []
+
+
+def _estimar_veiculo_de_fipe(marca_fipe: str, modelo_fipe: str) -> Dict[str, Any]:
+    """Cria registro compatível com estimativa realista de consumo a partir do nome FIPE."""
+    marca_limpa = re.sub(r"^(GM|VW)\s*-\s*", "", str(marca_fipe or "")).strip()
+    if str(marca_fipe or "").upper().startswith("VW"):
+        marca_limpa = "Volkswagen"
+    elif str(marca_fipe or "").upper().startswith("GM"):
+        marca_limpa = "Chevrolet"
+
+    m_norm = _norm(modelo_fipe)
+    diesel = "diesel" in m_norm or "tdi" in m_norm
+    hibrido = any(k in m_norm for k in ("hibrid", "hybrid", "hev", "phev", "dm-i", "e hev"))
+    eletrico = any(k in m_norm for k in ("eletric", "ev ", " e-", "bev")) and not hibrido
+    flex = ("flex" in m_norm) or ("totalflex" in m_norm) or ("flexpower" in m_norm) or ("hi-flex" in m_norm) or ("bi-fuel" in m_norm)
+    turbo = any(k in m_norm for k in ("turbo", "tsi", "tfsi", "thp", "tgdi", "t200", "t270", "ecoboost", "tce", "biturbo"))
+    aut = any(k in m_norm for k in ("aut", "cvt", "dsg", "dct", "tiptronic", "powershift", "s-tronic", "multitronic"))
+
+    cil_m = re.search(r"\b([1-6][.,][0-9])\b", m_norm)
+    cil = float(cil_m.group(1).replace(",", ".")) if cil_m else (2.0 if any(k in m_norm for k in ("v6", "v8")) else 1.6)
+    if "v6" in m_norm and cil < 2.5:
+        cil = 3.0
+    if "v8" in m_norm and cil < 3.5:
+        cil = 4.2
+
+    # Base urbana gasolina pela cilindrada e peso estimado
+    if hibrido:
+        cid_g, rod_g = 15.8, 14.5
+    elif eletrico:
+        cid_g, rod_g = 25.0, 22.0
+    elif diesel:
+        cid_g = 10.2 if cil <= 2.2 else 9.0
+        rod_g = 12.6 if cil <= 2.2 else 11.0
+    else:
+        if cil <= 1.05:
+            cid_g, rod_g = (12.8, 15.2) if turbo else (12.6, 14.8)
+        elif cil <= 1.45:
+            cid_g, rod_g = (11.5, 14.2) if turbo else (11.4, 13.8)
+        elif cil <= 1.65:
+            cid_g, rod_g = (10.6, 13.4) if turbo else (10.2, 13.1)
+        elif cil <= 1.85:
+            cid_g, rod_g = 9.6, 12.5
+        elif cil <= 2.25:
+            cid_g, rod_g = (9.4, 12.4) if turbo else (8.6, 11.7)
+        elif cil <= 2.85:
+            cid_g, rod_g = 7.8, 10.6
+        else:
+            cid_g, rod_g = 6.8, 9.5
+        if aut:
+            cid_g = round(cid_g * 0.93, 1)
+            rod_g = round(rod_g * 0.96, 1)
+        if any(k in m_norm for k in ("suv", "4x4", "sw4", "pajero", "compass", "tucson", "sportage", "picasso", "zafira", "duster", "captiva", "ranger", "s10", "hilux")):
+            cid_g = round(cid_g * 0.90, 1)
+            rod_g = round(rod_g * 0.89, 1)
+
+    cid_g = round(max(4.5, cid_g), 1)
+    rod_g = round(max(6.0, rod_g), 1)
+    if flex:
+        cid_e = round(cid_g * 0.70, 1)
+        rod_e = round(rod_g * 0.70, 1)
+        comb_lbl = "Flex"
+    else:
+        cid_e, rod_e = 0.0, 0.0
+        comb_lbl = "Híbrido" if hibrido else ("Elétrico" if eletrico else ("Diesel" if diesel else "Gasolina"))
+
+    nome_comp = f"{marca_limpa} {modelo_fipe}".strip()
+    return {
+        "nome": nome_comp,
+        "marca": marca_limpa,
+        "modelo": str(modelo_fipe or "").strip(),
+        "versao": str(modelo_fipe or "").strip(),
+        "ano_ini": 2012,
+        "ano_fim": 2025,
+        "combustivel": comb_lbl,
+        "cid_gas": cid_g,
+        "rod_gas": rod_g,
+        "cid_eta": cid_e,
+        "rod_eta": rod_e,
+        "fonte": "FIPE",
+    }
+
+
+def buscar_veiculos_completo(termo: str, limite: int = 15) -> List[Tuple[str, str]]:
+    """Busca primeiro na base INMETRO/local e complementa ao vivo com todos os modelos da Tabela FIPE."""
+    locais = buscar_veiculos_inmetro(termo, limite=limite)
+    q = _norm(termo)
+    if len(q) < 3 or len(locais) >= limite:
+        return locais
+
+    tokens = [t for t in q.split(" ") if t and not re.fullmatch(r"(19|20)\d{2}", t)]
+    if not tokens:
+        return locais
+
+    marcas = _fipe_listar_marcas()
+    if not marcas:
+        return locais
+
+    # Identifica quais marcas FIPE consultar (pelo nome da marca digitado ou pelo dicionário modelo->marca)
+    marcas_alvo: List[Dict[str, str]] = []
+    nomes_alvo_norm: set = set()
+    for t in tokens:
+        for kw, m_list in _MODELO_PARA_MARCA_FIPE.items():
+            if t == kw or (len(t) >= 3 and kw.startswith(t)):
+                for mn in m_list:
+                    nomes_alvo_norm.add(mn)
+
+    for m in marcas:
+        mn = _norm(m.get("nome"))
+        if any(t in mn for t in tokens if len(t) >= 3) or mn in nomes_alvo_norm:
+            marcas_alvo.append(m)
+        if len(marcas_alvo) >= 2:
+            break
+
+    if not marcas_alvo:
+        return locais
+
+    vistas = {_norm(v_nome) for _, v_nome in locais}
+    extras_fipe: List[Tuple[str, str]] = []
+    for m_obj in marcas_alvo:
+        cod_m = str(m_obj.get("codigo") or "")
+        nome_m = str(m_obj.get("nome") or "")
+        mn_clean = _norm(re.sub(r"^(GM|VW)\s*-\s*", "", nome_m))
+        modelos_m = _fipe_listar_modelos(cod_m)
+        tokens_modelo = [t for t in tokens if t not in mn_clean and not mn_clean.startswith(t)]
+        if not tokens_modelo:
+            tokens_modelo = tokens
+        for mod in modelos_m:
+            mod_nome = str(mod.get("nome") or "").strip()
+            if not mod_nome:
+                continue
+            hay_m = _norm(f"{nome_m} {mod_nome}")
+            if not all(t in hay_m for t in tokens_modelo):
+                continue
+            est = _estimar_veiculo_de_fipe(nome_m, mod_nome)
+            if _norm(est["nome"]) in vistas:
+                continue
+            vistas.add(_norm(est["nome"]))
+            lbl_f = f"[FIPE] {_formatar_label_veiculo(est)}"
+            val_f = f"__CG_FIPE__:{nome_m}||{mod_nome}"
+            extras_fipe.append((lbl_f, val_f))
+            if len(locais) + len(extras_fipe) >= limite:
+                break
+        if len(locais) + len(extras_fipe) >= limite:
+            break
+
+    return locais + extras_fipe
+
+
+def resolver_veiculo_selecionado(valor: str) -> Optional[Dict[str, Any]]:
+    s = str(valor or "").strip()
+    if not s:
+        return None
+    if s.startswith("__CG_FIPE__:"):
+        resto = s.split(":", 1)[1]
+        if "||" in resto:
+            marca_f, mod_f = resto.split("||", 1)
+            return _estimar_veiculo_de_fipe(marca_f, mod_f)
+    local = obter_veiculo_inmetro_exato(s)
+    if local is not None:
+        copia = dict(local)
+        copia.setdefault("fonte", "INMETRO")
+        return copia
+    return None
