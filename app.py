@@ -4802,21 +4802,54 @@ def main() -> None:
         v_rod = "Etanol" if km_re < km_rg else "Gasolina"
         veic_s = str(cfg_obj.get("veiculo") or "")
         km_at_v = float(cfg_obj.get("km_atual") or 0.0)
-        sig = (veic_s, round(km_at_v, 1), v_cid, v_rod)
+
+        ft_hdr = cfg_obj.get("_ficha_tecnica_ia")
+        foto_hdr = ""
+        if isinstance(ft_hdr, dict):
+            cand_f = str(ft_hdr.get("foto_principal") or "").strip()
+            if not cand_f.startswith(("http://", "https://")):
+                lista_f = ft_hdr.get("fotos") or []
+                if isinstance(lista_f, list) and lista_f and isinstance(lista_f[0], dict):
+                    cand_f = str(lista_f[0].get("url") or "").strip()
+            if cand_f.startswith(("http://", "https://")):
+                foto_hdr = cand_f
+
+        sig = (veic_s, round(km_at_v, 1), v_cid, v_rod, foto_hdr)
+        fallback_box = (
+            '<div title="Busque a Ficha Técnica para exibir a foto real do carro" '
+            'style="width:112px;height:74px;border-radius:10px;border:1px solid rgba(56,189,248,0.34);'
+            'background:rgba(15,29,60,0.75);display:flex;align-items:center;justify-content:center;font-size:2rem;flex-shrink:0;">🚗</div>'
+        )
+        if foto_hdr:
+            foto_esc = html.escape(foto_hdr)
+            foto_html = (
+                f'<a href="{foto_esc}" target="_blank" rel="noopener noreferrer" style="flex-shrink:0;display:inline-flex;">'
+                f'<img src="{foto_esc}" alt="{html.escape(veic_s)}" referrerpolicy="no-referrer" '
+                'style="width:124px;height:78px;object-fit:cover;border-radius:10px;border:1px solid rgba(56,189,248,0.45);background:#0F172A;display:block;" '
+                'onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\';" />'
+                '<div style="display:none;width:124px;height:78px;border-radius:10px;border:1px solid rgba(56,189,248,0.34);'
+                'background:rgba(15,29,60,0.75);align-items:center;justify-content:center;font-size:2rem;">🚗</div></a>'
+            )
+        else:
+            foto_html = fallback_box
+
         markup = f"""
         <div class="cg-header-card">
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
-                <div>
-                    <h1 style="margin:0;font-size:1.55rem;font-weight:800;color:#F8FAFC;line-height:1.2;">
-                        🚗 {html.escape(veic_s)}
-                    </h1>
-                    <div style="color:#94A3B8;font-size:0.92rem;margin-top:4px;">
-                        Calculadora do Preço do Km Rodado (Combustível + Manutenção + Pedágios) e Agenda de Revisões
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
+                <div style="display:flex;align-items:center;gap:14px;flex:1 1 320px;min-width:0;">
+                    {foto_html}
+                    <div style="min-width:0;">
+                        <h1 style="margin:0;font-size:1.48rem;font-weight:800;color:#F8FAFC;line-height:1.22;">
+                            {html.escape(veic_s)}
+                        </h1>
+                        <div style="color:#94A3B8;font-size:0.90rem;margin-top:4px;">
+                            Calculadora do Preço do Km Rodado (Combustível + Manutenção + Pedágios) e Agenda de Revisões
+                        </div>
                     </div>
                 </div>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                    <span class="cg-badge">🧭 {fmt_num(km_at_v, 0)} km</span>
+                <div style="display:flex;flex-direction:column;align-items:flex-end;gap:7px;flex-shrink:0;">
                     <span class="cg-badge cg-badge-green">Cidade: {v_cid} · Rodovia: {v_rod}</span>
+                    <span class="cg-badge">🧭 {fmt_num(km_at_v, 0)} km</span>
                 </div>
             </div>
         </div>
