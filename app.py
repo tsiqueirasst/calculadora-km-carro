@@ -3314,7 +3314,8 @@ def _montar_prompt_consumo_ia(
         f"para o veículo abaixo:\n"
         f"1) O NOME COMPLETO E CORRETO DO VEÍCULO (marca, modelo, carroceria, motor, válvulas, combustível, câmbio e ano/geração)\n"
         f"2) O CONSUMO OFICIAL/REAL DE COMBUSTÍVEL (km/L)\n"
-        f"3) A TABELA COMPLETA DE MANUTENÇÃO PREVENTIVA E ITENS A MONITORAR PARA POSSÍVEL TROCA\n\n"
+        f"3) A FICHA TÉCNICA COMPLETA estilo 'Carros na Web' (em `\"ficha_tecnica\"`: geral, motor, transmissão, suspensão, freios, direção, pneus, dimensões, aerodinâmica, desempenho, consumo, autonomia, equipamentos e fotos)\n"
+        f"4) A TABELA COMPLETA DE MANUTENÇÃO PREVENTIVA E ITENS A MONITORAR PARA POSSÍVEL TROCA (em `\"dados\"`)\n\n"
         f"VEÍCULO PESQUISADO: {veic_limpo}\n"
         f"{bloco_obs}\n"
         "REGRAS DE CONSUMO:\n"
@@ -3322,12 +3323,14 @@ def _montar_prompt_consumo_ia(
         "- Se for **Flex**, informe todos os 4 valores em km/L (`cidade_gas`, `rodovia_gas`, `cidade_eta`, `rodovia_eta`).\n"
         "- Se for **Gasolina / Diesel / Híbrido** (não flex), informe `cidade_gas` e `rodovia_gas` e coloque `cidade_eta` e `rodovia_eta` como `null`.\n"
         "- Use números decimais puros com ponto (ex.: 9.7, 12.9) — sem \"km/L\".\n\n"
+        "REGRAS DA FICHA TÉCNICA (`\"ficha_tecnica\"`):\n"
+        "- Pesquise prioritariamente em **carrosnaweb.com.br**, ficha técnica oficial e Tabela FIPE, preenchendo na **Etapa 1** todos os blocos (`geral`, `motor`, `transmissao`, `suspensao`, `freios`, `direcao`, `pneus`, `dimensoes`, `aerodinamica`, `desempenho`, `consumo`, `autonomia`, `equipamentos` com `\"serie\"`/`\"opcional\"`, `foto_principal`, `fotos` e `link_fonte`). Não invente valores.\n\n"
         "REGRAS DA TABELA DE MANUTENÇÃO (`\"dados\"`):\n"
         f"{bloco_modo_manut}"
         "- Pesquise preços médios reais NO BRASIL (peça de boa qualidade/OEM + mão de obra média em oficina independente, salvo se o usuário pedir compra online/peça separada nas preferências acima).\n"
         "- Respeite as características reais desse motor/ano/câmbio (viscosidade/norma/litros de óleo, velas, correia dentada vs. corrente, direção hidráulica vs. elétrica, freio tambor vs. disco, medida de pneu, bateria Ah e peças crônicas conhecidas).\n"
         "- `\"Preço (R$)\"`: número puro em reais (sem \"R$\"). `\"Intervalo (km)\"`: inteiro em km. `\"Tempo\"`: prazo curto (ex.: \"1 ano\", \"4 anos\"). `\"Observação\"`: código/especificação/marca, sintomas de troca e dica útil.\n"
-        "- Compacte cada objeto em 1 linha dentro de `\"dados\"` para não truncar. Se passar de ~35 itens, entregue em lotes de ~30 itens usando `\"paginacao\"` com `\"tem_mais\": true` e `\"proximo_recorte\"` indicando os próximos sistemas/itens (mantendo os campos de consumo já preenchidos na Etapa 1).\n"
+        "- Compacte cada objeto em 1 linha dentro de `\"dados\"` e compacte cada bloco de `\"ficha_tecnica\"` para não truncar. Se `\"dados\"` passar de ~35 itens, entregue `\"ficha_tecnica\"` + consumo + primeiro lote de ~30 itens na Etapa 1 com `\"paginacao\": {\"tem_mais\": true}` e envie os demais itens de manutenção na Etapa 2+.\n"
         "- Retorne EXCLUSIVAMENTE um bloco JSON válido dentro de ```json ... ``` (sem texto fora do JSON, sem comentários // e sem NaN).\n\n"
         "SCHEMA JSON OBRIGATÓRIO:\n"
         "```json\n"
@@ -3338,8 +3341,26 @@ def _montar_prompt_consumo_ia(
         '  "rodovia_gas": 12.9,\n'
         '  "cidade_eta": 6.5,\n'
         '  "rodovia_eta": 8.7,\n'
-        '  "fonte": "INMETRO/PBEV (ano) + referência dos preços",\n'
+        '  "fonte": "INMETRO/PBEV / Carros na Web + referência dos preços",\n'
         '  "observacao": "Resumo curto sobre versão/motor/câmbio, consumo real e principais pontos crônicos",\n'
+        '  "ficha_tecnica": {\n'
+        '    "link_fonte": "https://www.carrosnaweb.com.br/...",\n'
+        '    "foto_principal": "https://...",\n'
+        '    "fotos": [{"url": "https://...", "legenda": "Frente/Lateral"}],\n'
+        '    "geral": {"Ano": "2013", "Preço": "R$ 40.052", "Desvalorização": "-8,66%", "Propulsão": "Combustão", "Combustível": "Flex", "IPVA": "R$ 1.602", "Seguro": "Indisponível", "Revisões": "Preços não tabelados", "Procedência": "Importado", "Garantia": "3 anos", "Configuração": "Hatchback", "Porte": "Médio", "Lugares": "5", "Portas": "4", "Geração": "2", "Plataforma": "Ford C1", "Índice CNW": "1.590,40", "Ranking CNW": "8053", "Nota do leitor": "8,1", "Proteção adulto": "16,52", "Proteção infantil": "38,06"},\n'
+        '    "motor": {"Instalação": "Dianteiro", "Aspiração": "Natural", "Disposição": "Transversal", "Alimentação": "Injeção multiponto", "Cilindros": "4 em linha", "Comando de válvulas": "Duplo no cabeçote", "Cilindrada unitária": "399 cm³", "Acionamento comando": "Correia dentada", "Válvulas por cilindro": "4", "Diâmetro do cilindro": "79 mm", "Razão de compressão": "11:1", "Curso do pistão": "81,4 mm", "Deslocamento": "1596 cm³", "Potência máxima": "116 cv (A) 109 cv (G) a 5500 rpm", "Código do motor": "Sigma", "Torque máximo": "16,3 kgfm (A) 15,4 kgfm (G) a 4250 rpm", "Peso/potência": "11,12 kg/cv", "Torque específico": "10,2 kgfm/litro", "Peso/torque": "79,1 kg/kgfm", "Potência específica": "72,7 cv/litro"},\n'
+        '    "transmissao": {"Tração": "Dianteira", "Câmbio": "Manual de 5 marchas", "Código do câmbio": "IB5", "Acoplamento": "Embreagem monodisco a seco"},\n'
+        '    "suspensao": {"Dianteira": "Independente, McPherson", "Elemento elástico dianteiro": "Mola helicoidal", "Traseira": "Independente, multibraço", "Elemento elástico traseiro": "Mola helicoidal"},\n'
+        '    "freios": {"Dianteiros": "Disco ventilado", "Traseiros": "Tambor"},\n'
+        '    "direcao": {"Assistência": "Hidráulica", "Diâmetro de giro": "10,4 m"},\n'
+        '    "pneus": {"Dianteiros": "205/55 R16", "Altura do flanco dianteiro": "113 mm", "Traseiros": "205/55 R16", "Altura do flanco traseiro": "113 mm"},\n'
+        '    "dimensoes": {"Comprimento": "4337 mm", "Largura": "1840 mm", "Distância entre-eixos": "2640 mm", "Altura": "1497 mm", "Bitola dianteira": "1540 mm", "Bitola traseira": "1536 mm", "Porta-malas": "328 litros", "Tanque de combustível": "55 litros", "Peso": "1290 kg", "Carga útil": "400 kg", "Altura mínima do solo": "149 mm"},\n'
+        '    "aerodinamica": {"Área frontal (A)": "2,34 m²", "Coef. de arrasto (Cx)": "0,324", "Área frontal corrigida": "0,758 m²"},\n'
+        '    "desempenho": {"Velocidade máxima": "189 km/h", "Aceleração 0-100 km/h": "12,5 s"},\n'
+        '    "consumo": {"Urbano (A)": "6,5 km/l", "Urbano (G)": "9,7 km/l", "Rodoviário (A)": "8,7 km/l", "Rodoviário (G)": "12,9 km/l"},\n'
+        '    "autonomia": {"Urbana (A)": "358 km", "Urbana (G)": "534 km", "Rodoviária (A)": "478 km", "Rodoviária (G)": "710 km"},\n'
+        '    "equipamentos": {"seguranca": [{"nome": "Airbags frontais", "tipo": "serie"}], "conforto": [{"nome": "Ar-condicionado", "tipo": "serie"}], "infotenimento": [{"nome": "Computador de bordo", "tipo": "serie"}]}\n'
+        '  },\n'
         '  "dados": [\n'
         '    {"Item": "Óleo do motor + filtro de óleo", "Preço (R$)": 310.00, "Intervalo (km)": 10000, "Tempo": "1 ano", "Observação": "Especificação, litros, marca e dica para este carro"}\n'
         '  ],\n'
@@ -5056,6 +5077,7 @@ def main() -> None:
                         '<span class="cg-ai-badge">Ai</span>'
                         '<span>Digite o <strong>nome completo do carro</strong> para buscar <strong>TUDO de uma só vez</strong> no Google AI Studio: '
                         '<strong>nome oficial no campo Veículo</strong> + <strong>consumo (Gas./Eta.)</strong> + '
+                        '<strong>Ficha Técnica completa (+ fotos/equipamentos)</strong> + '
                         '<strong>tabela completa de manutenção e itens a monitorar</strong> (+ Agenda).</span>'
                         '</div>',
                         unsafe_allow_html=True,
@@ -5195,6 +5217,31 @@ def main() -> None:
                                         st.session_state["_agenda_col_seq"] = int(st.session_state.get("_agenda_col_seq") or 0) + 1
                                         suf_manut_c += f" · Agenda sincronizada (+{ag_novos}, {ag_pres} anotados mantidos)"
 
+                                # Atualiza também a Ficha Técnica completa (se vier ficha_tecnica ou blocos técnicos no JSON)
+                                suf_ft_c = ""
+                                ft_bruta = None
+                                if isinstance(obj_c, dict):
+                                    if isinstance(obj_c.get("ficha_tecnica"), dict):
+                                        ft_bruta = dict(obj_c["ficha_tecnica"])
+                                    elif any(isinstance(obj_c.get(k_ft), dict) for k_ft in ("geral", "motor", "transmissao", "dimensoes", "equipamentos")):
+                                        ft_bruta = {k_ft: obj_c[k_ft] for k_ft in ("geral", "motor", "transmissao", "suspensao", "freios", "direcao", "pneus", "dimensoes", "aerodinamica", "desempenho", "consumo", "autonomia", "equipamentos", "fotos", "foto_principal", "link_fonte") if k_ft in obj_c}
+                                if isinstance(ft_bruta, dict) and ft_bruta:
+                                    ft_bruta.setdefault("veiculo", nome_final_c)
+                                    ft_bruta.setdefault("fonte", res_c.get("fonte") or "Google AI Studio")
+                                    ft_bruta.setdefault("data_referencia", datetime.now().strftime("%d/%m/%Y"))
+                                    if not isinstance(ft_bruta.get("consumo_numerico"), dict):
+                                        ft_bruta["consumo_numerico"] = {
+                                            "cidade_gas": res_c.get("cid_gas"),
+                                            "rodovia_gas": res_c.get("rod_gas"),
+                                            "cidade_eta": res_c.get("cid_eta"),
+                                            "rodovia_eta": res_c.get("rod_eta"),
+                                        }
+                                    ficha_norm_c = _normalizar_ficha_tecnica_ia(ft_bruta, nome_final_c)
+                                    cfg["_ficha_tecnica_ia"] = ficha_norm_c
+                                    st.session_state["_ficha_ia_exp_aberto"] = False
+                                    st.session_state["_ficha_ia_bridge_seq"] = int(st.session_state.get("_ficha_ia_bridge_seq") or 1) + 1
+                                    suf_ft_c = " · Ficha Técnica atualizada!"
+
                                 st.session_state["_consumo_ia_bridge_seq"] = int(st.session_state.get("_consumo_ia_bridge_seq") or 1) + 1
                                 st.session_state["wseq"] += 1
                                 st.session_state["_persist_sig_local"] = ""
@@ -5204,9 +5251,9 @@ def main() -> None:
                                     f"✅ Tudo atualizado para {nome_final_c}! "
                                     f"Gas: {fmt_num(float(cfg['consumo_cidade_gas']), 1)}/{fmt_num(float(cfg['consumo_rodovia_gas']), 1)} · "
                                     f"Eta: {fmt_num(float(cfg['consumo_cidade_eta']), 1)}/{fmt_num(float(cfg['consumo_rodovia_eta']), 1)} km/L"
-                                    f"{suf_manut_c}"
+                                    f"{suf_manut_c}{suf_ft_c}"
                                 )
-                                st.toast(f"Carro, consumo e manutenção atualizados para {nome_final_c}!", icon="🚗")
+                                st.toast(f"Carro, consumo, manutenção e ficha técnica atualizados para {nome_final_c}!", icon="🚗")
                                 st.rerun()
                             except Exception as exc_c:
                                 st.error(f"Erro ao aplicar dados do carro: {exc_c}")
