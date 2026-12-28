@@ -221,9 +221,6 @@ VEICULOS_INMETRO: List[Dict[str, Any]] = [
     _v("Mitsubishi", "L200 Triton", "2.4 Diesel 4x4 Automática", 2017, 2026, "Diesel", 9.9, 11.8, 0.0, 0.0),
     _v("Mitsubishi", "Eclipse Cross", "1.5 Turbo Gasolina CVT", 2020, 2026, "Gasolina", 10.3, 11.8, 0.0, 0.0),
     _v("Kia", "Sportage", "1.6 Turbo MHEV Gasolina DCT", 2023, 2026, "Híbrido", 11.5, 12.1, 0.0, 0.0),
-    _v("Suzuki", "Jimny Sierra", "1.5 16V Gasolina Automático", 2020, 2026, "Gasolina", 9.8, 10.2, 0.0, 0.0),
-]
-    # --- CHEVROLET CLÁSSICOS & DIVERSOS ---
     _v("Chevrolet", "Vectra", "2.0 / 2.2 8V/16V Gasolina Manual", 1997, 2005, "Gasolina", 8.4, 11.8, 0.0, 0.0),
     _v("Chevrolet", "Vectra", "2.0 8V FlexPower Manual", 2006, 2011, "Flex", 8.2, 11.6, 5.7, 8.1),
     _v("Chevrolet", "Vectra", "2.0 8V FlexPower Automático", 2006, 2011, "Flex", 7.4, 10.8, 5.2, 7.6),
