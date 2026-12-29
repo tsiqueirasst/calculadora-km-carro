@@ -4202,23 +4202,6 @@ def _normalizar_ficha_tecnica_ia(obj_parsed: Any, veiculo_fallback: str = "") ->
     if (not foto_p or not cnw_res.get("link_validado")) and cnw_res.get("foto_principal"):
         foto_p = str(cnw_res["foto_principal"])
 
-    return {
-        "veiculo": veic_nm,
-        "fonte": _texto_limpo_celula(obj_parsed.get("fonte")) or "Google AI Studio",
-        "link_fonte": link_f,
-        "_link_validado": bool(cnw_res.get("link_validado")),
-        "data_referencia": _texto_limpo_celula(obj_parsed.get("data_referencia")) or datetime.now().strftime("%d/%m/%Y"),
-        "foto_principal": foto_p,
-        "fotos": fotos_clean[:12],
-        "geral": _dict_str("geral"),
-        "motor": _dict_str("motor"),
-        "transmissao": _dict_str("transmissao"),
-        "suspensao": _dict_str("suspensao"),
-        "freios": _dict_str("freios"),
-        "direcao": _dict_str("direcao"),
-        "pneus": _dict_str("pneus"),
-        "dimensoes": _dict_str("dimensoes"),
-        "aerodinamica": _dict_str("aerodinamica"),
     geral_dict = _dict_str("geral")
     fipe_hist_ia = _normalizar_fipe_historico_ia(
         obj_parsed.get("fipe_historico") or obj_parsed.get("historico_fipe") or obj_parsed.get("fipe_history"),
