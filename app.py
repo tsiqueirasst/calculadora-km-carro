@@ -1614,6 +1614,29 @@ CONFIG_PADRAO: Dict[str, Any] = {
     "notas": "bico e vela quando trocar? qual o preço?",
 }
 
+COLUNAS_MANUT_PADRAO: List[str] = ["Item", "Preço (R$)", "Intervalo (km)", "Tempo", "Observação"]
+COLUNAS_AGENDA_PADRAO: List[str] = ["Item", "Última Troca (Data)", "Km da Última Troca", "Trocar a cada (meses)", "Próxima Troca (km)", "Data / Observação"]
+
+CONFIG_NOVA_CONTA: Dict[str, Any] = {
+    "veiculo": "",
+    "km_atual": 0.0,
+    "preco_gasolina": 0.0,
+    "preco_etanol": 0.0,
+    "consumo_cidade_gas": 0.0,
+    "consumo_cidade_eta": 0.0,
+    "consumo_rodovia_gas": 0.0,
+    "consumo_rodovia_eta": 0.0,
+    "km_viagem": 0.0,
+    "pedagios": 0.0,
+    "modo_viagem": "rota",
+    "notas": "",
+    "_manut_v2_migrado": True,
+    "_manut_v3_reset_completo": True,
+    "_agenda_v2_migrado": True,
+    "_agenda_v3_migrado": True,
+    "_agenda_v4_migrado": True,
+}
+
 MANUTENCAO_PADRAO: List[Dict[str, Any]] = [
     # --- 1) Cuidados rápidos, fluidos e filtros (5.000 – 10.000 km) ---
     {"Item": "Calibragem dos pneus e checagem do estepe", "Preço (R$)": 0.00, "Intervalo (km)": 5000.0, "Tempo": "15 dias", "Observação": "Calibrar sempre com pneus frios (incluir estepe). Reduz consumo e desgaste irregular."},
@@ -2703,12 +2726,17 @@ def _render_ordenador_colunas(
 
 def inicializar_estado() -> None:
     primeira_carga = "cfg" not in st.session_state
+    conta_logada = bool(str(st.session_state.get("_auth_loaded_user_hash") or "").strip())
     if "cfg" not in st.session_state:
-        st.session_state["cfg"] = dict(CONFIG_PADRAO)
+        st.session_state["cfg"] = dict(CONFIG_NOVA_CONTA if conta_logada else CONFIG_PADRAO)
     if "df_manut" not in st.session_state:
-        st.session_state["df_manut"] = pd.DataFrame(MANUTENCAO_PADRAO)
+        st.session_state["df_manut"] = (
+            pd.DataFrame(columns=COLUNAS_MANUT_PADRAO) if conta_logada else pd.DataFrame(MANUTENCAO_PADRAO)
+        )
     if "df_agenda" not in st.session_state:
-        st.session_state["df_agenda"] = pd.DataFrame(AGENDA_PADRAO)
+        st.session_state["df_agenda"] = (
+            pd.DataFrame(columns=COLUNAS_AGENDA_PADRAO) if conta_logada else pd.DataFrame(AGENDA_PADRAO)
+        )
     if "wseq" not in st.session_state:
         st.session_state["wseq"] = 1
 
@@ -5951,6 +5979,18 @@ def main() -> None:
         else:
             foto_html = fallback_box
 
+        tem_dados_comb = (
+            float(cfg_obj.get("preco_gasolina") or 0) > 0
+            and float(cfg_obj.get("preco_etanol") or 0) > 0
+            and float(cfg_obj.get("consumo_cidade_gas") or 0) > 0
+            and float(cfg_obj.get("consumo_cidade_eta") or 0) > 0
+        )
+        badge_comb = (
+            f"Cidade: {v_cid} · Rodovia: {v_rod}"
+            if tem_dados_comb
+            else "Informe consumo e preços"
+        )
+        titulo_veic_hdr = veic_s.strip() or "Nenhum veículo cadastrado"
         markup = f"""
         <div class="cg-header-card">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
@@ -5958,7 +5998,7 @@ def main() -> None:
                     {foto_html}
                     <div style="min-width:0;">
                         <h1 style="margin:0;font-size:1.48rem;font-weight:800;color:#F8FAFC;line-height:1.22;">
-                            {html.escape(veic_s)}
+                            {html.escape(titulo_veic_hdr)}
                         </h1>
                         <div style="color:#94A3B8;font-size:0.90rem;margin-top:4px;">
                             Calculadora do Preço do Km Rodado (Combustível + Manutenção + Pedágios) e Agenda de Revisões
@@ -5966,7 +6006,7 @@ def main() -> None:
                     </div>
                 </div>
                 <div style="display:flex;flex-direction:column;align-items:flex-end;gap:7px;flex-shrink:0;">
-                    <span class="cg-badge cg-badge-green">Cidade: {v_cid} · Rodovia: {v_rod}</span>
+                    <span class="cg-badge cg-badge-green">{badge_comb}</span>
                     <span class="cg-badge">🧭 {fmt_num(km_at_v, 0)} km</span>
                 </div>
             </div>
@@ -6414,19 +6454,19 @@ def main() -> None:
             with b2_esq:
                 with st.container():
                     st.markdown('<span class="cg-pbox-host" style="display:none;"></span>', unsafe_allow_html=True)
-                    cfg["consumo_cidade_gas"] = st.number_input("Cidade Gas. (km/L)", min_value=0.1, value=float(cfg["consumo_cidade_gas"]), step=0.1, format="%.1f", key=f"inp_ccg_{wseq}")
-                    cfg["consumo_rodovia_gas"] = st.number_input("Rodovia Gas. (km/L)", min_value=0.1, value=float(cfg["consumo_rodovia_gas"]), step=0.1, format="%.1f", key=f"inp_crg_{wseq}")
+                    cfg["consumo_cidade_gas"] = st.number_input("Cidade Gas. (km/L)", min_value=0.0, value=max(0.0, float(cfg["consumo_cidade_gas"])), step=0.1, format="%.1f", key=f"inp_ccg_{wseq}")
+                    cfg["consumo_rodovia_gas"] = st.number_input("Rodovia Gas. (km/L)", min_value=0.0, value=max(0.0, float(cfg["consumo_rodovia_gas"])), step=0.1, format="%.1f", key=f"inp_crg_{wseq}")
             with b2_dir:
                 with st.container():
                     st.markdown('<span class="cg-pbox-host" style="display:none;"></span>', unsafe_allow_html=True)
-                    cfg["consumo_cidade_eta"] = st.number_input("Cidade Eta. (km/L)", min_value=0.1, value=float(cfg["consumo_cidade_eta"]), step=0.1, format="%.1f", key=f"inp_cce_{wseq}")
-                    cfg["consumo_rodovia_eta"] = st.number_input("Rodovia Eta. (km/L)", min_value=0.1, value=float(cfg["consumo_rodovia_eta"]), step=0.1, format="%.1f", key=f"inp_cre_{wseq}")
+                    cfg["consumo_cidade_eta"] = st.number_input("Cidade Eta. (km/L)", min_value=0.0, value=max(0.0, float(cfg["consumo_cidade_eta"])), step=0.1, format="%.1f", key=f"inp_cce_{wseq}")
+                    cfg["consumo_rodovia_eta"] = st.number_input("Rodovia Eta. (km/L)", min_value=0.0, value=max(0.0, float(cfg["consumo_rodovia_eta"])), step=0.1, format="%.1f", key=f"inp_cre_{wseq}")
 
             with st.container():
                 st.markdown('<span class="cg-pbox-host" style="display:none;"></span>', unsafe_allow_html=True)
                 r4_c1, r4_c2 = st.columns(2)
-                cfg["preco_gasolina"] = r4_c1.number_input("Gasolina (R$/L)", min_value=0.01, value=float(cfg["preco_gasolina"]), step=0.05, format="%.2f", key=f"inp_pgas_{wseq}")
-                cfg["preco_etanol"] = r4_c2.number_input("Etanol (R$/L)", min_value=0.01, value=float(cfg["preco_etanol"]), step=0.05, format="%.2f", key=f"inp_peta_{wseq}")
+                cfg["preco_gasolina"] = r4_c1.number_input("Gasolina (R$/L)", min_value=0.0, value=max(0.0, float(cfg["preco_gasolina"])), step=0.05, format="%.2f", key=f"inp_pgas_{wseq}")
+                cfg["preco_etanol"] = r4_c2.number_input("Etanol (R$/L)", min_value=0.0, value=max(0.0, float(cfg["preco_etanol"])), step=0.05, format="%.2f", key=f"inp_peta_{wseq}")
 
         op_modos_viagem = ["🧭 Rota por Endereço / Cidade", "✍️ Km e Pedágios manuais"]
         sync_modo_v = st.session_state.pop("_sync_modo_viagem", None)
@@ -9146,14 +9186,25 @@ def main() -> None:
                 except Exception as exc:
                     st.error(f"Erro ao ler o backup: {exc}")
 
-        if st.button("↺ Restaurar dados originais do Ford Focus 2013", use_container_width=False):
+        rb_c1, rb_c2 = st.columns([1.4, 1.4])
+        if rb_c1.button("🗑️ Zerar todos os dados (começar do zero)", use_container_width=True, key="btn_zerar_dados_conta"):
+            st.session_state["cfg"] = dict(CONFIG_NOVA_CONTA)
+            st.session_state["df_manut"] = pd.DataFrame(columns=COLUNAS_MANUT_PADRAO)
+            st.session_state["df_agenda"] = pd.DataFrame(columns=COLUNAS_AGENDA_PADRAO)
+            st.session_state["_enderecos_usuario_cache"] = {"favoritos": [], "historico": []}
+            _salvar_dados_persistidos(_montar_pacote_dados(st.session_state["cfg"]), forcar_cloud=True)
+            st.session_state["wseq"] += 1
+            st.session_state.pop("_ultimo_bkp_carro", None)
+            st.toast("Todos os dados desta conta foram zerados!", icon="🗑️")
+            st.rerun()
+        if rb_c2.button("↺ Carregar exemplo do Ford Focus 2013", use_container_width=True, key="btn_carregar_focus_exemplo"):
             st.session_state["cfg"] = dict(CONFIG_PADRAO)
             st.session_state["df_manut"] = pd.DataFrame(MANUTENCAO_PADRAO)
             st.session_state["df_agenda"] = pd.DataFrame(AGENDA_PADRAO)
             _salvar_dados_persistidos(_montar_pacote_dados(st.session_state["cfg"]), forcar_cloud=True)
             st.session_state["wseq"] += 1
             st.session_state.pop("_ultimo_bkp_carro", None)
-            st.toast("Dados restaurados para o padrão da planilha!", icon="↺")
+            st.toast("Dados de exemplo do Ford Focus 2013 carregados!", icon="↺")
             st.rerun()
 
     # Atualiza histórico de Desfazer e só reescreve o cabeçalho se algum dado dele tiver mudado
