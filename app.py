@@ -4374,6 +4374,326 @@ def _renderizar_ponte_tampermonkey_ficha(
     components.html(html_comp, height=58)
 
 
+_FIPE_V2_BASE = "https://fipe.parallelum.com.br/api/v2"
+_MESES_PT_MAP = {
+    "janeiro": 1, "fevereiro": 2, "marco": 3, "março": 3, "abril": 4,
+    "maio": 5, "junho": 6, "julho": 7, "agosto": 8, "setembro": 9,
+    "outubro": 10, "novembro": 11, "dezembro": 12,
+}
+_MESES_ABREV_PT = ["", "jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
+
+
+def _fipe_v2_get_json(url: str, timeout: float = 5.0) -> Tuple[int, Any]:
+    headers = {"User-Agent": "CalculadoraKmCarro/1.0"}
+    tok = _ler_secret_texto("FIPE_API_TOKEN")
+    if tok:
+        headers["X-Subscription-Token"] = tok
+    req = urllib.request.Request(url, headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return int(getattr(resp, "status", 200)), json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as he:
+        return int(he.code), None
+    except Exception:
+        return 0, None
+
+
+def _parse_mes_ref_fipe(txt: str) -> Optional[Tuple[int, int, str]]:
+    s = str(txt or "").strip().lower()
+    m = re.search(r"([a-zç]+)\s*(?:de\s*|/)?\s*(\d{4})", s)
+    if not m:
+        return None
+    mes_num = _MESES_PT_MAP.get(m.group(1))
+    if not mes_num:
+        return None
+    ano_num = int(m.group(2))
+    return ano_num, mes_num, f"{_MESES_ABREV_PT[mes_num]}/{str(ano_num)[-2:]}"
+
+
+@st.cache_data(ttl=86400, show_spinner=False)
+def _obter_historico_fipe_api(codigo_fipe: str, ano_modelo: int, passo_antigo: int = 6) -> Dict[str, Any]:
+    """Busca o histórico da Tabela FIPE (mensal nos últimos 12 meses + pontos históricos desde o lançamento)."""
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
+    cod_limpo = re.sub(r"[^0-9-]", "", str(codigo_fipe or "").strip())
+    if not cod_limpo or not ano_modelo:
+        return {"pontos": [], "erro": "Código FIPE ou ano não informado na Ficha Técnica.", "year_id": ""}
+
+    st_r, refs_raw = _fipe_v2_get_json(f"{_FIPE_V2_BASE}/references", timeout=6.0)
+    if st_r != 200 or not isinstance(refs_raw, list) or not refs_raw:
+        return {"pontos": [], "erro": f"Não foi possível consultar as tabelas de referência FIPE (HTTP {st_r or 'timeout'}).", "year_id": ""}
+
+    refs_validas: List[Dict[str, Any]] = []
+    for r in refs_raw:
+        if not isinstance(r, dict):
+            continue
+        parsed = _parse_mes_ref_fipe(str(r.get("month") or ""))
+        if not parsed:
+            continue
+        ano_r, mes_r, lbl_r = parsed
+        if ano_r < (int(ano_modelo) - 1):
+            continue
+        code_r = str(r.get("code") or "").strip()
+        if code_r:
+            refs_validas.append({"code": code_r, "ano": ano_r, "mes": mes_r, "label": lbl_r, "sort": (ano_r, mes_r)})
+    refs_validas.sort(key=lambda x: x["sort"])
+    if not refs_validas:
+        return {"pontos": [], "erro": "Nenhuma tabela de referência encontrada para o ano do veículo.", "year_id": ""}
+
+    st_y, years_raw = _fipe_v2_get_json(f"{_FIPE_V2_BASE}/cars/{cod_limpo}/years", timeout=6.0)
+    if st_y != 200 or not isinstance(years_raw, list) or not years_raw:
+        return {"pontos": [], "erro": f"Código FIPE `{cod_limpo}` não encontrado na API (HTTP {st_y or 'timeout'}).", "year_id": ""}
+
+    cands_ano = [y for y in years_raw if isinstance(y, dict) and str(y.get("code") or "").startswith(f"{int(ano_modelo)}-")]
+    if not cands_ano:
+        return {"pontos": [], "erro": f"Ano {ano_modelo} não encontrado para o código FIPE `{cod_limpo}`.", "year_id": ""}
+    year_obj = next((y for y in cands_ano if "flex" in str(y.get("name") or "").lower()), None) or cands_ano[0]
+    year_id = str(year_obj.get("code") or "")
+
+    # Últimos 12 meses sempre mês a mês + amostragem histórica desde o lançamento (ou mais densa se solicitado)
+    recentes = refs_validas[-12:]
+    antigas = refs_validas[:-12]
+    if passo_antigo <= 1:
+        selecionadas = list(refs_validas)
+    else:
+        escolhidas_ant: List[Dict[str, Any]] = []
+        if antigas:
+            escolhidas_ant.append(antigas[0])
+            for idx_a in range(1, len(antigas)):
+                if idx_a % passo_antigo == 0:
+                    escolhidas_ant.append(antigas[idx_a])
+        selecionadas = escolhidas_ant + recentes
+
+    # Deduplica mantendo ordem cronológica
+    vistos_codes = set()
+    refs_alvo: List[Dict[str, Any]] = []
+    for r in selecionadas:
+        if r["code"] not in vistos_codes:
+            vistos_codes.add(r["code"])
+            refs_alvo.append(r)
+
+    def _buscar_ponto(ref_item: Dict[str, Any]) -> Tuple[int, Optional[Dict[str, Any]]]:
+        url_p = f"{_FIPE_V2_BASE}/cars/{cod_limpo}/years/{year_id}?reference={ref_item['code']}"
+        st_p, resp_p = _fipe_v2_get_json(url_p, timeout=5.5)
+        if st_p == 200 and isinstance(resp_p, dict):
+            val_num = _parse_brl(resp_p.get("price"))
+            if val_num > 0:
+                return 200, {
+                    "code": ref_item["code"],
+                    "ano": ref_item["ano"],
+                    "mes": ref_item["mes"],
+                    "label": ref_item["label"],
+                    "data": f"{ref_item['ano']:04d}-{ref_item['mes']:02d}-01",
+                    "valor": float(val_num),
+                }
+        return st_p, None
+
+    pontos: List[Dict[str, Any]] = []
+    rate_limited = False
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        futs = [pool.submit(_buscar_ponto, r) for r in refs_alvo]
+        for fut in as_completed(futs):
+            st_code, pt = fut.result()
+            if st_code == 429:
+                rate_limited = True
+            elif pt is not None:
+                pontos.append(pt)
+
+    pontos.sort(key=lambda x: (int(x["ano"]), int(x["mes"])))
+    erro_msg = ""
+    if not pontos and rate_limited:
+        erro_msg = "Limite diário gratuito da API FIPE atingido (500 req/dia). Adicione `FIPE_API_TOKEN` nos Secrets ou tente amanhã."
+    elif not pontos:
+        erro_msg = "Não foi possível obter os preços históricos da Tabela FIPE agora."
+    elif rate_limited:
+        erro_msg = "Histórico parcial carregado (limite temporário da API FIPE atingido)."
+    return {"pontos": pontos, "erro": erro_msg, "year_id": year_id}
+
+
+def _renderizar_grafico_historico_fipe(ficha: Dict[str, Any], geral: Dict[str, str]) -> None:
+    cod_fipe = ""
+    for k_g, v_g in geral.items():
+        if "fipe" in str(k_g).lower() and "c" in str(k_g).lower():
+            m_cf = re.search(r"(\d{6}-\d)", str(v_g or ""))
+            if m_cf:
+                cod_fipe = m_cf.group(1)
+                break
+    if not cod_fipe:
+        for v_g in geral.values():
+            m_cf = re.search(r"\b(\d{6}-\d)\b", str(v_g or ""))
+            if m_cf:
+                cod_fipe = m_cf.group(1)
+                break
+
+    ano_mod = 0
+    ano_txt = str(geral.get("Ano") or "")
+    m_ano = re.search(r"\b(19\d{2}|20\d{2})\b", ano_txt)
+    if m_ano:
+        ano_mod = int(m_ano.group(1))
+    else:
+        m_ano_v = re.search(r"\b(19\d{2}|20\d{2})\b", str(ficha.get("veiculo") or ""))
+        if m_ano_v:
+            ano_mod = int(m_ano_v.group(1))
+
+    if not cod_fipe or not ano_mod:
+        st.caption("📈 Histórico FIPE indisponível: **Código FIPE** ou **Ano** não encontrados na Ficha Técnica.")
+        return
+
+    cache_key_fipe = f"{cod_fipe}_{ano_mod}"
+    st_key_modo = f"fipe_hist_passo_{cache_key_fipe}"
+    passo_at = int(st.session_state.get(st_key_modo) or 6)
+
+    hist_salvo = ficha.get("_fipe_historico")
+    if isinstance(hist_salvo, dict) and hist_salvo.get("key") == cache_key_fipe and hist_salvo.get("pontos") and int(hist_salvo.get("passo") or 6) <= passo_at:
+        res_fipe = hist_salvo
+    else:
+        with st.spinner(f"Buscando histórico FIPE ({cod_fipe} · {ano_mod})..."):
+            res_fipe = _obter_historico_fipe_api(cod_fipe, ano_mod, passo_antigo=passo_at)
+        if res_fipe.get("pontos"):
+            ficha["_fipe_historico"] = {
+                "key": cache_key_fipe,
+                "passo": passo_at,
+                "pontos": res_fipe["pontos"],
+                "year_id": res_fipe.get("year_id", ""),
+                "erro": res_fipe.get("erro", ""),
+            }
+
+    pontos = list(res_fipe.get("pontos") or [])
+    if not pontos:
+        st.warning(res_fipe.get("erro") or "Histórico FIPE não encontrado para este veículo.")
+        if st.button("🔄 Tentar buscar FIPE novamente", key=f"btn_retry_fipe_{cache_key_fipe}", use_container_width=True):
+            _obter_historico_fipe_api.clear()
+            ficha.pop("_fipe_historico", None)
+            st.rerun()
+        return
+
+    labels_all = [str(p["label"]) for p in pontos]
+    st_key_rng = f"fipe_hist_rng_{cache_key_fipe}"
+    def_ini = labels_all[-min(12, len(labels_all))]
+    def_fim = labels_all[-1]
+    val_rng_at = st.session_state.get(st_key_rng)
+    if not (isinstance(val_rng_at, (tuple, list)) and len(val_rng_at) == 2 and val_rng_at[0] in labels_all and val_rng_at[1] in labels_all):
+        val_rng_at = (def_ini, def_fim)
+
+    i_ini = labels_all.index(val_rng_at[0])
+    i_fim = labels_all.index(val_rng_at[1])
+    if i_ini > i_fim:
+        i_ini, i_fim = i_fim, i_ini
+    sub_pts = pontos[i_ini : i_fim + 1]
+    if not sub_pts:
+        sub_pts = pontos
+
+    xs = [p["label"] for p in sub_pts]
+    ys = [float(p["valor"]) for p in sub_pts]
+    y_min = min(ys)
+    y_max = max(ys)
+    pad_y = max(350.0, (y_max - y_min) * 0.28) if y_max > y_min else max(500.0, y_max * 0.05)
+
+    # Mostra rótulos de valor sem sobrepor (todos se <= 14 pontos, alternados se mais)
+    textos_pts: List[str] = []
+    posicoes_pts: List[str] = []
+    n_pts = len(sub_pts)
+    passo_lbl = 1 if n_pts <= 14 else max(2, math.ceil(n_pts / 10))
+    for i_p, v_p in enumerate(ys):
+        mostrar = (i_p == 0) or (i_p == n_pts - 1) or (i_p % passo_lbl == 0)
+        textos_pts.append(f"{v_p:,.0f}".replace(",", ".") if mostrar else "")
+        posicoes_pts.append("top center" if (i_p % 2 == 0) else "bottom center")
+
+    st.markdown(
+        f'<div class="ft-sec-title" style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;">'
+        f'<span>📈 Histórico Tabela FIPE</span>'
+        f'<span style="font-size:0.74rem;color:#94A3B8;font-weight:600;">Cód. {html.escape(cod_fipe)} · {ano_mod}</span>'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
+
+    fig_f = go.Figure(
+        data=[
+            go.Scatter(
+                x=xs,
+                y=ys,
+                mode="lines+markers+text",
+                line=dict(color="#689F9E", width=2.6),
+                marker=dict(size=7, color="#0A1630", line=dict(color="#689F9E", width=2.2)),
+                text=textos_pts,
+                textposition=posicoes_pts,
+                textfont=dict(size=10, color="#E2E8F0"),
+                customdata=[fmt_brl(v, 0) for v in ys],
+                hovertemplate="<b>%{x}</b><br>FIPE: <b>%{customdata}</b><extra></extra>",
+                cliponaxis=False,
+            )
+        ]
+    )
+    fig_f.update_layout(
+        template="plotly_dark",
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(15, 23, 42, 0.25)",
+        height=255,
+        margin=dict(l=8, r=12, t=22, b=36),
+        xaxis=dict(
+            showgrid=False,
+            tickangle=-35,
+            tickfont=dict(size=10, color="#94A3B8"),
+            linecolor="rgba(148,163,184,0.28)",
+        ),
+        yaxis=dict(
+            showgrid=True,
+            gridcolor="rgba(148,163,184,0.12)",
+            tickfont=dict(size=10, color="#94A3B8"),
+            tickprefix="R$ ",
+            tickformat=",.0f",
+            range=[max(0.0, y_min - pad_y), y_max + pad_y],
+            automargin=True,
+        ),
+        showlegend=False,
+        hovermode="x unified",
+    )
+    st.plotly_chart(fig_f, use_container_width=True, config={"displaylogo": False, "modeBarButtonsToRemove": ["lasso2d", "select2d"]})
+
+    # Badge de variação % no período selecionado (igual à imagem de referência)
+    v_ini, v_fim = ys[0], ys[-1]
+    var_pct = ((v_fim - v_ini) / v_ini * 100.0) if v_ini > 0 else 0.0
+    cor_var = "#4ADE80" if var_pct > 0 else ("#FB7185" if var_pct < 0 else "#94A3B8")
+    sinal_var = "+" if var_pct > 0 else ""
+    st.markdown(
+        f'<div style="text-align:center;font-size:0.90rem;margin:-4px 0 8px 0;">'
+        f'<span style="color:{cor_var};font-weight:800;">{sinal_var}{var_pct:.2f}%</span> '
+        f'<span style="color:#94A3B8;">entre <b style="color:#CBD5E1;">{html.escape(xs[0])}</b> até <b style="color:#CBD5E1;">{html.escape(xs[-1])}</b></span>'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
+
+    if len(labels_all) >= 2:
+        st.select_slider(
+            "Período da Tabela FIPE",
+            options=labels_all,
+            value=val_rng_at,
+            label_visibility="collapsed",
+            key=st_key_rng,
+        )
+
+    fc1, fc2, fc3, fc4 = st.columns([1.0, 1.0, 1.0, 1.15])
+    if fc1.button("12m", use_container_width=True, key=f"btn_fipe_12m_{cache_key_fipe}"):
+        st.session_state[st_key_rng] = (labels_all[-min(12, len(labels_all))], labels_all[-1])
+        st.rerun()
+    if fc2.button("Tudo", use_container_width=True, key=f"btn_fipe_all_{cache_key_fipe}"):
+        st.session_state[st_key_rng] = (labels_all[0], labels_all[-1])
+        st.rerun()
+    if fc3.button("Mês a mês" if passo_at > 1 else "Leve", use_container_width=True, key=f"btn_fipe_det_{cache_key_fipe}", help="Carrega todos os meses desde o lançamento (consome mais requisições gratuitas/dia da API FIPE)."):
+        st.session_state[st_key_modo] = 1 if passo_at > 1 else 6
+        ficha.pop("_fipe_historico", None)
+        st.rerun()
+    if fc4.button("🔄 Atualizar", use_container_width=True, key=f"btn_fipe_ref_{cache_key_fipe}"):
+        _obter_historico_fipe_api.clear()
+        ficha.pop("_fipe_historico", None)
+        st.rerun()
+
+    if res_fipe.get("erro"):
+        st.caption(f"⚠️ {res_fipe['erro']}")
+    else:
+        st.caption(f"Base: Tabela FIPE ({len(pontos)} pontos carregados de `{labels_all[0]}` até `{labels_all[-1]}`).")
+
+
 def _renderizar_html_ficha_tecnica(ficha: Dict[str, Any]) -> None:
     esc = lambda v: html.escape(str(v or ""))
     veic_raw_f = str(ficha.get("veiculo") or "Veículo")
@@ -4434,17 +4754,23 @@ def _renderizar_html_ficha_tecnica(ficha: Dict[str, Any]) -> None:
         f' · <a href="{esc(link_f)}" target="_blank" rel="noopener noreferrer" style="color:#38BDF8;">Abrir fonte ↗</a>'
         if link_f else ""
     )
-    st.markdown(
-        f'<div class="ft-hero">'
-        f'<div class="ft-hero-img-wrap">'
-        f'<div style="font-size:1.35rem;font-weight:800;color:#F8FAFC;line-height:1.2;">🚗 {veic_tit}</div>'
-        f'<div style="font-size:0.78rem;color:#94A3B8;margin-top:-6px;">Fonte: {fonte_txt} · {dt_ref}{link_html}</div>'
-        f'{img_html}{ratings_rows}'
-        f'</div>'
-        f'<div><div class="ft-sec-title">📋 Resumo Geral</div>{_kv_rows(geral, single=True)}</div>'
-        f'</div>',
-        unsafe_allow_html=True,
-    )
+    with st.container(border=True):
+        col_ft_esq, col_ft_dir = st.columns([1.0, 1.08], gap="medium", vertical_alignment="top")
+        with col_ft_esq:
+            st.markdown(
+                f'<div class="ft-hero-img-wrap">'
+                f'<div style="font-size:1.35rem;font-weight:800;color:#F8FAFC;line-height:1.2;">🚗 {veic_tit}</div>'
+                f'<div style="font-size:0.78rem;color:#94A3B8;margin-top:-6px;">Fonte: {fonte_txt} · {dt_ref}{link_html}</div>'
+                f'{img_html}{ratings_rows}'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
+            _renderizar_grafico_historico_fipe(ficha, geral)
+        with col_ft_dir:
+            st.markdown(
+                f'<div class="ft-sec-title">📋 Resumo Geral</div>{_kv_rows(geral, single=True)}',
+                unsafe_allow_html=True,
+            )
 
     secoes_principais = [
         ("⚙️ Motor", ficha.get("motor") or {}),
