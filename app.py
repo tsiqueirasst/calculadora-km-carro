@@ -3558,8 +3558,9 @@ def _montar_prompt_consumo_ia(
         f"para o veículo abaixo:\n"
         f"1) O NOME COMPLETO E CORRETO DO VEÍCULO (marca, modelo, carroceria, motor, válvulas, combustível, câmbio e ano/geração)\n"
         f"2) O CONSUMO OFICIAL/REAL DE COMBUSTÍVEL (km/L)\n"
-        f"3) A FICHA TÉCNICA COMPLETA estilo 'Carros na Web' (em `\"ficha_tecnica\"`: geral, motor, transmissão, suspensão, freios, direção, pneus, dimensões, aerodinâmica, desempenho, consumo, autonomia, equipamentos e fotos)\n"
-        f"4) A TABELA COMPLETA DE MANUTENÇÃO PREVENTIVA E ITENS A MONITORAR PARA POSSÍVEL TROCA (em `\"dados\"`)\n\n"
+        f"3) A FICHA TÉCNICA COMPLETA estilo 'Carros na Web' (em `\"ficha_tecnica\"`: geral com `\"Código FIPE\"`, motor, transmissão, suspensão, freios, direção, pneus, dimensões, aerodinâmica, desempenho, consumo, autonomia, equipamentos, fotos e `\"fipe_historico\"`)\n"
+        f"4) O HISTÓRICO DE PREÇOS DA TABELA FIPE (em `\"ficha_tecnica.fipe_historico\"`: desde o lançamento do carro até {hoje_str}, com os últimos 12 meses mês a mês e pontos históricos dos anos anteriores)\n"
+        f"5) A TABELA COMPLETA DE MANUTENÇÃO PREVENTIVA E ITENS A MONITORAR PARA POSSÍVEL TROCA (em `\"dados\"`)\n\n"
         f"VEÍCULO PESQUISADO: {veic_limpo}\n"
         f"{bloco_obs}\n"
         "REGRAS DE CONSUMO:\n"
@@ -3567,8 +3568,9 @@ def _montar_prompt_consumo_ia(
         "- Se for **Flex**, informe todos os 4 valores em km/L (`cidade_gas`, `rodovia_gas`, `cidade_eta`, `rodovia_eta`).\n"
         "- Se for **Gasolina / Diesel / Híbrido** (não flex), informe `cidade_gas` e `rodovia_gas` e coloque `cidade_eta` e `rodovia_eta` como `null`.\n"
         "- Use números decimais puros com ponto (ex.: 9.7, 12.9) — sem \"km/L\".\n\n"
-        "REGRAS DA FICHA TÉCNICA (`\"ficha_tecnica\"`):\n"
-        "- Pesquise prioritariamente em **carrosnaweb.com.br**, ficha técnica oficial e Tabela FIPE, preenchendo na **Etapa 1** todos os blocos (`geral`, `motor`, `transmissao`, `suspensao`, `freios`, `direcao`, `pneus`, `dimensoes`, `aerodinamica`, `desempenho`, `consumo`, `autonomia`, `equipamentos` com `\"serie\"`/`\"opcional\"`, `foto_principal`, `fotos` e `link_fonte`). Não invente valores.\n"
+        "REGRAS DA FICHA TÉCNICA E HISTÓRICO FIPE (`\"ficha_tecnica\"`):\n"
+        "- Pesquise prioritariamente em **carrosnaweb.com.br**, ficha técnica oficial e **Tabela FIPE** (incluindo `\"Código FIPE\"` ex.: `\"003281-6\"` em `geral`), preenchendo na **Etapa 1** todos os blocos (`geral`, `motor`, `transmissao`, `suspensao`, `freios`, `direcao`, `pneus`, `dimensoes`, `aerodinamica`, `desempenho`, `consumo`, `autonomia`, `equipamentos` com `\"serie\"`/`\"opcional\"`, `foto_principal`, `fotos`, `link_fonte` e `fipe_historico`). Não invente valores.\n"
+        "- Em `\"fipe_historico\"`, retorne uma lista cronológica (do mês mais antigo desde o lançamento até o mês atual) de objetos compactos `{\"mes\": \"ago/12\", \"valor\": 54900}`, trazendo os **últimos 12 meses mês a mês** e ao menos 2 pontos por ano (jan e jul) dos anos anteriores encontrados na pesquisa (ex.: Tabela FIPE, Fipe Histórico, Carros na Web, Tabela FIPE Brasil, Mobiauto). Use número inteiro/decimal puro em `valor` (sem `R$`).\n"
         "- ATENÇÃO sobre `\"link_fonte\"`: NUNCA use o número do \"Ranking CNW\" (ex.: 8053) como `codigo=` em `fichadetalhe.asp?codigo=...` — são números diferentes! Só preencha `\"link_fonte\"` se tiver visto a URL exata nos resultados da busca; caso contrário deixe `\"\"` (o app localiza o link oficial automaticamente).\n\n"
         "REGRAS DA TABELA DE MANUTENÇÃO (`\"dados\"`):\n"
         f"{bloco_modo_manut}"
@@ -3592,7 +3594,7 @@ def _montar_prompt_consumo_ia(
         '    "link_fonte": "https://www.carrosnaweb.com.br/...",\n'
         '    "foto_principal": "https://...",\n'
         '    "fotos": [{"url": "https://...", "legenda": "Frente/Lateral"}],\n'
-        '    "geral": {"Ano": "2013", "Preço": "R$ 40.052", "Desvalorização": "-8,66%", "Propulsão": "Combustão", "Combustível": "Flex", "IPVA": "R$ 1.602", "Seguro": "Indisponível", "Revisões": "Preços não tabelados", "Procedência": "Importado", "Garantia": "3 anos", "Configuração": "Hatchback", "Porte": "Médio", "Lugares": "5", "Portas": "4", "Geração": "2", "Plataforma": "Ford C1", "Índice CNW": "1.590,40", "Ranking CNW": "8053", "Nota do leitor": "8,1", "Proteção adulto": "16,52", "Proteção infantil": "38,06"},\n'
+        '    "geral": {"Ano": "2013", "Preço": "R$ 40.052", "Desvalorização": "-8,66%", "Propulsão": "Combustão", "Combustível": "Flex", "IPVA": "R$ 1.602", "Seguro": "Indisponível", "Revisões": "Preços não tabelados", "Procedência": "Importado", "Garantia": "3 anos", "Configuração": "Hatchback", "Porte": "Médio", "Lugares": "5", "Portas": "4", "Geração": "2", "Plataforma": "Ford C1", "Índice CNW": "1.590,40", "Ranking CNW": "8053", "Código FIPE": "003281-6", "Nota do leitor": "8,1", "Proteção adulto": "16,52", "Proteção infantil": "38,06"},\n'
         '    "motor": {"Instalação": "Dianteiro", "Aspiração": "Natural", "Disposição": "Transversal", "Alimentação": "Injeção multiponto", "Cilindros": "4 em linha", "Comando de válvulas": "Duplo no cabeçote", "Cilindrada unitária": "399 cm³", "Acionamento comando": "Correia dentada", "Válvulas por cilindro": "4", "Diâmetro do cilindro": "79 mm", "Razão de compressão": "11:1", "Curso do pistão": "81,4 mm", "Deslocamento": "1596 cm³", "Potência máxima": "116 cv (A) 109 cv (G) a 5500 rpm", "Código do motor": "Sigma", "Torque máximo": "16,3 kgfm (A) 15,4 kgfm (G) a 4250 rpm", "Peso/potência": "11,12 kg/cv", "Torque específico": "10,2 kgfm/litro", "Peso/torque": "79,1 kg/kgfm", "Potência específica": "72,7 cv/litro"},\n'
         '    "transmissao": {"Tração": "Dianteira", "Câmbio": "Manual de 5 marchas", "Código do câmbio": "IB5", "Acoplamento": "Embreagem monodisco a seco"},\n'
         '    "suspensao": {"Dianteira": "Independente, McPherson", "Elemento elástico dianteiro": "Mola helicoidal", "Traseira": "Independente, multibraço", "Elemento elástico traseiro": "Mola helicoidal"},\n'
@@ -3604,7 +3606,8 @@ def _montar_prompt_consumo_ia(
         '    "desempenho": {"Velocidade máxima": "189 km/h", "Aceleração 0-100 km/h": "12,5 s"},\n'
         '    "consumo": {"Urbano (A)": "6,5 km/l", "Urbano (G)": "9,7 km/l", "Rodoviário (A)": "8,7 km/l", "Rodoviário (G)": "12,9 km/l"},\n'
         '    "autonomia": {"Urbana (A)": "358 km", "Urbana (G)": "534 km", "Rodoviária (A)": "478 km", "Rodoviária (G)": "710 km"},\n'
-        '    "equipamentos": {"seguranca": [{"nome": "Airbags frontais", "tipo": "serie"}], "conforto": [{"nome": "Ar-condicionado", "tipo": "serie"}], "infotenimento": [{"nome": "Computador de bordo", "tipo": "serie"}]}\n'
+        '    "equipamentos": {"seguranca": [{"nome": "Airbags frontais", "tipo": "serie"}], "conforto": [{"nome": "Ar-condicionado", "tipo": "serie"}], "infotenimento": [{"nome": "Computador de bordo", "tipo": "serie"}]},\n'
+        '    "fipe_historico": [{"mes": "ago/12", "valor": 54900}, {"mes": "jan/26", "valor": 40866}, {"mes": "dez/26", "valor": 41316}]\n'
         '  },\n'
         '  "dados": [\n'
         '    {"Item": "Óleo do motor + filtro de óleo", "Preço (R$)": 310.00, "Intervalo (km)": 10000, "Tempo": "1 ano", "Observação": "Especificação, litros, marca e dica para este carro"}\n'
@@ -3882,7 +3885,8 @@ def _montar_prompt_ficha_tecnica_ia(veiculo_nome: str, obs_extra: str = "") -> s
         "3. Em `\"equipamentos\"`, classifique cada item como `\"serie\"` (equipamento de série) ou `\"opcional\"`.\n"
         "4. Em `\"fotos\"`, inclua URLs diretas reais e públicas (começando com `https://`) encontradas na pesquisa. Se não tiver certeza absoluta da URL exata de `fichadetalhe.asp?codigo=...`, deixe `\"link_fonte\": \"\"` (NUNCA use o 'Ranking CNW' no lugar de `codigo=`, o app resolve automaticamente).\n"
         "5. Em `\"consumo_numerico\"`, informe os números decimais puros (ex.: 9.7, 12.9) — ou `null` para etanol se não for flex.\n"
-        "6. Retorne EXCLUSIVAMENTE um bloco JSON válido dentro de ```json ... ``` (sem texto fora do JSON e sem comentários //).\n\n"
+        "6. Em `\"fipe_historico\"`, inclua a evolução REAL da Tabela FIPE deste carro desde o lançamento até hoje (últimos 12 meses mês a mês + pontos históricos dos anos anteriores, ex.: jan e jul de cada ano), no formato compacto `{\"mes\": \"ago/12\", \"valor\": 54900}`. Informe também `\"Código FIPE\"` em `\"geral\"`.\n"
+        "7. Retorne EXCLUSIVAMENTE um bloco JSON válido dentro de ```json ... ``` (sem texto fora do JSON e sem comentários //).\n\n"
         "SCHEMA JSON OBRIGATÓRIO:\n"
         "```json\n"
         "{\n"
@@ -3898,7 +3902,7 @@ def _montar_prompt_ficha_tecnica_ia(veiculo_nome: str, obs_extra: str = "") -> s
         '    "Revisões": "Preços não tabelados", "Procedência": "Importado", "Garantia": "3 anos",\n'
         '    "Configuração": "Hatchback", "Porte": "Médio", "Lugares": "5", "Portas": "4",\n'
         '    "Geração": "2", "Plataforma": "Ford C1", "Índice CNW": "1.590,40", "Ranking CNW": "8053",\n'
-        '    "Nota do leitor": "8,1", "Proteção adulto": "16,52", "Proteção infantil": "38,06"\n'
+        '    "Código FIPE": "003281-6", "Nota do leitor": "8,1", "Proteção adulto": "16,52", "Proteção infantil": "38,06"\n'
         '  },\n'
         '  "motor": {\n'
         '    "Instalação": "Dianteiro", "Aspiração": "Natural", "Disposição": "Transversal", "Alimentação": "Injeção multiponto",\n'
@@ -3928,7 +3932,10 @@ def _montar_prompt_ficha_tecnica_ia(veiculo_nome: str, obs_extra: str = "") -> s
         '    "seguranca": [{"nome": "Airbags frontais", "tipo": "serie"}],\n'
         '    "conforto": [{"nome": "Ar-condicionado", "tipo": "serie"}],\n'
         '    "infotenimento": [{"nome": "Computador de bordo", "tipo": "serie"}]\n'
-        '  }\n'
+        '  },\n'
+        '  "fipe_historico": [\n'
+        '    {"mes": "ago/12", "valor": 54900}, {"mes": "jan/26", "valor": 40866}, {"mes": "dez/26", "valor": 41316}\n'
+        '  ]\n'
         "}\n"
         "```"
     )
@@ -4212,6 +4219,29 @@ def _normalizar_ficha_tecnica_ia(obj_parsed: Any, veiculo_fallback: str = "") ->
         "pneus": _dict_str("pneus"),
         "dimensoes": _dict_str("dimensoes"),
         "aerodinamica": _dict_str("aerodinamica"),
+    geral_dict = _dict_str("geral")
+    fipe_hist_ia = _normalizar_fipe_historico_ia(
+        obj_parsed.get("fipe_historico") or obj_parsed.get("historico_fipe") or obj_parsed.get("fipe_history"),
+        geral_dict,
+        veic_nm,
+    )
+    resultado_ft: Dict[str, Any] = {
+        "veiculo": veic_nm,
+        "fonte": _texto_limpo_celula(obj_parsed.get("fonte")) or "Google AI Studio",
+        "link_fonte": link_f,
+        "_link_validado": bool(cnw_res.get("link_validado")),
+        "data_referencia": _texto_limpo_celula(obj_parsed.get("data_referencia")) or datetime.now().strftime("%d/%m/%Y"),
+        "foto_principal": foto_p,
+        "fotos": fotos_clean[:12],
+        "geral": geral_dict,
+        "motor": _dict_str("motor"),
+        "transmissao": _dict_str("transmissao"),
+        "suspensao": _dict_str("suspensao"),
+        "freios": _dict_str("freios"),
+        "direcao": _dict_str("direcao"),
+        "pneus": _dict_str("pneus"),
+        "dimensoes": _dict_str("dimensoes"),
+        "aerodinamica": _dict_str("aerodinamica"),
         "desempenho": _dict_str("desempenho"),
         "consumo": _dict_str("consumo"),
         "consumo_numerico": cons_num,
@@ -4221,6 +4251,104 @@ def _normalizar_ficha_tecnica_ia(obj_parsed: Any, veiculo_fallback: str = "") ->
             "conforto": _lista_eq("conforto"),
             "infotenimento": _lista_eq("infotenimento"),
         },
+    }
+    if fipe_hist_ia is not None:
+        resultado_ft["_fipe_historico"] = fipe_hist_ia
+    return resultado_ft
+
+
+def _normalizar_fipe_historico_ia(raw_hist: Any, geral: Dict[str, str], veiculo_nome: str) -> Optional[Dict[str, Any]]:
+    if not isinstance(raw_hist, list) or not raw_hist:
+        return None
+    meses_abrev = ["", "jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
+    abrev_map = {ab: i for i, ab in enumerate(meses_abrev) if ab}
+    nomes_map = {
+        "janeiro": 1, "fevereiro": 2, "marco": 3, "março": 3, "abril": 4,
+        "maio": 5, "junho": 6, "julho": 7, "agosto": 8, "setembro": 9,
+        "outubro": 10, "novembro": 11, "dezembro": 12,
+        "jan": 1, "feb": 2, "fev": 2, "mar": 3, "apr": 4, "abr": 4,
+        "may": 5, "mai": 5, "jun": 6, "jul": 7, "aug": 8, "ago": 8,
+        "sep": 9, "set": 9, "oct": 10, "out": 10, "nov": 11, "dec": 12, "dez": 12,
+    }
+
+    def _parse_data_fipe(item: Any) -> Optional[Tuple[int, int, str]]:
+        if isinstance(item, dict):
+            a_raw = item.get("ano") or item.get("year")
+            m_raw = item.get("mes_num") or (item.get("mes") if isinstance(item.get("mes"), (int, float)) else None)
+            if a_raw and m_raw:
+                try:
+                    ai, mi = int(float(a_raw)), int(float(m_raw))
+                    if 1995 <= ai <= 2100 and 1 <= mi <= 12:
+                        return ai, mi, f"{meses_abrev[mi]}/{str(ai)[-2:]}"
+                except Exception:
+                    pass
+            s = str(item.get("mes") or item.get("data") or item.get("periodo") or item.get("label") or "").strip().lower()
+        elif isinstance(item, (list, tuple)) and len(item) >= 2:
+            s = str(item[0] or "").strip().lower()
+        else:
+            return None
+
+        m1 = re.match(r"^(\d{4})[-/](\d{1,2})(?:[-/]\d{1,2})?$", s)
+        if m1:
+            ai, mi = int(m1.group(1)), int(m1.group(2))
+            if 1995 <= ai <= 2100 and 1 <= mi <= 12:
+                return ai, mi, f"{meses_abrev[mi]}/{str(ai)[-2:]}"
+        m2 = re.match(r"^(\d{1,2})[-/](\d{2,4})$", s)
+        if m2:
+            mi, yi = int(m2.group(1)), int(m2.group(2))
+            ai = (2000 + yi if yi <= 50 else 1900 + yi) if yi < 100 else yi
+            if 1995 <= ai <= 2100 and 1 <= mi <= 12:
+                return ai, mi, f"{meses_abrev[mi]}/{str(ai)[-2:]}"
+        m3 = re.search(r"([a-zç]{3,12})\s*(?:de\s*|/|-|\s)\s*(\d{2,4})", s)
+        if m3:
+            mi = nomes_map.get(m3.group(1)) or abrev_map.get(m3.group(1)[:3])
+            yi = int(m3.group(2))
+            ai = (2000 + yi if yi <= 50 else 1900 + yi) if yi < 100 else yi
+            if mi and 1995 <= ai <= 2100 and 1 <= mi <= 12:
+                return ai, mi, f"{meses_abrev[mi]}/{str(ai)[-2:]}"
+        return None
+
+    por_data: Dict[Tuple[int, int], Dict[str, Any]] = {}
+    for el in raw_hist:
+        dt_p = _parse_data_fipe(el)
+        if not dt_p:
+            continue
+        ai, mi, lbl = dt_p
+        val_raw = (
+            el.get("valor") if el.get("valor") is not None else (
+                el.get("preco") if el.get("preco") is not None else (
+                    el.get("price") if el.get("price") is not None else el.get("value")
+                )
+            )
+        ) if isinstance(el, dict) else (el[1] if isinstance(el, (list, tuple)) and len(el) >= 2 else None)
+        v_num = _parse_brl(val_raw)
+        if v_num > 0:
+            por_data[(ai, mi)] = {
+                "code": "", "ano": ai, "mes": mi, "label": lbl,
+                "data": f"{ai:04d}-{mi:02d}-01", "valor": float(v_num),
+            }
+    if not por_data:
+        return None
+
+    pontos = [por_data[k] for k in sorted(por_data.keys())]
+    cod_fipe = ""
+    for v_g in (geral or {}).values():
+        m_cf = re.search(r"\b(\d{6}-\d)\b", str(v_g or ""))
+        if m_cf:
+            cod_fipe = m_cf.group(1)
+            break
+    ano_mod = 0
+    m_ano = re.search(r"\b(19\d{2}|20\d{2})\b", f"{(geral or {}).get('Ano', '')} {veiculo_nome}")
+    if m_ano:
+        ano_mod = int(m_ano.group(1))
+    return {
+        "v": 2,
+        "key": f"{cod_fipe}_{ano_mod}" if (cod_fipe and ano_mod) else f"ia_{len(pontos)}",
+        "passo": 1,
+        "pontos": pontos,
+        "year_id": "",
+        "fonte": "Google AI Studio (Tabela FIPE)",
+        "erro": "",
     }
 
 
@@ -4671,12 +4799,13 @@ def _renderizar_grafico_historico_fipe(ficha: Dict[str, Any], geral: Dict[str, s
     passo_at = int(st.session_state.get(st_key_modo) or 6)
 
     hist_salvo = ficha.get("_fipe_historico")
+    eh_fonte_ia = isinstance(hist_salvo, dict) and ("ai studio" in str(hist_salvo.get("fonte") or "").lower() or "ia" in str(hist_salvo.get("fonte") or "").lower())
     cache_ok = (
         isinstance(hist_salvo, dict)
         and hist_salvo.get("v") == 2
-        and hist_salvo.get("key") == cache_key_fipe
-        and len(hist_salvo.get("pontos") or []) >= 6
-        and int(hist_salvo.get("passo") or 6) <= passo_at
+        and (eh_fonte_ia or hist_salvo.get("key") == cache_key_fipe)
+        and len(hist_salvo.get("pontos") or []) >= (2 if eh_fonte_ia else 6)
+        and (eh_fonte_ia or int(hist_salvo.get("passo") or 6) <= passo_at)
     )
     if cache_ok:
         res_fipe = hist_salvo
@@ -6993,6 +7122,8 @@ def main() -> None:
                                     elif any(isinstance(obj_c.get(k_ft), dict) for k_ft in ("geral", "motor", "transmissao", "dimensoes", "equipamentos")):
                                         ft_bruta = {k_ft: obj_c[k_ft] for k_ft in ("geral", "motor", "transmissao", "suspensao", "freios", "direcao", "pneus", "dimensoes", "aerodinamica", "desempenho", "consumo", "autonomia", "equipamentos", "fotos", "foto_principal", "link_fonte") if k_ft in obj_c}
                                 if isinstance(ft_bruta, dict) and ft_bruta:
+                                    if isinstance(obj_c, dict) and "fipe_historico" not in ft_bruta and isinstance(obj_c.get("fipe_historico"), list):
+                                        ft_bruta["fipe_historico"] = obj_c["fipe_historico"]
                                     ft_bruta.setdefault("veiculo", nome_final_c)
                                     ft_bruta.setdefault("fonte", res_c.get("fonte") or "Google AI Studio")
                                     ft_bruta.setdefault("data_referencia", datetime.now().strftime("%d/%m/%Y"))
@@ -7007,7 +7138,14 @@ def main() -> None:
                                     cfg["_ficha_tecnica_ia"] = ficha_norm_c
                                     st.session_state["_ficha_ia_exp_aberto"] = False
                                     st.session_state["_ficha_ia_bridge_seq"] = int(st.session_state.get("_ficha_ia_bridge_seq") or 1) + 1
-                                    suf_ft_c = " · Ficha Técnica atualizada!"
+                                    qtd_fh_c = len(((ficha_norm_c.get("_fipe_historico") or {}).get("pontos")) or [])
+                                    suf_ft_c = f" · Ficha Técnica atualizada!" + (f" (FIPE: {qtd_fh_c} pontos)" if qtd_fh_c else "")
+                                elif isinstance(obj_c, dict) and isinstance(obj_c.get("fipe_historico"), list) and isinstance(cfg.get("_ficha_tecnica_ia"), dict):
+                                    _ft_at = cfg["_ficha_tecnica_ia"]
+                                    _fh_only = _normalizar_fipe_historico_ia(obj_c["fipe_historico"], dict(_ft_at.get("geral") or {}), nome_final_c)
+                                    if _fh_only is not None:
+                                        _ft_at["_fipe_historico"] = _fh_only
+                                        suf_ft_c = f" · Histórico FIPE atualizado ({len(_fh_only['pontos'])} pontos)!"
 
                                 st.session_state["_consumo_ia_bridge_seq"] = int(st.session_state.get("_consumo_ia_bridge_seq") or 1) + 1
                                 st.session_state["wseq"] += 1
