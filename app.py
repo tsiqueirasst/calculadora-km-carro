@@ -503,22 +503,58 @@ CSS_GLOBAL = """
         box-shadow: none !important;
         box-sizing: border-box !important;
     }
-    html body:not(#_cg) [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .cg-fipe-card-host) div[data-testid="stElementContainer"]:has(div[data-testid="stPlotlyChart"]) {
-        overflow: hidden !important;
-    }
-    html body:not(#_cg) [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .cg-fipe-card-host) div[data-testid="stPlotlyChart"] {
-        overflow-x: auto !important;
-        overflow-y: hidden !important;
-        scrollbar-width: thin;
-        scrollbar-color: #38BDF8 rgba(11, 25, 51, 0.9);
+    html body:not(#_cg) [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .cg-fipe-card-host) div[data-testid="stElementContainer"]:has(div[data-testid="stPlotlyChart"]),
+    html body:not(#_cg) [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .cg-fipe-card-host) div[data-testid="stPlotlyChart"],
+    html body:not(#_cg) [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .cg-fipe-card-host) div[data-testid="stPlotlyChart"] .js-plotly-plot,
+    html body:not(#_cg) [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .cg-fipe-card-host) div[data-testid="stPlotlyChart"] .plot-container,
+    html body:not(#_cg) [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .cg-fipe-card-host) div[data-testid="stPlotlyChart"] .svg-container,
+    html body:not(#_cg) [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .cg-fipe-card-host) div[data-testid="stPlotlyChart"] .modebar-container,
+    html body:not(#_cg) [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .cg-fipe-card-host) div[data-testid="stPlotlyChart"] .modebar,
+    html body:not(#_cg) [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .cg-fipe-card-host) [data-testid="stElementToolbar"] {
+        overflow: visible !important;
     }
     html body:not(#_cg) [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .cg-fipe-card-host) div[data-testid="stPlotlyChart"] {
         border: 1px solid rgba(56, 189, 248, 0.20) !important;
         border-radius: 10px !important;
         background: rgba(5, 14, 32, 0.52) !important;
-        padding: 6px 10px 4px 6px !important;
+        padding: 8px 18px 6px 8px !important;
         box-sizing: border-box !important;
         position: relative !important;
+    }
+    html body:not(#_cg) [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .cg-fipe-scroll-host) div[data-testid="stPlotlyChart"] {
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        scrollbar-width: thin;
+        scrollbar-color: #38BDF8 rgba(11, 25, 51, 0.9);
+    }
+    html body:not(#_cg) [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .cg-fipe-card-host) div[data-testid="stPlotlyChart"] .modebar-container {
+        left: auto !important;
+        right: 8px !important;
+        top: 2px !important;
+        width: auto !important;
+        max-width: none !important;
+        z-index: 25 !important;
+    }
+    html body:not(#_cg) [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .cg-fipe-card-host) div[data-testid="stPlotlyChart"] .modebar {
+        position: relative !important;
+        right: 0 !important;
+        left: auto !important;
+        display: inline-flex !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        white-space: nowrap !important;
+        width: auto !important;
+        max-width: none !important;
+    }
+    html body:not(#_cg) [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .cg-fipe-card-host) div[data-testid="stPlotlyChart"] .modebar-group {
+        display: inline-flex !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+    }
+    html body:not(#_cg) [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .cg-fipe-card-host) div[data-testid="stPlotlyChart"] .modebar-btn[data-title]:last-child::after {
+        left: auto !important;
+        right: 0 !important;
+        transform: none !important;
     }
     .cg-fipe-fs-btn {
         background: rgba(15, 33, 74, 0.85);
@@ -4777,6 +4813,8 @@ def _renderizar_grafico_historico_fipe(ficha: Dict[str, Any], geral: Dict[str, s
                 posicoes_pts.append("top center" if (i_p % 2 == 0 or n_pts <= 3) else "bottom center")
 
         usar_scroll_largura = bool(mostrar_todos_vals and n_pts > 22)
+        if usar_scroll_largura:
+            st.markdown('<span class="cg-fipe-scroll-host" style="display:none;"></span>', unsafe_allow_html=True)
         fig_f = go.Figure(
             data=[
                 go.Scatter(
@@ -4799,7 +4837,7 @@ def _renderizar_grafico_historico_fipe(ficha: Dict[str, Any], geral: Dict[str, s
             paper_bgcolor="rgba(0,0,0,0)",
             plot_bgcolor="rgba(0,0,0,0)",
             height=430,
-            margin=dict(l=12, r=28, t=34, b=52 if (n_pts > 16 or usar_scroll_largura) else 38),
+            margin=dict(l=12, r=36, t=40, b=52 if (n_pts > 16 or usar_scroll_largura) else 38),
             xaxis=dict(
                 showgrid=False,
                 tickangle=0 if n_pts <= 14 else (-45 if usar_scroll_largura else -35),
