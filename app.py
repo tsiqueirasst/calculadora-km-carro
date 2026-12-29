@@ -5785,11 +5785,89 @@ def _modal_trocar_senha(usr_atual: Dict[str, str]) -> None:
                     st.error(f"Erro ao salvar senha: {err_sv}")
 
 
+def _auth_instalar_skip_olho_senha_js() -> None:
+    """Faz a tecla Tab pular o botão de mostrar/ocultar senha (olho) e ir direto ao próximo campo."""
+    components.html(
+        """
+        <script>
+        (function () {
+          try {
+            var pWin = window.parent;
+            var pDoc = pWin && pWin.document;
+            if (!pWin || !pDoc || pWin.__ckmPwdTabGuardV1) return;
+            pWin.__ckmPwdTabGuardV1 = true;
+
+            function isPwdEyeBtn(btn) {
+              if (!btn || btn.tagName !== 'BUTTON') return false;
+              var wrap = btn.closest('div[data-baseweb="input"]');
+              var stInp = btn.closest('div[data-testid="stTextInput"]');
+              if (!wrap || !stInp) return false;
+              var lbl = ((btn.getAttribute('aria-label') || '') + ' ' + (btn.getAttribute('title') || '') + ' ' + (btn.getAttribute('data-testid') || '')).toLowerCase();
+              if (/password|senha|show|hide|mostrar|ocultar/.test(lbl)) return true;
+              return !!wrap.querySelector('input[type="password"]');
+            }
+
+            function limparTabIndexOlho(root) {
+              var scope = root && root.querySelectorAll ? root : pDoc;
+              var btns = scope.querySelectorAll('div[data-testid="stTextInput"] div[data-baseweb="input"] button');
+              for (var i = 0; i < btns.length; i++) {
+                var b = btns[i];
+                if (isPwdEyeBtn(b) && b.getAttribute('tabindex') !== '-1') {
+                  b.setAttribute('tabindex', '-1');
+                }
+              }
+            }
+
+            limparTabIndexOlho(pDoc);
+            if (pWin.MutationObserver) {
+              var obs = new pWin.MutationObserver(function () {
+                limparTabIndexOlho(pDoc);
+              });
+              obs.observe(pDoc.body, { childList: true, subtree: true });
+            }
+
+            pDoc.addEventListener('keydown', function (ev) {
+              if (ev.key !== 'Tab' || ev.ctrlKey || ev.altKey || ev.metaKey) return;
+              var tgt = ev.target;
+              if (!tgt || tgt.tagName !== 'INPUT') return;
+              var wrap = tgt.closest('div[data-baseweb="input"]');
+              var stInp = tgt.closest('div[data-testid="stTextInput"]');
+              var form = tgt.closest('[data-testid="stForm"]');
+              if (!wrap || !stInp || !form) return;
+              if (tgt.type !== 'password' && !wrap.querySelector('button[aria-label*="password" i], button[aria-label*="senha" i], button[data-testid*="password" i]')) {
+                return;
+              }
+              var raw = form.querySelectorAll('input:not([disabled]):not([type="hidden"]), button[type="submit"]:not([disabled]), [data-testid="stFormSubmitButton"] button:not([disabled])');
+              var lista = [];
+              for (var i = 0; i < raw.length; i++) {
+                var el = raw[i];
+                if (isPwdEyeBtn(el)) continue;
+                if (el.offsetParent === null) continue;
+                if (lista.indexOf(el) === -1) lista.push(el);
+              }
+              var idx = lista.indexOf(tgt);
+              if (idx === -1) return;
+              var proxIdx = ev.shiftKey ? (idx - 1) : (idx + 1);
+              if (proxIdx >= 0 && proxIdx < lista.length) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                lista[proxIdx].focus();
+              }
+            }, true);
+          } catch (_) {}
+        })();
+        </script>
+        """,
+        height=0,
+    )
+
+
 # ==============================================================================
 # 4. APLICAÇÃO PRINCIPAL
 # ==============================================================================
 def main() -> None:
     _auth_sincronizar_cookie_js()
+    _auth_instalar_skip_olho_senha_js()
     usr_ativo = _auth_obter_usuario_ativo()
     if not usr_ativo:
         _renderizar_tela_login()
