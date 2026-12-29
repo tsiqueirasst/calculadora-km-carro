@@ -6772,9 +6772,20 @@ def main() -> None:
                                 "control": {
                                     "backgroundColor": "rgba(11, 29, 58, 0.72)",
                                     "border": "1px solid rgba(56, 189, 248, 0.44)",
+                                    "borderColor": "rgba(56, 189, 248, 0.44)",
                                     "borderRadius": "8px",
                                     "minHeight": "42px",
                                     "height": "42px",
+                                    "boxShadow": "none",
+                                    "&:hover": {
+                                        "border": "1px solid rgba(56, 189, 248, 0.78)",
+                                        "borderColor": "rgba(56, 189, 248, 0.78)",
+                                    },
+                                    "&:focus-within": {
+                                        "border": "1px solid #38BDF8",
+                                        "borderColor": "#38BDF8",
+                                        "boxShadow": "0 0 0 1px rgba(56, 189, 248, 0.25)",
+                                    },
                                 },
                                 "menu": {
                                     "backgroundColor": "#0B1D3A",
@@ -7229,7 +7240,18 @@ def main() -> None:
                         "control": {
                             "backgroundColor": "rgba(11, 29, 58, 0.72)",
                             "border": "1px solid rgba(56, 189, 248, 0.44)",
+                            "borderColor": "rgba(56, 189, 248, 0.44)",
                             "borderRadius": "8px",
+                            "boxShadow": "none",
+                            "&:hover": {
+                                "border": "1px solid rgba(56, 189, 248, 0.78)",
+                                "borderColor": "rgba(56, 189, 248, 0.78)",
+                            },
+                            "&:focus-within": {
+                                "border": "1px solid #38BDF8",
+                                "borderColor": "#38BDF8",
+                                "boxShadow": "0 0 0 1px rgba(56, 189, 248, 0.25)",
+                            },
                         },
                         "menu": {
                             "backgroundColor": "#0B1D3A",
@@ -8694,7 +8716,18 @@ def main() -> None:
                         "control": {
                             "backgroundColor": "rgba(11, 29, 58, 0.72)",
                             "border": "1px solid rgba(56, 189, 248, 0.44)",
+                            "borderColor": "rgba(56, 189, 248, 0.44)",
                             "borderRadius": "8px",
+                            "boxShadow": "none",
+                            "&:hover": {
+                                "border": "1px solid rgba(56, 189, 248, 0.78)",
+                                "borderColor": "rgba(56, 189, 248, 0.78)",
+                            },
+                            "&:focus-within": {
+                                "border": "1px solid #38BDF8",
+                                "borderColor": "#38BDF8",
+                                "boxShadow": "0 0 0 1px rgba(56, 189, 248, 0.25)",
+                            },
                         },
                         "menu": {"display": "none"},
                         "menuList": {"display": "none"},
