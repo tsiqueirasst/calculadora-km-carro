@@ -511,16 +511,29 @@ CSS_GLOBAL = """
         border: 1px solid rgba(56, 189, 248, 0.20) !important;
         border-radius: 10px !important;
         background: rgba(5, 14, 32, 0.52) !important;
-        padding: 28px 14px 4px 8px !important;
+        padding: 6px 10px 4px 6px !important;
         box-sizing: border-box !important;
         position: relative !important;
     }
-    html body:not(#_cg) [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .cg-fipe-card-host) [data-testid="stElementToolbar"] {
-        top: 4px !important;
-        right: 8px !important;
-        opacity: 1 !important;
-        visibility: visible !important;
-        z-index: 20 !important;
+    .cg-fipe-fs-btn {
+        background: rgba(15, 33, 74, 0.85);
+        border: 1px solid rgba(56, 189, 248, 0.55);
+        color: #BAE6FD;
+        border-radius: 7px;
+        padding: 2px 7px;
+        font-size: 13px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.15s ease;
+        line-height: 1;
+    }
+    .cg-fipe-fs-btn:hover {
+        background: rgba(14, 165, 233, 0.32);
+        color: #FFFFFF;
+        border-color: #38BDF8;
+        transform: scale(1.08);
     }
     /* Esconde apenas iframes inline auxiliares (srcdoc) de altura 0, sem afetar st_searchbox */
     div[data-testid="stElementContainer"]:has(> iframe[srcdoc][height="0"]) {
@@ -4581,7 +4594,10 @@ def _renderizar_grafico_historico_fipe(ficha: Dict[str, Any], geral: Dict[str, s
         st.markdown(
             f'<div class="ft-sec-title" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">'
             f'<span>📈 HISTÓRICO TABELA FIPE</span>'
+            f'<div style="display:inline-flex;align-items:center;gap:8px;">'
             f'<span style="font-size:0.74rem;color:#93C5FD;font-weight:600;letter-spacing:0.03em;">{html.escape(sub_cod_ano)}</span>'
+            f'<button class="cg-fipe-fs-btn" id="btn-fipe-fullscreen" type="button" title="Expandir gráfico em tela cheia (mostra todos os valores)">⛶</button>'
+            f'</div>'
             f'</div>',
             unsafe_allow_html=True,
         )
@@ -4635,17 +4651,31 @@ def _renderizar_grafico_historico_fipe(ficha: Dict[str, Any], geral: Dict[str, s
             tick_vals = [round(y_min, 0), round(y_max, 0)] if y_max > y_min else [round(y_min, 0)]
         tick_texts = [fmt_brl(v, 0) for v in tick_vals]
 
-        # Todos os pontos levam o rótulo no SVG; no card compacto ocultamos intermediários para não sobrepor e em tela cheia revelamos TODOS
+        # No modo compacto mostra apenas pontos chave (início, fim e extremos) para NUNCA embolar;
+        # Ao expandir em tela cheia, o script troca instantaneamente para a lista completa com TODOS os valores
+        textos_compactos: List[str] = []
         textos_todos: List[str] = []
         posicoes_pts: List[str] = []
-        mask_compacto: List[bool] = []
         n_pts = len(sub_pts)
-        passo_lbl = 1 if n_pts <= 12 else max(2, math.ceil(n_pts / 9))
+
+        # Escolhe pontos representativos no compacto (máximo 6 a 8 rótulos bem distribuídos)
+        idxs_destaque = {0, n_pts - 1}
+        if n_pts >= 5:
+            # Inclui o ponto mais alto e o mais baixo
+            i_min_pt = int(ys.index(y_min))
+            i_max_pt = int(ys.index(y_max))
+            idxs_destaque.add(i_min_pt)
+            idxs_destaque.add(i_max_pt)
+            # Distribui marcos intermediários com folga mínima de 4 pontos
+            passo_dist = max(4, math.floor(n_pts / 5))
+            for i_cand in range(passo_dist, n_pts - 2, passo_dist):
+                if not any(abs(i_cand - dj) <= 1 for dj in idxs_destaque):
+                    idxs_destaque.add(i_cand)
+
         for i_p, v_p in enumerate(ys):
-            textos_todos.append(f"<b>{v_p:,.0f}</b>".replace(",", "."))
-            perto_do_fim = (n_pts > 12) and (0 < (n_pts - 1 - i_p) <= 2)
-            mostrar_comp = (i_p == 0) or (i_p == n_pts - 1) or ((i_p % passo_lbl == 0) and not perto_do_fim)
-            mask_compacto.append(bool(mostrar_comp))
+            fmt_v = f"<b>{v_p:,.0f}</b>".replace(",", ".")
+            textos_todos.append(fmt_v)
+            textos_compactos.append(fmt_v if i_p in idxs_destaque else "")
             if n_pts >= 3 and 0 < i_p < n_pts - 1 and ys[i_p] < ys[i_p - 1] and ys[i_p] <= ys[i_p + 1]:
                 posicoes_pts.append("bottom center")
             elif n_pts >= 3 and 0 < i_p < n_pts - 1 and ys[i_p] > ys[i_p - 1] and ys[i_p] >= ys[i_p + 1]:
@@ -4661,7 +4691,7 @@ def _renderizar_grafico_historico_fipe(ficha: Dict[str, Any], geral: Dict[str, s
                     mode="lines+markers+text",
                     line=dict(color="#6ED3C8", width=2.8),
                     marker=dict(size=8.5, color="#081632", line=dict(color="#6ED3C8", width=2.4)),
-                    text=textos_todos,
+                    text=textos_compactos,
                     textposition=posicoes_pts,
                     textfont=dict(size=10.5, color="#F8FAFC"),
                     customdata=[fmt_brl(v, 0) for v in ys],
@@ -4693,17 +4723,22 @@ def _renderizar_grafico_historico_fipe(ficha: Dict[str, Any], geral: Dict[str, s
             ),
             showlegend=False,
             hovermode="x unified",
-            meta={"cg_fipe_mask": mask_compacto},
+            meta={
+                "cg_fipe_compact": textos_compactos,
+                "cg_fipe_todos": textos_todos,
+            },
         )
         st.plotly_chart(
             fig_f,
             use_container_width=True,
             config={
                 "displaylogo": False,
-                "modeBarButtonsToRemove": ["lasso2d", "select2d", "zoomIn2d", "zoomOut2d", "autoScale2d"],
+                "responsive": True,
+                "modeBarButtonsToRemove": ["lasso2d", "select2d"],
             },
         )
-        mask_json = json.dumps(mask_compacto)
+        t_compactos_json = json.dumps(textos_compactos)
+        t_todos_json = json.dumps(textos_todos)
         components.html(
             f"""
             <script>
@@ -4712,51 +4747,95 @@ def _renderizar_grafico_historico_fipe(ficha: Dict[str, Any], geral: Dict[str, s
                 var pWin = window.parent;
                 var pDoc = pWin && pWin.document;
                 if (!pWin || !pDoc) return;
-                pWin.__ckmFipeMaskLatest = {mask_json};
 
-                function aplicarVisibilidadeFipe() {{
-                  var plots = pDoc.querySelectorAll('div.js-plotly-plot');
-                  for (var i = 0; i < plots.length; i++) {{
-                    var gd = plots[i];
-                    var meta = gd._fullLayout && gd._fullLayout.meta ? gd._fullLayout.meta : null;
-                    var mask = (meta && Array.isArray(meta.cg_fipe_mask)) ? meta.cg_fipe_mask : null;
-                    if (!mask) continue;
-                    var emTelaCheia = Boolean(
-                      gd.closest('[data-testid="stFullScreenFrame"], [role="dialog"]') ||
-                      (gd.getBoundingClientRect && gd.getBoundingClientRect().width >= 820)
-                    );
-                    var pts = gd.querySelectorAll('g.trace.scatter g.textpoint');
-                    for (var j = 0; j < pts.length; j++) {{
-                      var show = emTelaCheia || !mask.length || j >= mask.length || Boolean(mask[j]);
-                      pts[j].style.display = show ? '' : 'none';
-                    }}
-                  }}
+                var txtComp = {t_compactos_json};
+                var txtTodos = {t_todos_json};
+
+                function obterPlotFipe() {{
+                  var cardHost = pDoc.querySelector('.cg-fipe-card-host');
+                  if (!cardHost) return null;
+                  var vb = cardHost.closest('[data-testid="stVerticalBlock"]');
+                  return vb ? vb.querySelector('div.js-plotly-plot') : null;
                 }}
 
-                if (!pWin.__ckmFipeLabelsGuardV1) {{
-                  pWin.__ckmFipeLabelsGuardV1 = true;
-                  pWin.addEventListener('resize', function () {{
-                    pWin.setTimeout(aplicarVisibilidadeFipe, 60);
-                  }}, {{ passive: true }});
-                  pDoc.addEventListener('click', function (ev) {{
+                function atualizarTextosFipe(emTelaCheia) {{{{
+                  var gd = obterPlotFipe();
+                  if (!gd || !gd.data || !gd.data[0]) return;
+                  var alvoText = emTelaCheia ? txtTodos : txtComp;
+                  if (JSON.stringify(gd.data[0].text) !== JSON.stringify(alvoText)) {{{{
+                    if (pWin.Plotly && typeof pWin.Plotly.restyle === 'function') {{{{
+                      try {{{{
+                        pWin.Plotly.restyle(gd, {{{{ text: [alvoText] }}}});
+                      }}}} catch (_) {{{{}}}}
+                    }}}}
+                  }}}}
+                }}}}
+
+                function toggleFullscreenCard() {{{{
+                  var cardHost = pDoc.querySelector('.cg-fipe-card-host');
+                  if (!cardHost) return;
+                  var vb = cardHost.closest('[data-testid="stVerticalBlock"]');
+                  if (!vb) return;
+
+                  // Se houver o botão nativo do Streamlit na toolbar, aciona ele primeiro
+                  var stBtn = vb.querySelector('[data-testid="StyledFullScreenButton"], [title*="fullscreen" i], [aria-label*="fullscreen" i]');
+                  if (stBtn && stBtn.click) {{{{
+                    stBtn.click();
+                    return;
+                  }}}}
+
+                  // Fallback para Fullscreen API do navegador
+                  var fsEl = pDoc.fullscreenElement || pDoc.webkitFullscreenElement;
+                  if (!fsEl) {{{{
+                    if (vb.requestFullscreen) vb.requestFullscreen();
+                    else if (vb.webkitRequestFullscreen) vb.webkitRequestFullscreen();
+                  }}}} else {{{{
+                    if (pDoc.exitFullscreen) pDoc.exitFullscreen();
+                    else if (pDoc.webkitExitFullscreen) pDoc.webkitExitFullscreen();
+                  }}}}
+                }}}}
+
+                function sincronizarEstado() {{{{
+                  var gd = obterPlotFipe();
+                  if (!gd) return;
+                  var fsEl = pDoc.fullscreenElement || pDoc.webkitFullscreenElement;
+                  var stFs = gd.closest('[data-testid="stFullScreenFrame"], [role="dialog"]');
+                  var largura = gd.getBoundingClientRect ? gd.getBoundingClientRect().width : 0;
+                  var emTelaCheia = Boolean(fsEl || stFs || largura >= 780);
+                  atualizarTextosFipe(emTelaCheia);
+                }}}}
+
+                var btnFs = pDoc.getElementById('btn-fipe-fullscreen');
+                if (btnFs && !btnFs.__ckmBound) {{{{
+                  btnFs.__ckmBound = true;
+                  btnFs.addEventListener('click', function (ev) {{{{
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    toggleFullscreenCard();
+                  }}}});
+                }}}}
+
+                if (!pWin.__ckmFipeFullscreenGuardV2) {{{{
+                  pWin.__ckmFipeFullscreenGuardV2 = true;
+                  ['fullscreenchange', 'webkitfullscreenchange', 'resize'].forEach(function (evName) {{{{
+                    pDoc.addEventListener(evName, function () {{{{
+                      pWin.setTimeout(sincronizarEstado, 60);
+                      pWin.setTimeout(sincronizarEstado, 240);
+                    }}}}, {{ passive: true }});
+                  }}}});
+                  pDoc.addEventListener('click', function (ev) {{{{
                     var t = ev && ev.target;
-                    if (t && t.closest && (t.closest('[data-testid="StyledFullScreenButton"]') || t.closest('[data-testid="stElementToolbar"]') || t.closest('button'))) {{
-                      pWin.setTimeout(aplicarVisibilidadeFipe, 60);
-                      pWin.setTimeout(aplicarVisibilidadeFipe, 220);
-                      pWin.setTimeout(aplicarVisibilidadeFipe, 450);
-                    }}
-                  }}, true);
-                  if (pWin.MutationObserver) {{
-                    var obs = new pWin.MutationObserver(function () {{
-                      aplicarVisibilidadeFipe();
-                    }});
-                    obs.observe(pDoc.body, {{ childList: true, subtree: true }});
-                  }}
-                }}
-                aplicarVisibilidadeFipe();
-                pWin.setTimeout(aplicarVisibilidadeFipe, 120);
-                pWin.setTimeout(aplicarVisibilidadeFipe, 400);
-              }} catch (_) {{}}
+                    if (t && t.closest && (t.closest('[data-testid="StyledFullScreenButton"]') || t.closest('[data-testid="stElementToolbar"]'))) {{{{
+                      pWin.setTimeout(sincronizarEstado, 80);
+                      pWin.setTimeout(sincronizarEstado, 260);
+                    }}}}
+                  }}}}, true);
+                }}}}
+
+                sincronizarEstado();
+                pWin.setTimeout(sincronizarEstado, 120);
+                pWin.setTimeout(sincronizarEstado, 400);
+              }} catch (_) {{{{}}}}
             }})();
             </script>
             """,
