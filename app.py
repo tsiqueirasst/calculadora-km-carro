@@ -3190,7 +3190,12 @@ def _montar_prompt_manutencao_ia(
             f"para possível troca nesse **{veic_limpo}** (peças específicas do motor/câmbio/arrefecimento/suspensão/elétrica e "
             "problemas crônicos conhecidos desse modelo/ano no Brasil)."
         )
-    bloco_obs = f"\nPREFERÊNCIAS / CONTEXTO DO USUÁRIO: {obs_extra.strip()}\n" if obs_extra.strip() else ""
+    obs_padrao_online = (
+        "Preços de peças compradas na internet no Brasil, principalmente Shopee e Mercado Livre "
+        "(peça de boa qualidade/OEM online, sem incluir mão de obra, salvo se o item for serviço puro como alinhamento/higienização)."
+    )
+    obs_efetiva = obs_extra.strip() or obs_padrao_online
+    bloco_obs = f"\nPREFERÊNCIAS / CONTEXTO DE PREÇOS: {obs_efetiva}\n"
     return (
         f"Ative a pesquisa na web (Google Search) e levante a lista COMPLETA de manutenção preventiva e itens a monitorar "
         f"para possível troca no Brasil (data de referência: {hoje_str}) para o seguinte veículo:\n"
@@ -3207,7 +3212,7 @@ def _montar_prompt_manutencao_ia(
         "- Elétrica, ar-condicionado e segurança (bateria com Ah correto, alternador, motor de partida, lâmpadas, palhetas, gás/evaporador/compressor do A/C, fechaduras/borrachas/escapamento)\n"
         f"- **Pontos críticos e defeitos crônicos conhecidos do {veic_limpo}** (peças com troca recorrente relatadas por donos/mecânicos ao longo da vida útil do carro)\n\n"
         "REGRAS DE PRECISÃO:\n"
-        "1. Pesquise preços médios reais NO BRASIL (peça de boa qualidade/OEM + mão de obra média em oficina independente, salvo indicação contrária acima).\n"
+        "1. Pesquise preços médios reais de **peças na internet no Brasil, principalmente Shopee e Mercado Livre** (peça de boa qualidade/OEM comprada online, salvo se o usuário pedir oficina/mão de obra nas preferências acima).\n"
         "2. Respeite as características técnicas REAIS deste modelo/motor/ano/câmbio:\n"
         "   - Óleo (viscosidade, norma e litros), velas (convencional/irídio), correia dentada vs. corrente de comando, direção hidráulica vs. elétrica, freio traseiro tambor vs. disco, câmbio manual vs. automático/CVT/DSG, medida típica de pneu e bateria (Ah).\n"
         "   - Se algum item da lista atual não se aplicar ao carro (ex.: correia dentada em motor com corrente, ou óleo de direção hidráulica em direção elétrica), coloque `\"Preço (R$)\": 0` e explique claramente em `\"Observação\"` (ou remova se estiver no modo substituir).\n"
@@ -3528,7 +3533,12 @@ def _montar_prompt_consumo_ia(
 ) -> str:
     hoje_str = datetime.now().strftime("%d/%m/%Y")
     veic_limpo = str(veiculo_nome or "").strip() or "Carro de passeio flex no Brasil"
-    bloco_obs = f"\nPREFERÊNCIAS / CONDIÇÕES DO USUÁRIO: {obs_extra.strip()}\n" if obs_extra.strip() else ""
+    obs_padrao_online = (
+        "Preços de peças compradas na internet no Brasil, principalmente Shopee e Mercado Livre "
+        "(peça de boa qualidade/OEM online, sem incluir mão de obra, salvo se o item for serviço puro como alinhamento/higienização)."
+    )
+    obs_efetiva = obs_extra.strip() or obs_padrao_online
+    bloco_obs = f"\nPREFERÊNCIAS / CONDIÇÕES DE PREÇOS: {obs_efetiva}\n"
 
     itens_atuais_lista: List[str] = []
     if isinstance(df_manut_atual, pd.DataFrame) and not df_manut_atual.empty and "Item" in df_manut_atual.columns:
@@ -3574,7 +3584,7 @@ def _montar_prompt_consumo_ia(
         "- ATENÇÃO sobre `\"link_fonte\"`: NUNCA use o número do \"Ranking CNW\" (ex.: 8053) como `codigo=` em `fichadetalhe.asp?codigo=...` — são números diferentes! Só preencha `\"link_fonte\"` se tiver visto a URL exata nos resultados da busca; caso contrário deixe `\"\"` (o app localiza o link oficial automaticamente).\n\n"
         "REGRAS DA TABELA DE MANUTENÇÃO (`\"dados\"`):\n"
         f"{bloco_modo_manut}"
-        "- Pesquise preços médios reais NO BRASIL (peça de boa qualidade/OEM + mão de obra média em oficina independente, salvo se o usuário pedir compra online/peça separada nas preferências acima).\n"
+        "- Pesquise preços médios reais de **peças na internet no Brasil, principalmente Shopee e Mercado Livre** (peça de boa qualidade/OEM comprada online, salvo se o usuário pedir oficina/mão de obra nas preferências acima).\n"
         "- Respeite as características reais desse motor/ano/câmbio (viscosidade/norma/litros de óleo, velas, correia dentada vs. corrente, direção hidráulica vs. elétrica, freio tambor vs. disco, medida de pneu, bateria Ah e peças crônicas conhecidas).\n"
         "- `\"Preço (R$)\"`: número puro em reais (sem \"R$\"). `\"Intervalo (km)\"`: inteiro em km. `\"Tempo\"`: prazo curto (ex.: \"1 ano\", \"4 anos\"). `\"Observação\"`: código/especificação/marca, sintomas de troca e dica útil.\n"
         "- Compacte cada objeto em 1 linha dentro de `\"dados\"` e compacte cada bloco de `\"ficha_tecnica\"` para não truncar. Se `\"dados\"` passar de ~35 itens, entregue `\"ficha_tecnica\"` + consumo + primeiro lote de ~30 itens na Etapa 1 com `\"paginacao\": {\"tem_mais\": true}` e envie os demais itens de manutenção na Etapa 2+.\n"
@@ -6985,9 +6995,10 @@ def main() -> None:
                     obs_cons_in = cc_i2.text_input(
                         "📍 Preferência de preços / obs. (opcional)",
                         value=_obs_def_unif,
-                        placeholder="Ex.: comprar peças online Shopee/Mercado Livre, câmbio manual...",
+                        placeholder="Padrão se vazio: peças online (Shopee e Mercado Livre)",
                         key="inp_cons_ia_obs",
                         on_change=lambda: st.session_state.update({"_consumo_ia_exp_aberto": True}),
+                        help="Se deixar vazio, a IA pesquisa automaticamente preços médios de peças na internet (principalmente Shopee e Mercado Livre).",
                     )
                     st.session_state["_consumo_ia_obs"] = obs_cons_in
 
@@ -8486,11 +8497,12 @@ def main() -> None:
                 help="Vem preenchido automaticamente com o carro escolhido na aba Calculadora. Você pode complementar a versão se quiser.",
             ).strip()
             obs_ia_busca = ia_c2.text_input(
-                "📍 Região / Preferência (opcional)",
+                "📍 Preferência de preços / obs. (opcional)",
                 value=str(st.session_state.get("_manut_ia_obs") or ""),
-                placeholder="Ex.: SP capital, oficina independente, uso severo...",
+                placeholder="Padrão se vazio: peças online (Shopee e Mercado Livre)",
                 key="inp_manut_ia_obs",
                 on_change=lambda: st.session_state.update({"_manut_ia_exp_aberto": True}),
+                help="Se deixar vazio, a IA pesquisa automaticamente preços médios de peças na internet (principalmente Shopee e Mercado Livre).",
             )
             st.session_state["_manut_ia_obs"] = obs_ia_busca
 
