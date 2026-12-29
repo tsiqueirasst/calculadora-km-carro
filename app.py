@@ -520,7 +520,7 @@ CSS_GLOBAL = """
         border: 1px solid rgba(56, 189, 248, 0.55);
         color: #BAE6FD;
         border-radius: 7px;
-        padding: 2px 7px;
+        padding: 3px 8px;
         font-size: 13px;
         cursor: pointer;
         display: inline-flex;
@@ -528,12 +528,108 @@ CSS_GLOBAL = """
         justify-content: center;
         transition: all 0.15s ease;
         line-height: 1;
+        min-height: 24px;
     }
     .cg-fipe-fs-btn:hover {
         background: rgba(14, 165, 233, 0.32);
         color: #FFFFFF;
         border-color: #38BDF8;
-        transform: scale(1.08);
+        transform: scale(1.06);
+    }
+    .cg-fipe-mode-btn {
+        display: none;
+        background: rgba(15, 33, 74, 0.85);
+        border: 1px solid rgba(56, 189, 248, 0.48);
+        color: #BAE6FD;
+        border-radius: 7px;
+        padding: 3px 10px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        cursor: pointer;
+        align-items: center;
+        gap: 4px;
+        transition: all 0.15s ease;
+        line-height: 1.2;
+        min-height: 24px;
+        text-transform: none;
+        letter-spacing: 0.01em;
+    }
+    .cg-fipe-mode-btn:hover,
+    .cg-fipe-mode-btn.active {
+        background: rgba(14, 165, 233, 0.32);
+        color: #FFFFFF;
+        border-color: #38BDF8;
+    }
+    body.cg-fipe-fs-open {
+        overflow: hidden !important;
+    }
+    .cg-fipe-fs-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(2, 8, 20, 0.86);
+        backdrop-filter: blur(5px);
+        -webkit-backdrop-filter: blur(5px);
+        z-index: 999990;
+    }
+    .cg-fipe-fs-ancestor {
+        overflow: visible !important;
+        transform: none !important;
+        filter: none !important;
+        perspective: none !important;
+        contain: none !important;
+        clip-path: none !important;
+        isolation: auto !important;
+    }
+    html body:not(#_cg) [data-testid="stVerticalBlock"].cg-fipe-expanded {
+        position: fixed !important;
+        inset: 18px !important;
+        width: auto !important;
+        height: auto !important;
+        max-width: none !important;
+        max-height: none !important;
+        margin: 0 !important;
+        padding: 20px 24px 16px 24px !important;
+        z-index: 999999 !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        background: linear-gradient(180deg, rgba(8, 22, 52, 0.99), rgba(4, 12, 28, 0.99)) !important;
+        border: 1.5px solid rgba(56, 189, 248, 0.65) !important;
+        border-radius: 16px !important;
+        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(147, 197, 253, 0.14) !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: flex-start !important;
+        gap: 8px !important;
+        box-sizing: border-box !important;
+    }
+    html body:not(#_cg) [data-testid="stVerticalBlock"].cg-fipe-expanded .cg-fipe-mode-btn {
+        display: inline-flex !important;
+    }
+    html body:not(#_cg) [data-testid="stVerticalBlock"].cg-fipe-expanded .cg-fipe-fs-btn {
+        font-size: 14px;
+        padding: 4px 10px;
+        border-color: rgba(248, 113, 113, 0.55);
+        color: #FECACA;
+    }
+    html body:not(#_cg) [data-testid="stVerticalBlock"].cg-fipe-expanded .cg-fipe-fs-btn:hover {
+        background: rgba(239, 68, 68, 0.28);
+        border-color: #F87171;
+        color: #FFFFFF;
+    }
+    html body:not(#_cg) [data-testid="stVerticalBlock"].cg-fipe-expanded div[data-testid="stPlotlyChart"] {
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        flex: 1 1 auto !important;
+        min-height: 400px !important;
+        scrollbar-width: thin;
+        scrollbar-color: #38BDF8 rgba(11, 25, 51, 0.9);
+    }
+    @media (max-width: 768px) {
+        html body:not(#_cg) [data-testid="stVerticalBlock"].cg-fipe-expanded {
+            inset: 8px !important;
+            padding: 12px 12px 10px 12px !important;
+            border-radius: 12px !important;
+        }
     }
     /* Esconde apenas iframes inline auxiliares (srcdoc) de altura 0, sem afetar st_searchbox */
     div[data-testid="stElementContainer"]:has(> iframe[srcdoc][height="0"]) {
@@ -3618,7 +3714,7 @@ def _montar_prompt_consumo_ia(
         f"1) O NOME COMPLETO E CORRETO DO VEÍCULO (marca, modelo, carroceria, motor, válvulas, combustível, câmbio e ano/geração)\n"
         f"2) O CONSUMO OFICIAL/REAL DE COMBUSTÍVEL (km/L)\n"
         f"3) A FICHA TÉCNICA COMPLETA estilo 'Carros na Web' (em `\"ficha_tecnica\"`: geral com `\"Código FIPE\"`, motor, transmissão, suspensão, freios, direção, pneus, dimensões, aerodinâmica, desempenho, consumo, autonomia, equipamentos, fotos e `\"fipe_historico\"`)\n"
-        f"4) O HISTÓRICO DE PREÇOS DA TABELA FIPE (em `\"ficha_tecnica.fipe_historico\"`: desde o lançamento do carro até {hoje_str}, com os últimos 12 meses mês a mês e pontos históricos dos anos anteriores)\n"
+        f"4) O HISTÓRICO COMPLETO MÊS A MÊS DA TABELA FIPE (em `\"ficha_tecnica.fipe_historico\"`: TODOS os meses consecutivos desde o lançamento/primeiro mês disponível até {hoje_str}, sem pular nenhum mês)\n"
         f"5) A TABELA COMPLETA DE MANUTENÇÃO PREVENTIVA E ITENS A MONITORAR PARA POSSÍVEL TROCA (em `\"dados\"`)\n\n"
         f"VEÍCULO PESQUISADO: {veic_limpo}\n"
         f"{bloco_obs}\n"
@@ -3629,7 +3725,7 @@ def _montar_prompt_consumo_ia(
         "- Use números decimais puros com ponto (ex.: 9.7, 12.9) — sem \"km/L\".\n\n"
         "REGRAS DA FICHA TÉCNICA E HISTÓRICO FIPE (`\"ficha_tecnica\"`):\n"
         "- Pesquise prioritariamente em **carrosnaweb.com.br**, ficha técnica oficial e **Tabela FIPE** (incluindo `\"Código FIPE\"` ex.: `\"003281-6\"` em `geral`), preenchendo na **Etapa 1** todos os blocos (`geral`, `motor`, `transmissao`, `suspensao`, `freios`, `direcao`, `pneus`, `dimensoes`, `aerodinamica`, `desempenho`, `consumo`, `autonomia`, `equipamentos` com `\"serie\"`/`\"opcional\"`, `foto_principal`, `fotos`, `link_fonte` e `fipe_historico`). Não invente valores.\n"
-        "- Em `\"fipe_historico\"`, retorne uma lista cronológica (do mês mais antigo desde o lançamento até o mês atual) de objetos compactos `{\"mes\": \"ago/12\", \"valor\": 54900}`, trazendo os **últimos 12 meses mês a mês** e ao menos 2 pontos por ano (jan e jul) dos anos anteriores encontrados na pesquisa (ex.: Tabela FIPE, Fipe Histórico, Carros na Web, Tabela FIPE Brasil, Mobiauto). Use número inteiro/decimal puro em `valor` (sem `R$`).\n"
+        "- Em `\"fipe_historico\"`, retorne **OBRIGATORIAMENTE 100% MÊS A MÊS** (todos os 12 meses de cada ano: jan, fev, mar, abr, mai, jun, jul, ago, set, out, nov, dez, em ordem cronológica, **SEM pular nenhum mês**) desde o primeiro mês disponível do carro/ano-modelo até o mês atual (" + datetime.now().strftime("%m/%Y") + "), pesquisando em Tabela FIPE, Fipe Histórico, Tabela FIPE Brasil, Carros na Web, Mobiauto e Webmotors. Para economizar espaço e NÃO truncar, use pares ultra-compactos em linha `[\"jan/13\",51485]` (valor numérico puro sem `R$` e sem ponto de milhar). Não resuma com pontos semestrais ou anuais!\n"
         "- ATENÇÃO sobre `\"link_fonte\"`: NUNCA use o número do \"Ranking CNW\" (ex.: 8053) como `codigo=` em `fichadetalhe.asp?codigo=...` — são números diferentes! Só preencha `\"link_fonte\"` se tiver visto a URL exata nos resultados da busca; caso contrário deixe `\"\"` (o app localiza o link oficial automaticamente).\n\n"
         "REGRAS DA TABELA DE MANUTENÇÃO (`\"dados\"`):\n"
         f"{bloco_modo_manut}"
@@ -3666,7 +3762,7 @@ def _montar_prompt_consumo_ia(
         '    "consumo": {"Urbano (A)": "6,5 km/l", "Urbano (G)": "9,7 km/l", "Rodoviário (A)": "8,7 km/l", "Rodoviário (G)": "12,9 km/l"},\n'
         '    "autonomia": {"Urbana (A)": "358 km", "Urbana (G)": "534 km", "Rodoviária (A)": "478 km", "Rodoviária (G)": "710 km"},\n'
         '    "equipamentos": {"seguranca": [{"nome": "Airbags frontais", "tipo": "serie"}], "conforto": [{"nome": "Ar-condicionado", "tipo": "serie"}], "infotenimento": [{"nome": "Computador de bordo", "tipo": "serie"}]},\n'
-        '    "fipe_historico": [{"mes": "ago/12", "valor": 54900}, {"mes": "jan/26", "valor": 40866}, {"mes": "dez/26", "valor": 41316}]\n'
+        '    "fipe_historico": [["jan/13",51485],["fev/13",51200],["mar/13",50950],["...TODOS_OS_MESES..."],["out/26",41200],["nov/26",41180],["dez/26",41316]]\n'
         '  },\n'
         '  "dados": [\n'
         '    {"Item": "Óleo do motor + filtro de óleo", "Preço (R$)": 310.00, "Intervalo (km)": 10000, "Tempo": "1 ano", "Observação": "Especificação, litros, marca e dica para este carro"}\n'
@@ -3944,7 +4040,7 @@ def _montar_prompt_ficha_tecnica_ia(veiculo_nome: str, obs_extra: str = "") -> s
         "3. Em `\"equipamentos\"`, classifique cada item como `\"serie\"` (equipamento de série) ou `\"opcional\"`.\n"
         "4. Em `\"fotos\"`, inclua URLs diretas reais e públicas (começando com `https://`) encontradas na pesquisa. Se não tiver certeza absoluta da URL exata de `fichadetalhe.asp?codigo=...`, deixe `\"link_fonte\": \"\"` (NUNCA use o 'Ranking CNW' no lugar de `codigo=`, o app resolve automaticamente).\n"
         "5. Em `\"consumo_numerico\"`, informe os números decimais puros (ex.: 9.7, 12.9) — ou `null` para etanol se não for flex.\n"
-        "6. Em `\"fipe_historico\"`, inclua a evolução REAL da Tabela FIPE deste carro desde o lançamento até hoje (últimos 12 meses mês a mês + pontos históricos dos anos anteriores, ex.: jan e jul de cada ano), no formato compacto `{\"mes\": \"ago/12\", \"valor\": 54900}`. Informe também `\"Código FIPE\"` em `\"geral\"`.\n"
+        "6. Em `\"fipe_historico\"`, inclua a evolução REAL da Tabela FIPE deste carro **OBRIGATORIAMENTE 100% MÊS A MÊS** (todos os 12 meses de cada ano: jan, fev, mar, abr, mai, jun, jul, ago, set, out, nov, dez, em ordem cronológica, **SEM pular nenhum mês**) desde o primeiro mês disponível até o mês atual (" + datetime.now().strftime("%m/%Y") + "). Para não truncar, use o formato ultra-compacto `[\"jan/13\",51485]` (valor numérico puro sem `R$` e sem ponto de milhar) na mesma linha — não resuma com pontos semestrais ou anuais! Informe também `\"Código FIPE\"` em `\"geral\"`.\n"
         "7. Retorne EXCLUSIVAMENTE um bloco JSON válido dentro de ```json ... ``` (sem texto fora do JSON e sem comentários //).\n\n"
         "SCHEMA JSON OBRIGATÓRIO:\n"
         "```json\n"
@@ -3992,9 +4088,7 @@ def _montar_prompt_ficha_tecnica_ia(veiculo_nome: str, obs_extra: str = "") -> s
         '    "conforto": [{"nome": "Ar-condicionado", "tipo": "serie"}],\n'
         '    "infotenimento": [{"nome": "Computador de bordo", "tipo": "serie"}]\n'
         '  },\n'
-        '  "fipe_historico": [\n'
-        '    {"mes": "ago/12", "valor": 54900}, {"mes": "jan/26", "valor": 40866}, {"mes": "dez/26", "valor": 41316}\n'
-        '  ]\n'
+        '  "fipe_historico": [["jan/13",51485],["fev/13",51200],["mar/13",50950],["...TODOS_OS_MESES..."],["out/26",41200],["nov/26",41180],["dez/26",41316]]\n'
         "}\n"
         "```"
     )
@@ -4592,11 +4686,12 @@ def _renderizar_grafico_historico_fipe(ficha: Dict[str, Any], geral: Dict[str, s
     with st.container():
         st.markdown('<span class="cg-fipe-card-host" style="display:none;"></span>', unsafe_allow_html=True)
         st.markdown(
-            f'<div class="ft-sec-title" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">'
+            f'<div class="ft-sec-title" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">'
             f'<span>📈 HISTÓRICO TABELA FIPE</span>'
             f'<div style="display:inline-flex;align-items:center;gap:8px;">'
             f'<span style="font-size:0.74rem;color:#93C5FD;font-weight:600;letter-spacing:0.03em;">{html.escape(sub_cod_ano)}</span>'
-            f'<button class="cg-fipe-fs-btn" id="btn-fipe-fullscreen" type="button" title="Expandir gráfico em tela cheia (mostra todos os valores)">⛶</button>'
+            f'<button class="cg-fipe-mode-btn" id="btn-fipe-toggle-labels" type="button" title="Alternar entre visão ajustada e todos os valores mês a mês">🏷️ Todos</button>'
+            f'<button class="cg-fipe-fs-btn" id="btn-fipe-fullscreen" type="button" title="Expandir gráfico em tela cheia">⛶</button>'
             f'</div>'
             f'</div>',
             unsafe_allow_html=True,
@@ -4651,31 +4746,36 @@ def _renderizar_grafico_historico_fipe(ficha: Dict[str, Any], geral: Dict[str, s
             tick_vals = [round(y_min, 0), round(y_max, 0)] if y_max > y_min else [round(y_min, 0)]
         tick_texts = [fmt_brl(v, 0) for v in tick_vals]
 
-        # No modo compacto mostra apenas pontos chave (início, fim e extremos) para NUNCA embolar;
-        # Ao expandir em tela cheia, o script troca instantaneamente para a lista completa com TODOS os valores
+        # Prepara 3 níveis de rótulos: compacto (card), expandido ajustado (tela cheia) e todos (mês a mês)
         textos_compactos: List[str] = []
+        textos_expandido: List[str] = []
         textos_todos: List[str] = []
         posicoes_pts: List[str] = []
         n_pts = len(sub_pts)
 
-        # Escolhe pontos representativos no compacto (máximo 6 a 8 rótulos bem distribuídos)
         idxs_destaque = {0, n_pts - 1}
+        idxs_expandido = {0, n_pts - 1}
         if n_pts >= 5:
-            # Inclui o ponto mais alto e o mais baixo
             i_min_pt = int(ys.index(y_min))
             i_max_pt = int(ys.index(y_max))
             idxs_destaque.add(i_min_pt)
             idxs_destaque.add(i_max_pt)
-            # Distribui marcos intermediários com folga mínima de 4 pontos
+            idxs_expandido.add(i_min_pt)
+            idxs_expandido.add(i_max_pt)
             passo_dist = max(4, math.floor(n_pts / 5))
             for i_cand in range(passo_dist, n_pts - 2, passo_dist):
                 if not any(abs(i_cand - dj) <= 1 for dj in idxs_destaque):
                     idxs_destaque.add(i_cand)
+            passo_exp = max(2, math.floor(n_pts / 14))
+            for i_cand in range(passo_exp, n_pts - 1, passo_exp):
+                if not any(abs(i_cand - dj) <= 1 for dj in idxs_expandido):
+                    idxs_expandido.add(i_cand)
 
         for i_p, v_p in enumerate(ys):
             fmt_v = f"<b>{v_p:,.0f}</b>".replace(",", ".")
             textos_todos.append(fmt_v)
             textos_compactos.append(fmt_v if i_p in idxs_destaque else "")
+            textos_expandido.append(fmt_v if (n_pts <= 36 or i_p in idxs_expandido) else "")
             if n_pts >= 3 and 0 < i_p < n_pts - 1 and ys[i_p] < ys[i_p - 1] and ys[i_p] <= ys[i_p + 1]:
                 posicoes_pts.append("bottom center")
             elif n_pts >= 3 and 0 < i_p < n_pts - 1 and ys[i_p] > ys[i_p - 1] and ys[i_p] >= ys[i_p + 1]:
@@ -4725,6 +4825,7 @@ def _renderizar_grafico_historico_fipe(ficha: Dict[str, Any], geral: Dict[str, s
             hovermode="x unified",
             meta={
                 "cg_fipe_compact": textos_compactos,
+                "cg_fipe_expandido": textos_expandido,
                 "cg_fipe_todos": textos_todos,
             },
         )
@@ -4738,6 +4839,7 @@ def _renderizar_grafico_historico_fipe(ficha: Dict[str, Any], geral: Dict[str, s
             },
         )
         t_compactos_json = json.dumps(textos_compactos)
+        t_expandido_json = json.dumps(textos_expandido)
         t_todos_json = json.dumps(textos_todos)
         components.html(
             f"""
@@ -4748,94 +4850,248 @@ def _renderizar_grafico_historico_fipe(ficha: Dict[str, Any], geral: Dict[str, s
                 var pDoc = pWin && pWin.document;
                 if (!pWin || !pDoc) return;
 
-                var txtComp = {t_compactos_json};
-                var txtTodos = {t_todos_json};
+                pWin.__ckmFipeData = {{
+                  txtComp: {t_compactos_json},
+                  txtExp: {t_expandido_json},
+                  txtTodos: {t_todos_json},
+                  nPts: {n_pts}
+                }};
+                if (typeof pWin.__ckmFipeExpanded !== 'boolean') pWin.__ckmFipeExpanded = false;
+                if (typeof pWin.__ckmFipeShowAll !== 'boolean') pWin.__ckmFipeShowAll = ({n_pts} <= 36);
 
-                function obterPlotFipe() {{
+                function obterCardFipe() {{
                   var cardHost = pDoc.querySelector('.cg-fipe-card-host');
                   if (!cardHost) return null;
-                  var vb = cardHost.closest('[data-testid="stVerticalBlock"]');
-                  return vb ? vb.querySelector('div.js-plotly-plot') : null;
+                  return cardHost.closest('[data-testid="stVerticalBlock"]');
                 }}
 
-                function atualizarTextosFipe(emTelaCheia) {{{{
-                  var gd = obterPlotFipe();
-                  if (!gd || !gd.data || !gd.data[0]) return;
-                  var alvoText = emTelaCheia ? txtTodos : txtComp;
-                  if (JSON.stringify(gd.data[0].text) !== JSON.stringify(alvoText)) {{{{
-                    if (pWin.Plotly && typeof pWin.Plotly.restyle === 'function') {{{{
-                      try {{{{
-                        pWin.Plotly.restyle(gd, {{{{ text: [alvoText] }}}});
-                      }}}} catch (_) {{{{}}}}
-                    }}}}
-                  }}}}
-                }}}}
+                function obterPlotFipe(vb) {{
+                  var card = vb || obterCardFipe();
+                  return card ? card.querySelector('div.js-plotly-plot') : null;
+                }}
 
-                function toggleFullscreenCard() {{{{
-                  var cardHost = pDoc.querySelector('.cg-fipe-card-host');
-                  if (!cardHost) return;
-                  var vb = cardHost.closest('[data-testid="stVerticalBlock"]');
-                  if (!vb) return;
+                function removerBackdrop() {{
+                  var bd = pDoc.getElementById('cg-fipe-fs-backdrop');
+                  if (bd && bd.parentNode) bd.parentNode.removeChild(bd);
+                }}
 
-                  // Se houver o botão nativo do Streamlit na toolbar, aciona ele primeiro
-                  var stBtn = vb.querySelector('[data-testid="StyledFullScreenButton"], [title*="fullscreen" i], [aria-label*="fullscreen" i]');
-                  if (stBtn && stBtn.click) {{{{
-                    stBtn.click();
-                    return;
-                  }}}}
+                function garantirBackdrop() {{
+                  if (pDoc.getElementById('cg-fipe-fs-backdrop')) return;
+                  var bd = pDoc.createElement('div');
+                  bd.id = 'cg-fipe-fs-backdrop';
+                  bd.className = 'cg-fipe-fs-backdrop';
+                  bd.addEventListener('click', function () {{
+                    definirExpandido(false);
+                  }});
+                  pDoc.body.appendChild(bd);
+                }}
 
-                  // Fallback para Fullscreen API do navegador
-                  var fsEl = pDoc.fullscreenElement || pDoc.webkitFullscreenElement;
-                  if (!fsEl) {{{{
-                    if (vb.requestFullscreen) vb.requestFullscreen();
-                    else if (vb.webkitRequestFullscreen) vb.webkitRequestFullscreen();
-                  }}}} else {{{{
-                    if (pDoc.exitFullscreen) pDoc.exitFullscreen();
-                    else if (pDoc.webkitExitFullscreen) pDoc.webkitExitFullscreen();
-                  }}}}
-                }}}}
+                function limparAncestrais() {{
+                  var marcados = pDoc.querySelectorAll('.cg-fipe-fs-ancestor');
+                  for (var i = 0; i < marcados.length; i++) {{
+                    marcados[i].classList.remove('cg-fipe-fs-ancestor');
+                  }}
+                }}
 
-                function sincronizarEstado() {{{{
-                  var gd = obterPlotFipe();
-                  if (!gd) return;
+                function marcarAncestrais(vb) {{
+                  limparAncestrais();
+                  var el = vb && vb.parentElement;
+                  while (el && el !== pDoc.body && el !== pDoc.documentElement) {{
+                    el.classList.add('cg-fipe-fs-ancestor');
+                    el = el.parentElement;
+                  }}
+                }}
+
+                function atualizarBotoes(expandido) {{
+                  var btnFs = pDoc.getElementById('btn-fipe-fullscreen');
+                  if (btnFs) {{
+                    btnFs.textContent = expandido ? '✕' : '⛶';
+                    btnFs.title = expandido ? 'Fechar modo expandido (Esc)' : 'Expandir gráfico em tela cheia';
+                  }}
+                  var btnMode = pDoc.getElementById('btn-fipe-toggle-labels');
+                  if (btnMode) {{
+                    var showAll = Boolean(pWin.__ckmFipeShowAll);
+                    btnMode.textContent = showAll ? '↔️ Ajustar' : '🏷️ Todos';
+                    btnMode.classList.toggle('active', showAll);
+                    btnMode.title = showAll ? 'Ajustar gráfico inteiro à largura da tela' : 'Mostrar todos os valores mês a mês';
+                  }}
+                }}
+
+                function aplicarPlotEstado() {{
+                  var d = pWin.__ckmFipeData;
+                  var vb = obterCardFipe();
+                  var gd = obterPlotFipe(vb);
+                  if (!d || !vb || !gd || !gd.data || !gd.data[0]) return;
+
                   var fsEl = pDoc.fullscreenElement || pDoc.webkitFullscreenElement;
                   var stFs = gd.closest('[data-testid="stFullScreenFrame"], [role="dialog"]');
-                  var largura = gd.getBoundingClientRect ? gd.getBoundingClientRect().width : 0;
-                  var emTelaCheia = Boolean(fsEl || stFs || largura >= 780);
-                  atualizarTextosFipe(emTelaCheia);
-                }}}}
+                  var expandido = Boolean(pWin.__ckmFipeExpanded || fsEl || stFs);
+                  var nPts = d.nPts || 0;
+                  var showAll = Boolean(pWin.__ckmFipeShowAll);
+                  var chartWrap = gd.closest('div[data-testid="stPlotlyChart"]');
+                  var larguraWrap = (chartWrap && chartWrap.clientWidth) ? chartWrap.clientWidth : (pWin.innerWidth - 96);
 
-                var btnFs = pDoc.getElementById('btn-fipe-fullscreen');
-                if (btnFs && !btnFs.__ckmBound) {{{{
-                  btnFs.__ckmBound = true;
-                  btnFs.addEventListener('click', function (ev) {{{{
-                    ev.preventDefault();
-                    ev.stopPropagation();
-                    toggleFullscreenCard();
-                  }}}});
-                }}}}
+                  var alvoText = d.txtComp;
+                  var relayoutCfg = {{
+                    height: 252,
+                    'xaxis.tickangle': (nPts <= 12 ? 0 : -30),
+                    'margin.b': 32,
+                    'margin.t': 26
+                  }};
 
-                if (!pWin.__ckmFipeFullscreenGuardV2) {{{{
-                  pWin.__ckmFipeFullscreenGuardV2 = true;
-                  ['fullscreenchange', 'webkitfullscreenchange', 'resize'].forEach(function (evName) {{{{
-                    pDoc.addEventListener(evName, function () {{{{
-                      pWin.setTimeout(sincronizarEstado, 60);
-                      pWin.setTimeout(sincronizarEstado, 240);
-                    }}}}, {{ passive: true }});
-                  }}}});
-                  pDoc.addEventListener('click', function (ev) {{{{
+                  if (expandido) {{
+                    var alturaExp = Math.max(420, Math.min(720, (pWin.innerHeight || 820) - 235));
+                    relayoutCfg.height = alturaExp;
+                    relayoutCfg['margin.t'] = 34;
+                    if (showAll) {{
+                      alvoText = d.txtTodos;
+                      if (nPts > 36) {{
+                        var largScroll = Math.max(larguraWrap - 24, nPts * 50);
+                        gd.style.minWidth = largScroll + 'px';
+                        gd.style.width = largScroll + 'px';
+                        relayoutCfg.width = largScroll;
+                        relayoutCfg['xaxis.tickangle'] = -45;
+                        relayoutCfg['margin.b'] = 58;
+                      }} else {{
+                        gd.style.minWidth = '';
+                        gd.style.width = '100%';
+                        relayoutCfg.width = null;
+                        relayoutCfg['xaxis.tickangle'] = (nPts <= 18 ? 0 : -35);
+                        relayoutCfg['margin.b'] = (nPts <= 18 ? 38 : 50);
+                      }}
+                    }} else {{
+                      alvoText = d.txtExp;
+                      gd.style.minWidth = '';
+                      gd.style.width = '100%';
+                      relayoutCfg.width = null;
+                      relayoutCfg['xaxis.tickangle'] = (nPts <= 20 ? 0 : -35);
+                      relayoutCfg['margin.b'] = (nPts <= 20 ? 38 : 50);
+                    }}
+                  }} else {{
+                    gd.style.minWidth = '';
+                    gd.style.width = '100%';
+                    relayoutCfg.width = null;
+                  }}
+
+                  atualizarBotoes(expandido);
+
+                  if (pWin.Plotly) {{
+                    try {{
+                      if (typeof pWin.Plotly.restyle === 'function' && JSON.stringify(gd.data[0].text) !== JSON.stringify(alvoText)) {{
+                        pWin.Plotly.restyle(gd, {{ text: [alvoText] }});
+                      }}
+                      if (typeof pWin.Plotly.relayout === 'function') {{
+                        pWin.Plotly.relayout(gd, relayoutCfg);
+                      }}
+                      if (pWin.Plotly.Plots && typeof pWin.Plotly.Plots.resize === 'function') {{
+                        pWin.Plotly.Plots.resize(gd);
+                      }}
+                    }} catch (_) {{}}
+                  }}
+                }}
+
+                function definirExpandido(ativo) {{
+                  var vb = obterCardFipe();
+                  if (!vb) {{
+                    pWin.__ckmFipeExpanded = false;
+                    pDoc.body.classList.remove('cg-fipe-fs-open');
+                    removerBackdrop();
+                    limparAncestrais();
+                    return;
+                  }}
+                  pWin.__ckmFipeExpanded = Boolean(ativo);
+                  if (pWin.__ckmFipeExpanded) {{
+                    garantirBackdrop();
+                    marcarAncestrais(vb);
+                    vb.classList.add('cg-fipe-expanded');
+                    pDoc.body.classList.add('cg-fipe-fs-open');
+                  }} else {{
+                    vb.classList.remove('cg-fipe-expanded');
+                    pDoc.body.classList.remove('cg-fipe-fs-open');
+                    removerBackdrop();
+                    limparAncestrais();
+                  }}
+                  aplicarPlotEstado();
+                  pWin.setTimeout(aplicarPlotEstado, 90);
+                  pWin.setTimeout(aplicarPlotEstado, 260);
+                }}
+
+                function sincronizarEstado() {{
+                  var vb = obterCardFipe();
+                  if (!vb) {{
+                    if (pDoc.body.classList.contains('cg-fipe-fs-open')) {{
+                      pDoc.body.classList.remove('cg-fipe-fs-open');
+                      removerBackdrop();
+                      limparAncestrais();
+                    }}
+                    return;
+                  }}
+                  if (pWin.__ckmFipeExpanded) {{
+                    garantirBackdrop();
+                    marcarAncestrais(vb);
+                    vb.classList.add('cg-fipe-expanded');
+                    pDoc.body.classList.add('cg-fipe-fs-open');
+                  }} else {{
+                    vb.classList.remove('cg-fipe-expanded');
+                    pDoc.body.classList.remove('cg-fipe-fs-open');
+                    removerBackdrop();
+                    limparAncestrais();
+                  }}
+                  aplicarPlotEstado();
+                }}
+
+                pWin.__ckmFipeDefinirExpandido = definirExpandido;
+                pWin.__ckmFipeSincronizar = sincronizarEstado;
+                pWin.__ckmFipeAplicarPlot = aplicarPlotEstado;
+
+                if (!pWin.__ckmFipeFullscreenGuardV3) {{
+                  pWin.__ckmFipeFullscreenGuardV3 = true;
+
+                  pDoc.addEventListener('click', function (ev) {{
                     var t = ev && ev.target;
-                    if (t && t.closest && (t.closest('[data-testid="StyledFullScreenButton"]') || t.closest('[data-testid="stElementToolbar"]'))) {{{{
-                      pWin.setTimeout(sincronizarEstado, 80);
-                      pWin.setTimeout(sincronizarEstado, 260);
-                    }}}}
-                  }}}}, true);
-                }}}}
+                    if (!t || !t.closest) return;
+                    if (t.closest('#btn-fipe-fullscreen')) {{
+                      ev.preventDefault();
+                      ev.stopPropagation();
+                      if (typeof pWin.__ckmFipeDefinirExpandido === 'function') {{
+                        pWin.__ckmFipeDefinirExpandido(!pWin.__ckmFipeExpanded);
+                      }}
+                      return;
+                    }}
+                    if (t.closest('#btn-fipe-toggle-labels')) {{
+                      ev.preventDefault();
+                      ev.stopPropagation();
+                      pWin.__ckmFipeShowAll = !pWin.__ckmFipeShowAll;
+                      if (typeof pWin.__ckmFipeAplicarPlot === 'function') {{
+                        pWin.__ckmFipeAplicarPlot();
+                        pWin.setTimeout(pWin.__ckmFipeAplicarPlot, 90);
+                      }}
+                      return;
+                    }}
+                    if (t.closest('[data-testid="StyledFullScreenButton"]') || t.closest('[data-testid="stElementToolbar"]')) {{
+                      pWin.setTimeout(function () {{ if (pWin.__ckmFipeSincronizar) pWin.__ckmFipeSincronizar(); }}, 90);
+                      pWin.setTimeout(function () {{ if (pWin.__ckmFipeSincronizar) pWin.__ckmFipeSincronizar(); }}, 280);
+                    }}
+                  }}, true);
+
+                  pDoc.addEventListener('keydown', function (ev) {{
+                    if (ev.key === 'Escape' && pWin.__ckmFipeExpanded && typeof pWin.__ckmFipeDefinirExpandido === 'function') {{
+                      pWin.__ckmFipeDefinirExpandido(false);
+                    }}
+                  }}, true);
+
+                  ['fullscreenchange', 'webkitfullscreenchange', 'resize'].forEach(function (evName) {{
+                    pDoc.addEventListener(evName, function () {{
+                      pWin.setTimeout(function () {{ if (pWin.__ckmFipeSincronizar) pWin.__ckmFipeSincronizar(); }}, 80);
+                      pWin.setTimeout(function () {{ if (pWin.__ckmFipeSincronizar) pWin.__ckmFipeSincronizar(); }}, 260);
+                    }}, {{ passive: true }});
+                  }});
+                }}
 
                 sincronizarEstado();
-                pWin.setTimeout(sincronizarEstado, 120);
-                pWin.setTimeout(sincronizarEstado, 400);
-              }} catch (_) {{{{}}}}
+                pWin.setTimeout(sincronizarEstado, 140);
+                pWin.setTimeout(sincronizarEstado, 420);
+              }} catch (_) {{}}
             }})();
             </script>
             """,
@@ -4864,7 +5120,15 @@ def _renderizar_grafico_historico_fipe(ficha: Dict[str, Any], geral: Dict[str, s
             )
 
         fonte_lbl = str(hist_salvo.get("fonte") or "Google AI Studio (Tabela FIPE)")
-        st.caption(f"Base: {fonte_lbl} ({len(pontos)} pontos carregados de `{labels_all[0]}` até `{labels_all[-1]}`).")
+        meses_esperados = (int(pontos[-1]["ano"]) - int(pontos[0]["ano"])) * 12 + (int(pontos[-1]["mes"]) - int(pontos[0]["mes"])) + 1
+        meses_faltando = max(0, meses_esperados - len(pontos))
+        if meses_faltando > 0:
+            st.caption(
+                f"Base: {fonte_lbl} ({len(pontos)} de {meses_esperados} meses carregados de `{labels_all[0]}` até `{labels_all[-1]}` "
+                f"— faltam {meses_faltando} meses; busque novamente via Tampermonkey para puxar mês a mês)."
+            )
+        else:
+            st.caption(f"Base: {fonte_lbl} ({len(pontos)} meses consecutivos carregados de `{labels_all[0]}` até `{labels_all[-1]}`).")
 
 
 def _renderizar_html_ficha_tecnica(ficha: Dict[str, Any]) -> None:
