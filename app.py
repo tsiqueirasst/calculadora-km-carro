@@ -4679,6 +4679,258 @@ def _renderizar_ponte_tampermonkey_ficha(
     components.html(html_comp, height=58)
 
 
+@st.cache_data(ttl=21600, show_spinner=False)
+def _fipe_api_v2_get_json(url: str, timeout: float = 5.0) -> Any:
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+        "Accept": "application/json",
+    }
+    try:
+        tok = _ler_secret_texto("FIPE_API_TOKEN")
+        if tok:
+            headers["X-Subscription-Token"] = tok
+    except Exception:
+        pass
+    req = urllib.request.Request(url, headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            raw = resp.read().decode("utf-8", errors="ignore")
+            return json.loads(raw)
+    except Exception:
+        return None
+
+
+def _parse_mes_ano_fipe_api(texto: Any) -> Optional[Tuple[int, int, str]]:
+    meses_abrev = ["", "jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
+    nomes_map = {
+        "janeiro": 1, "fevereiro": 2, "marco": 3, "março": 3, "abril": 4,
+        "maio": 5, "junho": 6, "julho": 7, "agosto": 8, "setembro": 9,
+        "outubro": 10, "novembro": 11, "dezembro": 12,
+        "jan": 1, "feb": 2, "fev": 2, "mar": 3, "apr": 4, "abr": 4,
+        "may": 5, "mai": 5, "jun": 6, "jul": 7, "aug": 8, "ago": 8,
+        "sep": 9, "set": 9, "oct": 10, "out": 10, "nov": 11, "dec": 12, "dez": 12,
+    }
+    s = str(texto or "").strip().lower()
+    if not s:
+        return None
+    m1 = re.search(r"([a-zç]{3,12})\s*(?:de\s*|/|-|\s)\s*(\d{2,4})", s)
+    if m1:
+        mi = nomes_map.get(m1.group(1)) or nomes_map.get(m1.group(1)[:3])
+        yi = int(m1.group(2))
+        ai = (2000 + yi if yi <= 50 else 1900 + yi) if yi < 100 else yi
+        if mi and 1995 <= ai <= 2100 and 1 <= mi <= 12:
+            return ai, mi, f"{meses_abrev[mi]}/{str(ai)[-2:]}"
+    m2 = re.match(r"^(\d{4})[-/](\d{1,2})", s)
+    if m2:
+        ai, mi = int(m2.group(1)), int(m2.group(2))
+        if 1995 <= ai <= 2100 and 1 <= mi <= 12:
+            return ai, mi, f"{meses_abrev[mi]}/{str(ai)[-2:]}"
+    return None
+
+
+def _extrair_cod_ano_fipe(ficha: Dict[str, Any], geral: Dict[str, str]) -> Tuple[str, int]:
+    cod_fipe = ""
+    for k_g, v_g in (geral or {}).items():
+        if "fipe" in str(k_g).lower() and "c" in str(k_g).lower():
+            m_cf = re.search(r"(\d{6}-\d)", str(v_g or ""))
+            if m_cf:
+                cod_fipe = m_cf.group(1)
+                break
+    if not cod_fipe:
+        for v_g in (geral or {}).values():
+            m_cf = re.search(r"\b(\d{6}-\d)\b", str(v_g or ""))
+            if m_cf:
+                cod_fipe = m_cf.group(1)
+                break
+    ano_mod = 0
+    m_ano = re.search(r"\b(19\d{2}|20\d{2})\b", str((geral or {}).get("Ano") or ""))
+    if m_ano:
+        ano_mod = int(m_ano.group(1))
+    else:
+        m_ano_v = re.search(r"\b(19\d{2}|20\d{2})\b", str((ficha or {}).get("veiculo") or ""))
+        if m_ano_v:
+            ano_mod = int(m_ano_v.group(1))
+    return cod_fipe, ano_mod
+
+
+def _resolver_year_id_fipe_v2(cod_fipe: str, ano_mod: int, geral: Dict[str, str]) -> str:
+    if not cod_fipe:
+        return ""
+    dados_anos = _fipe_api_v2_get_json(f"https://fipe.parallelum.com.br/api/v2/cars/{urllib.parse.quote(cod_fipe)}/years")
+    if not isinstance(dados_anos, list) or not dados_anos:
+        return ""
+    cands: List[Dict[str, str]] = []
+    for item in dados_anos:
+        if not isinstance(item, dict):
+            continue
+        code = str(item.get("code") or "").strip()
+        name = str(item.get("name") or "").strip()
+        if not code:
+            continue
+        if ano_mod > 0:
+            if code.startswith(f"{ano_mod}-") or str(ano_mod) in name:
+                cands.append({"code": code, "name": name})
+        else:
+            cands.append({"code": code, "name": name})
+    if not cands:
+        return ""
+    if len(cands) == 1:
+        return cands[0]["code"]
+    comb_txt = _norm_busca((geral or {}).get("Combustível") or "")
+    pref_suf = "-3" if "diesel" in comb_txt else ("-2" if ("etanol" in comb_txt or "alcool" in comb_txt) and "flex" not in comb_txt and "gasolina" not in comb_txt else "-1")
+    for c in cands:
+        if c["code"].endswith(pref_suf):
+            return c["code"]
+    return cands[0]["code"]
+
+
+def _atualizar_fipe_historico_mensal_auto(ficha: Dict[str, Any], geral: Dict[str, str]) -> int:
+    if not isinstance(ficha, dict):
+        return 0
+    cod_fipe, ano_mod = _extrair_cod_ano_fipe(ficha, geral)
+    if not cod_fipe:
+        return 0
+
+    hist_salvo = ficha.get("_fipe_historico")
+    if not (isinstance(hist_salvo, dict) and hist_salvo.get("pontos")):
+        raw_direto = ficha.get("fipe_historico") or ficha.get("historico_fipe")
+        if isinstance(raw_direto, list) and raw_direto:
+            norm_dir = _normalizar_fipe_historico_ia(raw_direto, geral, str(ficha.get("veiculo") or ""))
+            if norm_dir is not None:
+                ficha["_fipe_historico"] = norm_dir
+                hist_salvo = norm_dir
+    if not (isinstance(hist_salvo, dict) and hist_salvo.get("pontos")):
+        return 0
+
+    pontos = list(hist_salvo.get("pontos") or [])
+    if not pontos:
+        return 0
+
+    por_ym: Dict[Tuple[int, int], Dict[str, Any]] = {}
+    for p in pontos:
+        try:
+            por_ym[(int(p["ano"]), int(p["mes"]))] = dict(p)
+        except Exception:
+            continue
+    if not por_ym:
+        return 0
+
+    ult_ym = max(por_ym.keys())
+    old_last_label = str(por_ym[ult_ym].get("label") or "")
+    hoje_dt = date.today()
+    hoje_ym = (hoje_dt.year, hoje_dt.month)
+    if ult_ym >= hoje_ym:
+        return 0
+
+    chk_map = st.session_state.get("_fipe_auto_chk_ts")
+    if not isinstance(chk_map, dict):
+        chk_map = {}
+    chk_key = f"{cod_fipe}_{ano_mod}_{hoje_ym[0]:04d}{hoje_ym[1]:02d}"
+    agora_ts = time.time()
+    if agora_ts - float(chk_map.get(chk_key) or 0.0) < 21600.0:
+        return 0
+    chk_map[chk_key] = agora_ts
+    st.session_state["_fipe_auto_chk_ts"] = chk_map
+
+    year_id = str(hist_salvo.get("year_id") or "").strip()
+    if not year_id:
+        year_id = _resolver_year_id_fipe_v2(cod_fipe, ano_mod, geral)
+        if not year_id:
+            return 0
+        hist_salvo["year_id"] = year_id
+
+    base_url = f"https://fipe.parallelum.com.br/api/v2/cars/{urllib.parse.quote(cod_fipe)}/years/{urllib.parse.quote(year_id)}"
+    novos_pts: List[Tuple[int, int, str, float, str]] = []
+
+    def _coletar_payload(payload: Any) -> None:
+        if not isinstance(payload, dict):
+            return
+        ph = payload.get("priceHistory")
+        if isinstance(ph, list):
+            for el in ph:
+                if not isinstance(el, dict):
+                    continue
+                pm = _parse_mes_ano_fipe_api(el.get("month"))
+                val = _parse_brl(el.get("price"))
+                if pm and val > 0:
+                    novos_pts.append((pm[0], pm[1], pm[2], float(val), str(el.get("reference") or "")))
+        pm_top = _parse_mes_ano_fipe_api(payload.get("referenceMonth"))
+        val_top = _parse_brl(payload.get("price"))
+        if pm_top and val_top > 0:
+            novos_pts.append((pm_top[0], pm_top[1], pm_top[2], float(val_top), str(payload.get("reference") or "")))
+
+    resp_hist = _fipe_api_v2_get_json(f"{base_url}/history")
+    _coletar_payload(resp_hist)
+    if not novos_pts:
+        resp_cur = _fipe_api_v2_get_json(base_url)
+        _coletar_payload(resp_cur)
+
+    # Se ainda houver meses faltantes entre ult_ym e hoje_ym (ex.: app ficou fechado vários meses),
+    # tenta recuperar até 6 referências mensais recentes via /references.
+    cobertos_ym = set(por_ym.keys()) | {(x[0], x[1]) for x in novos_pts}
+    if max(cobertos_ym) < hoje_ym:
+        refs = _fipe_api_v2_get_json("https://fipe.parallelum.com.br/api/v2/references")
+        if isinstance(refs, list):
+            chamadas_ref = 0
+            for rf in refs:
+                if chamadas_ref >= 6 or not isinstance(rf, dict):
+                    break
+                pm_r = _parse_mes_ano_fipe_api(rf.get("month"))
+                cod_r = str(rf.get("code") or "").strip()
+                if not pm_r or not cod_r:
+                    continue
+                ym_r = (pm_r[0], pm_r[1])
+                if ym_r > ult_ym and ym_r <= hoje_ym and ym_r not in cobertos_ym:
+                    resp_r = _fipe_api_v2_get_json(f"{base_url}?reference={urllib.parse.quote(cod_r)}")
+                    chamadas_ref += 1
+                    _coletar_payload(resp_r)
+                    cobertos_ym = set(por_ym.keys()) | {(x[0], x[1]) for x in novos_pts}
+
+    qtd_novos = 0
+    for ai, mi, lbl, val, ref_c in novos_pts:
+        ym = (ai, mi)
+        if ym not in por_ym:
+            por_ym[ym] = {
+                "code": ref_c,
+                "ano": ai,
+                "mes": mi,
+                "label": lbl,
+                "data": f"{ai:04d}-{mi:02d}-01",
+                "valor": float(val),
+            }
+            qtd_novos += 1
+
+    if qtd_novos <= 0:
+        return 0
+
+    novos_ordenados = [por_ym[k] for k in sorted(por_ym.keys())]
+    novo_ult_ym = (int(novos_ordenados[-1]["ano"]), int(novos_ordenados[-1]["mes"]))
+    novo_ult_lbl = str(novos_ordenados[-1]["label"])
+    novo_ult_val = float(novos_ordenados[-1]["valor"])
+
+    hist_salvo["pontos"] = novos_ordenados
+    hist_salvo["ultima_atualizacao_auto"] = hoje_dt.strftime("%d/%m/%Y")
+    ficha["_fipe_historico"] = hist_salvo
+
+    if novo_ult_ym > ult_ym and isinstance(ficha.get("geral"), dict):
+        ficha["geral"]["Preço"] = fmt_brl(novo_ult_val, 0)
+
+    # Se o slider estava estendido até o último mês anterior, avança automaticamente para o novo mês
+    cache_key_fipe = f"{cod_fipe}_{ano_mod or len(novos_ordenados)}"
+    st_key_rng = f"fipe_hist_rng_{cache_key_fipe}"
+    rng_at = st.session_state.get(st_key_rng)
+    if isinstance(rng_at, (tuple, list)) and len(rng_at) == 2 and rng_at[1] == old_last_label:
+        st.session_state[st_key_rng] = (rng_at[0], novo_ult_lbl)
+
+    st.session_state["_persist_sig_local"] = ""
+    st.session_state["_persist_sig_cloud"] = ""
+    st.toast(
+        f"Tabela FIPE atualizada automaticamente: +{qtd_novos} mês(es) — {novo_ult_lbl}: {fmt_brl(novo_ult_val, 0)}",
+        icon="📈",
+    )
+    return qtd_novos
+
+
 def _renderizar_grafico_historico_fipe(ficha: Dict[str, Any], geral: Dict[str, str]) -> None:
     cod_fipe = ""
     for k_g, v_g in geral.items():
@@ -4891,15 +5143,17 @@ def _renderizar_grafico_historico_fipe(ficha: Dict[str, Any], geral: Dict[str, s
             )
 
         fonte_lbl = str(hist_salvo.get("fonte") or "Google AI Studio (Tabela FIPE)")
+        ult_auto = str(hist_salvo.get("ultima_atualizacao_auto") or "").strip()
+        suf_auto = f" · Atualização mensal automática via API FIPE{f' (última em {ult_auto})' if ult_auto else ''}." if cod_fipe else "."
         meses_esperados = (int(pontos[-1]["ano"]) - int(pontos[0]["ano"])) * 12 + (int(pontos[-1]["mes"]) - int(pontos[0]["mes"])) + 1
         meses_faltando = max(0, meses_esperados - len(pontos))
         if meses_faltando > 0:
             st.caption(
                 f"Base: {fonte_lbl} ({len(pontos)} de {meses_esperados} meses carregados de `{labels_all[0]}` até `{labels_all[-1]}` "
-                f"— faltam {meses_faltando} meses; busque novamente via Tampermonkey para puxar mês a mês)."
+                f"— faltam {meses_faltando} meses; busque novamente via Tampermonkey para puxar mês a mês){suf_auto}"
             )
         else:
-            st.caption(f"Base: {fonte_lbl} ({len(pontos)} meses consecutivos carregados de `{labels_all[0]}` até `{labels_all[-1]}`).")
+            st.caption(f"Base: {fonte_lbl} ({len(pontos)} meses consecutivos carregados de `{labels_all[0]}` até `{labels_all[-1]}`){suf_auto}")
 
 
 def _renderizar_html_ficha_tecnica(ficha: Dict[str, Any]) -> None:
@@ -9741,13 +9995,9 @@ def main() -> None:
 
         if _tem_ficha:
             _geral_ft_exp = dict(_ficha_salva.get("geral") or {})
-            _cod_fipe_exp = ""
-            for _kg, _vg in _geral_ft_exp.items():
-                if "fipe" in str(_kg).lower() and "c" in str(_kg).lower():
-                    _m_cf_exp = re.search(r"(\d{6}-\d)", str(_vg or ""))
-                    if _m_cf_exp:
-                        _cod_fipe_exp = _m_cf_exp.group(1)
-                        break
+            _atualizar_fipe_historico_mensal_auto(_ficha_salva, _geral_ft_exp)
+            _geral_ft_exp = dict(_ficha_salva.get("geral") or {})
+            _cod_fipe_exp, _ = _extrair_cod_ano_fipe(_ficha_salva, _geral_ft_exp)
             _exp_fipe_def = bool(st.session_state.get("_fipe_hist_exp_aberto", False))
             _exp_fipe_kw: Dict[str, Any] = {}
             _exp_p_fp = inspect.signature(st.expander).parameters
