@@ -495,17 +495,22 @@ CSS_GLOBAL = """
         display: none !important;
     }
     html body:not(#_cg) [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .cg-fipe-card-host) {
-        background: linear-gradient(180deg, rgba(10, 27, 62, 0.94), rgba(6, 17, 38, 0.98)) !important;
-        border: 1px solid rgba(56, 189, 248, 0.34) !important;
-        border-radius: 14px !important;
-        padding: 16px 18px 14px 18px !important;
-        margin: 8px 0 6px 0 !important;
-        box-shadow: 0 8px 26px rgba(2, 6, 23, 0.42), inset 0 1px 0 rgba(147, 197, 253, 0.10) !important;
+        background: transparent !important;
+        border: none !important;
+        border-radius: 0 !important;
+        padding: 2px 0 0 0 !important;
+        margin: 0 !important;
+        box-shadow: none !important;
         box-sizing: border-box !important;
     }
-    html body:not(#_cg) [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .cg-fipe-card-host) div[data-testid="stElementContainer"]:has(div[data-testid="stPlotlyChart"]),
+    html body:not(#_cg) [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .cg-fipe-card-host) div[data-testid="stElementContainer"]:has(div[data-testid="stPlotlyChart"]) {
+        overflow: hidden !important;
+    }
     html body:not(#_cg) [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .cg-fipe-card-host) div[data-testid="stPlotlyChart"] {
-        overflow: visible !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        scrollbar-width: thin;
+        scrollbar-color: #38BDF8 rgba(11, 25, 51, 0.9);
     }
     html body:not(#_cg) [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .cg-fipe-card-host) div[data-testid="stPlotlyChart"] {
         border: 1px solid rgba(56, 189, 248, 0.20) !important;
@@ -4685,18 +4690,6 @@ def _renderizar_grafico_historico_fipe(ficha: Dict[str, Any], geral: Dict[str, s
 
     with st.container():
         st.markdown('<span class="cg-fipe-card-host" style="display:none;"></span>', unsafe_allow_html=True)
-        st.markdown(
-            f'<div class="ft-sec-title" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">'
-            f'<span>📈 HISTÓRICO TABELA FIPE</span>'
-            f'<div style="display:inline-flex;align-items:center;gap:8px;">'
-            f'<span style="font-size:0.74rem;color:#93C5FD;font-weight:600;letter-spacing:0.03em;">{html.escape(sub_cod_ano)}</span>'
-            f'<button class="cg-fipe-mode-btn" id="btn-fipe-toggle-labels" type="button" title="Alternar entre visão ajustada e todos os valores mês a mês">🏷️ Todos</button>'
-            f'<button class="cg-fipe-fs-btn" id="btn-fipe-fullscreen" type="button" title="Expandir gráfico em tela cheia">⛶</button>'
-            f'</div>'
-            f'</div>',
-            unsafe_allow_html=True,
-        )
-
         if not pontos:
             st.caption(
                 "🤖 Histórico FIPE ainda não carregado via Tampermonkey. "
@@ -4746,36 +4739,36 @@ def _renderizar_grafico_historico_fipe(ficha: Dict[str, Any], geral: Dict[str, s
             tick_vals = [round(y_min, 0), round(y_max, 0)] if y_max > y_min else [round(y_min, 0)]
         tick_texts = [fmt_brl(v, 0) for v in tick_vals]
 
-        # Prepara 3 níveis de rótulos: compacto (card), expandido ajustado (tela cheia) e todos (mês a mês)
-        textos_compactos: List[str] = []
-        textos_expandido: List[str] = []
-        textos_todos: List[str] = []
-        posicoes_pts: List[str] = []
         n_pts = len(sub_pts)
+        c_hdr_l, c_hdr_r = st.columns([2.6, 1.4], vertical_alignment="center")
+        c_hdr_l.markdown(
+            f'<div style="font-size:0.80rem;color:#93C5FD;font-weight:700;letter-spacing:0.03em;">{html.escape(sub_cod_ano) if sub_cod_ano else "EVOLUÇÃO MENSAL"}</div>',
+            unsafe_allow_html=True,
+        )
+        mostrar_todos_vals = c_hdr_r.toggle(
+            "Mostrar todos os valores",
+            value=(n_pts <= 20),
+            key=f"tgl_fipe_todos_{cache_key_fipe}",
+            help="Quando ativo em períodos longos, expande o gráfico horizontalmente com barra de rolagem para evitar sobreposição.",
+        )
 
-        idxs_destaque = {0, n_pts - 1}
-        idxs_expandido = {0, n_pts - 1}
-        if n_pts >= 5:
+        # Quando "Mostrar todos" está desligado, escolhe até ~14 pontos bem distribuídos para não embolar
+        idxs_visiveis = {0, n_pts - 1}
+        if n_pts >= 5 and not mostrar_todos_vals:
             i_min_pt = int(ys.index(y_min))
             i_max_pt = int(ys.index(y_max))
-            idxs_destaque.add(i_min_pt)
-            idxs_destaque.add(i_max_pt)
-            idxs_expandido.add(i_min_pt)
-            idxs_expandido.add(i_max_pt)
-            passo_dist = max(4, math.floor(n_pts / 5))
-            for i_cand in range(passo_dist, n_pts - 2, passo_dist):
-                if not any(abs(i_cand - dj) <= 1 for dj in idxs_destaque):
-                    idxs_destaque.add(i_cand)
-            passo_exp = max(2, math.floor(n_pts / 14))
-            for i_cand in range(passo_exp, n_pts - 1, passo_exp):
-                if not any(abs(i_cand - dj) <= 1 for dj in idxs_expandido):
-                    idxs_expandido.add(i_cand)
+            idxs_visiveis.add(i_min_pt)
+            idxs_visiveis.add(i_max_pt)
+            passo_vis = max(2, math.floor(n_pts / 12))
+            for i_cand in range(passo_vis, n_pts - 1, passo_vis):
+                if not any(abs(i_cand - dj) <= 1 for dj in idxs_visiveis):
+                    idxs_visiveis.add(i_cand)
 
+        textos_pts: List[str] = []
+        posicoes_pts: List[str] = []
         for i_p, v_p in enumerate(ys):
             fmt_v = f"<b>{v_p:,.0f}</b>".replace(",", ".")
-            textos_todos.append(fmt_v)
-            textos_compactos.append(fmt_v if i_p in idxs_destaque else "")
-            textos_expandido.append(fmt_v if (n_pts <= 36 or i_p in idxs_expandido) else "")
+            textos_pts.append(fmt_v if (mostrar_todos_vals or i_p in idxs_visiveis) else "")
             if n_pts >= 3 and 0 < i_p < n_pts - 1 and ys[i_p] < ys[i_p - 1] and ys[i_p] <= ys[i_p + 1]:
                 posicoes_pts.append("bottom center")
             elif n_pts >= 3 and 0 < i_p < n_pts - 1 and ys[i_p] > ys[i_p - 1] and ys[i_p] >= ys[i_p + 1]:
@@ -4783,33 +4776,34 @@ def _renderizar_grafico_historico_fipe(ficha: Dict[str, Any], geral: Dict[str, s
             else:
                 posicoes_pts.append("top center" if (i_p % 2 == 0 or n_pts <= 3) else "bottom center")
 
+        usar_scroll_largura = bool(mostrar_todos_vals and n_pts > 22)
         fig_f = go.Figure(
             data=[
                 go.Scatter(
                     x=xs,
                     y=ys,
                     mode="lines+markers+text",
-                    line=dict(color="#6ED3C8", width=2.8),
-                    marker=dict(size=8.5, color="#081632", line=dict(color="#6ED3C8", width=2.4)),
-                    text=textos_compactos,
+                    line=dict(color="#6ED3C8", width=3.0),
+                    marker=dict(size=9, color="#081632", line=dict(color="#6ED3C8", width=2.4)),
+                    text=textos_pts,
                     textposition=posicoes_pts,
-                    textfont=dict(size=10.5, color="#F8FAFC"),
+                    textfont=dict(size=11.5, color="#F8FAFC"),
                     customdata=[fmt_brl(v, 0) for v in ys],
                     hovertemplate="<b>%{x}</b><br>FIPE: <b>%{customdata}</b><extra></extra>",
                     cliponaxis=False,
                 )
             ]
         )
-        fig_f.update_layout(
+        layout_kw: Dict[str, Any] = dict(
             template="plotly_dark",
             paper_bgcolor="rgba(0,0,0,0)",
             plot_bgcolor="rgba(0,0,0,0)",
-            height=252,
-            margin=dict(l=8, r=22, t=26, b=32),
+            height=430,
+            margin=dict(l=12, r=28, t=34, b=52 if (n_pts > 16 or usar_scroll_largura) else 38),
             xaxis=dict(
                 showgrid=False,
-                tickangle=0 if n_pts <= 12 else -30,
-                tickfont=dict(size=11, color="#94A3B8"),
+                tickangle=0 if n_pts <= 14 else (-45 if usar_scroll_largura else -35),
+                tickfont=dict(size=11.5, color="#94A3B8"),
                 linecolor="rgba(148,163,184,0.22)",
             ),
             yaxis=dict(
@@ -4817,285 +4811,24 @@ def _renderizar_grafico_historico_fipe(ficha: Dict[str, Any], geral: Dict[str, s
                 gridcolor="rgba(148,163,184,0.12)",
                 tickvals=tick_vals,
                 ticktext=tick_texts,
-                tickfont=dict(size=10.5, color="#94A3B8"),
+                tickfont=dict(size=11.5, color="#94A3B8"),
                 range=[y_lo, y_hi],
                 automargin=True,
             ),
             showlegend=False,
             hovermode="x unified",
-            meta={
-                "cg_fipe_compact": textos_compactos,
-                "cg_fipe_expandido": textos_expandido,
-                "cg_fipe_todos": textos_todos,
-            },
         )
+        if usar_scroll_largura:
+            layout_kw["width"] = max(1050, n_pts * 58)
+        fig_f.update_layout(**layout_kw)
         st.plotly_chart(
             fig_f,
-            use_container_width=True,
+            use_container_width=(not usar_scroll_largura),
             config={
                 "displaylogo": False,
                 "responsive": True,
                 "modeBarButtonsToRemove": ["lasso2d", "select2d"],
             },
-        )
-        t_compactos_json = json.dumps(textos_compactos)
-        t_expandido_json = json.dumps(textos_expandido)
-        t_todos_json = json.dumps(textos_todos)
-        components.html(
-            f"""
-            <script>
-            (function () {{
-              try {{
-                var pWin = window.parent;
-                var pDoc = pWin && pWin.document;
-                if (!pWin || !pDoc) return;
-
-                pWin.__ckmFipeData = {{
-                  txtComp: {t_compactos_json},
-                  txtExp: {t_expandido_json},
-                  txtTodos: {t_todos_json},
-                  nPts: {n_pts}
-                }};
-                if (typeof pWin.__ckmFipeExpanded !== 'boolean') pWin.__ckmFipeExpanded = false;
-                if (typeof pWin.__ckmFipeShowAll !== 'boolean') pWin.__ckmFipeShowAll = ({n_pts} <= 36);
-
-                function obterCardFipe() {{
-                  var cardHost = pDoc.querySelector('.cg-fipe-card-host');
-                  if (!cardHost) return null;
-                  return cardHost.closest('[data-testid="stVerticalBlock"]');
-                }}
-
-                function obterPlotFipe(vb) {{
-                  var card = vb || obterCardFipe();
-                  return card ? card.querySelector('div.js-plotly-plot') : null;
-                }}
-
-                function removerBackdrop() {{
-                  var bd = pDoc.getElementById('cg-fipe-fs-backdrop');
-                  if (bd && bd.parentNode) bd.parentNode.removeChild(bd);
-                }}
-
-                function garantirBackdrop() {{
-                  if (pDoc.getElementById('cg-fipe-fs-backdrop')) return;
-                  var bd = pDoc.createElement('div');
-                  bd.id = 'cg-fipe-fs-backdrop';
-                  bd.className = 'cg-fipe-fs-backdrop';
-                  bd.addEventListener('click', function () {{
-                    definirExpandido(false);
-                  }});
-                  pDoc.body.appendChild(bd);
-                }}
-
-                function limparAncestrais() {{
-                  var marcados = pDoc.querySelectorAll('.cg-fipe-fs-ancestor');
-                  for (var i = 0; i < marcados.length; i++) {{
-                    marcados[i].classList.remove('cg-fipe-fs-ancestor');
-                  }}
-                }}
-
-                function marcarAncestrais(vb) {{
-                  limparAncestrais();
-                  var el = vb && vb.parentElement;
-                  while (el && el !== pDoc.body && el !== pDoc.documentElement) {{
-                    el.classList.add('cg-fipe-fs-ancestor');
-                    el = el.parentElement;
-                  }}
-                }}
-
-                function atualizarBotoes(expandido) {{
-                  var btnFs = pDoc.getElementById('btn-fipe-fullscreen');
-                  if (btnFs) {{
-                    btnFs.textContent = expandido ? '✕' : '⛶';
-                    btnFs.title = expandido ? 'Fechar modo expandido (Esc)' : 'Expandir gráfico em tela cheia';
-                  }}
-                  var btnMode = pDoc.getElementById('btn-fipe-toggle-labels');
-                  if (btnMode) {{
-                    var showAll = Boolean(pWin.__ckmFipeShowAll);
-                    btnMode.textContent = showAll ? '↔️ Ajustar' : '🏷️ Todos';
-                    btnMode.classList.toggle('active', showAll);
-                    btnMode.title = showAll ? 'Ajustar gráfico inteiro à largura da tela' : 'Mostrar todos os valores mês a mês';
-                  }}
-                }}
-
-                function aplicarPlotEstado() {{
-                  var d = pWin.__ckmFipeData;
-                  var vb = obterCardFipe();
-                  var gd = obterPlotFipe(vb);
-                  if (!d || !vb || !gd || !gd.data || !gd.data[0]) return;
-
-                  var fsEl = pDoc.fullscreenElement || pDoc.webkitFullscreenElement;
-                  var stFs = gd.closest('[data-testid="stFullScreenFrame"], [role="dialog"]');
-                  var expandido = Boolean(pWin.__ckmFipeExpanded || fsEl || stFs);
-                  var nPts = d.nPts || 0;
-                  var showAll = Boolean(pWin.__ckmFipeShowAll);
-                  var chartWrap = gd.closest('div[data-testid="stPlotlyChart"]');
-                  var larguraWrap = (chartWrap && chartWrap.clientWidth) ? chartWrap.clientWidth : (pWin.innerWidth - 96);
-
-                  var alvoText = d.txtComp;
-                  var relayoutCfg = {{
-                    height: 252,
-                    'xaxis.tickangle': (nPts <= 12 ? 0 : -30),
-                    'margin.b': 32,
-                    'margin.t': 26
-                  }};
-
-                  if (expandido) {{
-                    var alturaExp = Math.max(420, Math.min(720, (pWin.innerHeight || 820) - 235));
-                    relayoutCfg.height = alturaExp;
-                    relayoutCfg['margin.t'] = 34;
-                    if (showAll) {{
-                      alvoText = d.txtTodos;
-                      if (nPts > 36) {{
-                        var largScroll = Math.max(larguraWrap - 24, nPts * 50);
-                        gd.style.minWidth = largScroll + 'px';
-                        gd.style.width = largScroll + 'px';
-                        relayoutCfg.width = largScroll;
-                        relayoutCfg['xaxis.tickangle'] = -45;
-                        relayoutCfg['margin.b'] = 58;
-                      }} else {{
-                        gd.style.minWidth = '';
-                        gd.style.width = '100%';
-                        relayoutCfg.width = null;
-                        relayoutCfg['xaxis.tickangle'] = (nPts <= 18 ? 0 : -35);
-                        relayoutCfg['margin.b'] = (nPts <= 18 ? 38 : 50);
-                      }}
-                    }} else {{
-                      alvoText = d.txtExp;
-                      gd.style.minWidth = '';
-                      gd.style.width = '100%';
-                      relayoutCfg.width = null;
-                      relayoutCfg['xaxis.tickangle'] = (nPts <= 20 ? 0 : -35);
-                      relayoutCfg['margin.b'] = (nPts <= 20 ? 38 : 50);
-                    }}
-                  }} else {{
-                    gd.style.minWidth = '';
-                    gd.style.width = '100%';
-                    relayoutCfg.width = null;
-                  }}
-
-                  atualizarBotoes(expandido);
-
-                  if (pWin.Plotly) {{
-                    try {{
-                      if (typeof pWin.Plotly.restyle === 'function' && JSON.stringify(gd.data[0].text) !== JSON.stringify(alvoText)) {{
-                        pWin.Plotly.restyle(gd, {{ text: [alvoText] }});
-                      }}
-                      if (typeof pWin.Plotly.relayout === 'function') {{
-                        pWin.Plotly.relayout(gd, relayoutCfg);
-                      }}
-                      if (pWin.Plotly.Plots && typeof pWin.Plotly.Plots.resize === 'function') {{
-                        pWin.Plotly.Plots.resize(gd);
-                      }}
-                    }} catch (_) {{}}
-                  }}
-                }}
-
-                function definirExpandido(ativo) {{
-                  var vb = obterCardFipe();
-                  if (!vb) {{
-                    pWin.__ckmFipeExpanded = false;
-                    pDoc.body.classList.remove('cg-fipe-fs-open');
-                    removerBackdrop();
-                    limparAncestrais();
-                    return;
-                  }}
-                  pWin.__ckmFipeExpanded = Boolean(ativo);
-                  if (pWin.__ckmFipeExpanded) {{
-                    garantirBackdrop();
-                    marcarAncestrais(vb);
-                    vb.classList.add('cg-fipe-expanded');
-                    pDoc.body.classList.add('cg-fipe-fs-open');
-                  }} else {{
-                    vb.classList.remove('cg-fipe-expanded');
-                    pDoc.body.classList.remove('cg-fipe-fs-open');
-                    removerBackdrop();
-                    limparAncestrais();
-                  }}
-                  aplicarPlotEstado();
-                  pWin.setTimeout(aplicarPlotEstado, 90);
-                  pWin.setTimeout(aplicarPlotEstado, 260);
-                }}
-
-                function sincronizarEstado() {{
-                  var vb = obterCardFipe();
-                  if (!vb) {{
-                    if (pDoc.body.classList.contains('cg-fipe-fs-open')) {{
-                      pDoc.body.classList.remove('cg-fipe-fs-open');
-                      removerBackdrop();
-                      limparAncestrais();
-                    }}
-                    return;
-                  }}
-                  if (pWin.__ckmFipeExpanded) {{
-                    garantirBackdrop();
-                    marcarAncestrais(vb);
-                    vb.classList.add('cg-fipe-expanded');
-                    pDoc.body.classList.add('cg-fipe-fs-open');
-                  }} else {{
-                    vb.classList.remove('cg-fipe-expanded');
-                    pDoc.body.classList.remove('cg-fipe-fs-open');
-                    removerBackdrop();
-                    limparAncestrais();
-                  }}
-                  aplicarPlotEstado();
-                }}
-
-                pWin.__ckmFipeDefinirExpandido = definirExpandido;
-                pWin.__ckmFipeSincronizar = sincronizarEstado;
-                pWin.__ckmFipeAplicarPlot = aplicarPlotEstado;
-
-                if (!pWin.__ckmFipeFullscreenGuardV3) {{
-                  pWin.__ckmFipeFullscreenGuardV3 = true;
-
-                  pDoc.addEventListener('click', function (ev) {{
-                    var t = ev && ev.target;
-                    if (!t || !t.closest) return;
-                    if (t.closest('#btn-fipe-fullscreen')) {{
-                      ev.preventDefault();
-                      ev.stopPropagation();
-                      if (typeof pWin.__ckmFipeDefinirExpandido === 'function') {{
-                        pWin.__ckmFipeDefinirExpandido(!pWin.__ckmFipeExpanded);
-                      }}
-                      return;
-                    }}
-                    if (t.closest('#btn-fipe-toggle-labels')) {{
-                      ev.preventDefault();
-                      ev.stopPropagation();
-                      pWin.__ckmFipeShowAll = !pWin.__ckmFipeShowAll;
-                      if (typeof pWin.__ckmFipeAplicarPlot === 'function') {{
-                        pWin.__ckmFipeAplicarPlot();
-                        pWin.setTimeout(pWin.__ckmFipeAplicarPlot, 90);
-                      }}
-                      return;
-                    }}
-                    if (t.closest('[data-testid="StyledFullScreenButton"]') || t.closest('[data-testid="stElementToolbar"]')) {{
-                      pWin.setTimeout(function () {{ if (pWin.__ckmFipeSincronizar) pWin.__ckmFipeSincronizar(); }}, 90);
-                      pWin.setTimeout(function () {{ if (pWin.__ckmFipeSincronizar) pWin.__ckmFipeSincronizar(); }}, 280);
-                    }}
-                  }}, true);
-
-                  pDoc.addEventListener('keydown', function (ev) {{
-                    if (ev.key === 'Escape' && pWin.__ckmFipeExpanded && typeof pWin.__ckmFipeDefinirExpandido === 'function') {{
-                      pWin.__ckmFipeDefinirExpandido(false);
-                    }}
-                  }}, true);
-
-                  ['fullscreenchange', 'webkitfullscreenchange', 'resize'].forEach(function (evName) {{
-                    pDoc.addEventListener(evName, function () {{
-                      pWin.setTimeout(function () {{ if (pWin.__ckmFipeSincronizar) pWin.__ckmFipeSincronizar(); }}, 80);
-                      pWin.setTimeout(function () {{ if (pWin.__ckmFipeSincronizar) pWin.__ckmFipeSincronizar(); }}, 260);
-                    }}, {{ passive: true }});
-                  }});
-                }}
-
-                sincronizarEstado();
-                pWin.setTimeout(sincronizarEstado, 140);
-                pWin.setTimeout(sincronizarEstado, 420);
-              }} catch (_) {{}}
-            }})();
-            </script>
-            """,
-            height=0,
         )
 
         v_ini, v_fim = ys[0], ys[-1]
@@ -5202,7 +4935,6 @@ def _renderizar_html_ficha_tecnica(ficha: Dict[str, Any]) -> None:
                 f'</div>',
                 unsafe_allow_html=True,
             )
-            _renderizar_grafico_historico_fipe(ficha, geral)
         with col_ft_dir:
             st.markdown(
                 f'<div class="ft-sec-title">📋 Resumo Geral</div>{_kv_rows(geral, single=True)}',
@@ -9970,31 +9702,30 @@ def main() -> None:
                         st.error(f"Erro ao carregar ficha técnica: {exc_ft}")
 
         if _tem_ficha:
-            fb1, fb2, fb3 = st.columns([3.0, 1.4, 0.9], vertical_alignment="center")
-            _cn_ft = _ficha_salva.get("consumo_numerico") or {}
-            if any(_cn_ft.get(k) for k in ("cidade_gas", "rodovia_gas")):
-                if fb2.button("⛽ Aplicar consumo na Calc.", use_container_width=True, key="btn_ft_apl_cons"):
-                    _registrar_snapshot_undo()
-                    if _cn_ft.get("cidade_gas"):
-                        cfg["consumo_cidade_gas"] = float(_cn_ft["cidade_gas"])
-                    if _cn_ft.get("rodovia_gas"):
-                        cfg["consumo_rodovia_gas"] = float(_cn_ft["rodovia_gas"])
-                    if _cn_ft.get("cidade_eta"):
-                        cfg["consumo_cidade_eta"] = float(_cn_ft["cidade_eta"])
-                    if _cn_ft.get("rodovia_eta"):
-                        cfg["consumo_rodovia_eta"] = float(_cn_ft["rodovia_eta"])
-                    st.session_state["wseq"] += 1
-                    st.session_state["_persist_sig_local"] = ""
-                    st.session_state["_persist_sig_cloud"] = ""
-                    st.toast("Consumo da Ficha Técnica aplicado na Calculadora!", icon="⛽")
-                    st.rerun()
-            if fb3.button("🗑️ Limpar", use_container_width=True, key="btn_ft_limpar"):
-                _registrar_snapshot_undo()
-                cfg.pop("_ficha_tecnica_ia", None)
-                st.session_state["_ficha_ia_exp_aberto"] = True
-                st.session_state["_persist_sig_local"] = ""
-                st.session_state["_persist_sig_cloud"] = ""
-                st.rerun()
+            _geral_ft_exp = dict(_ficha_salva.get("geral") or {})
+            _cod_fipe_exp = ""
+            for _kg, _vg in _geral_ft_exp.items():
+                if "fipe" in str(_kg).lower() and "c" in str(_kg).lower():
+                    _m_cf_exp = re.search(r"(\d{6}-\d)", str(_vg or ""))
+                    if _m_cf_exp:
+                        _cod_fipe_exp = _m_cf_exp.group(1)
+                        break
+            _exp_fipe_def = bool(st.session_state.get("_fipe_hist_exp_aberto", False))
+            _exp_fipe_kw: Dict[str, Any] = {}
+            _exp_p_fp = inspect.signature(st.expander).parameters
+            if ("key" in _exp_p_fp) and ("on_change" in _exp_p_fp):
+                def _ao_toggle_exp_fipe() -> None:
+                    st.session_state["_fipe_hist_exp_aberto"] = bool(st.session_state.get("exp_fipe_hist_main"))
+                _exp_fipe_kw["key"] = "exp_fipe_hist_main"
+                _exp_fipe_kw["on_change"] = _ao_toggle_exp_fipe
+                if "exp_fipe_hist_main" not in st.session_state:
+                    _exp_fipe_kw["expanded"] = _exp_fipe_def
+            else:
+                _exp_fipe_kw["expanded"] = _exp_fipe_def
+
+            _lbl_exp_fipe = f"📈 Histórico Tabela FIPE — Cód. {_cod_fipe_exp}" if _cod_fipe_exp else "📈 Histórico Tabela FIPE"
+            with st.expander(_lbl_exp_fipe, **_exp_fipe_kw):
+                _renderizar_grafico_historico_fipe(_ficha_salva, _geral_ft_exp)
             _renderizar_html_ficha_tecnica(_ficha_salva)
         else:
             st.info("👆 Clique em **Abrir Google AI Studio e Buscar Ficha Técnica Completa ↗** acima para preencher todos os dados técnicos, equipamentos e fotos deste veículo.")
