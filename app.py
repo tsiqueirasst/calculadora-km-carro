@@ -5814,7 +5814,7 @@ def _modal_trocar_senha(usr_atual: Dict[str, str]) -> None:
 
 
 def _auth_instalar_skip_olho_senha_js() -> None:
-    """Faz a tecla Tab pular o botão de mostrar/ocultar senha (olho) e ir direto ao próximo campo."""
+    """Faz a tecla Tab pular o botão de mostrar/ocultar senha (olho) em todas as telas de login/senha."""
     components.html(
         """
         <script>
@@ -5822,65 +5822,151 @@ def _auth_instalar_skip_olho_senha_js() -> None:
           try {
             var pWin = window.parent;
             var pDoc = pWin && pWin.document;
-            if (!pWin || !pDoc || pWin.__ckmPwdTabGuardV1) return;
-            pWin.__ckmPwdTabGuardV1 = true;
+            if (!pWin || !pDoc || pWin.__ckmPwdTabGuardV2) return;
+            pWin.__ckmPwdTabGuardV2 = true;
 
-            function isPwdEyeBtn(btn) {
-              if (!btn || btn.tagName !== 'BUTTON') return false;
-              var wrap = btn.closest('div[data-baseweb="input"]');
-              var stInp = btn.closest('div[data-testid="stTextInput"]');
-              if (!wrap || !stInp) return false;
-              var lbl = ((btn.getAttribute('aria-label') || '') + ' ' + (btn.getAttribute('title') || '') + ' ' + (btn.getAttribute('data-testid') || '')).toLowerCase();
-              if (/password|senha|show|hide|mostrar|ocultar/.test(lbl)) return true;
-              return !!wrap.querySelector('input[type="password"]');
+            var lastPointerTs = 0;
+            var lastShiftTab = false;
+            var lastTabTs = 0;
+
+            function ehControleInternoInput(el) {
+              if (!el || el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') return false;
+              return !!(
+                el.closest('div[data-testid="stTextInput"]') ||
+                el.closest('div[data-testid="stTextInputRootElement"]') ||
+                el.closest('div[data-baseweb="input"]') ||
+                el.closest('div[data-baseweb="base-input"]') ||
+                el.closest('div[data-testid="stNumberInput"]')
+              );
             }
 
-            function limparTabIndexOlho(root) {
+            function limparTabIndexControles(root) {
               var scope = root && root.querySelectorAll ? root : pDoc;
-              var btns = scope.querySelectorAll('div[data-testid="stTextInput"] div[data-baseweb="input"] button');
-              for (var i = 0; i < btns.length; i++) {
-                var b = btns[i];
-                if (isPwdEyeBtn(b) && b.getAttribute('tabindex') !== '-1') {
+              var sels = [
+                'div[data-testid="stTextInput"] button',
+                'div[data-testid="stTextInput"] [role="button"]',
+                'div[data-testid="stTextInputRootElement"] button',
+                'div[data-testid="stTextInputRootElement"] [role="button"]',
+                'div[data-baseweb="input"] button',
+                'div[data-baseweb="input"] [role="button"]',
+                'div[data-baseweb="base-input"] button',
+                'div[data-baseweb="base-input"] [role="button"]'
+              ].join(', ');
+              var els = scope.querySelectorAll(sels);
+              for (var i = 0; i < els.length; i++) {
+                var b = els[i];
+                if (b.tagName === 'INPUT' || b.tagName === 'TEXTAREA' || b.tagName === 'SELECT') continue;
+                if (b.getAttribute('tabindex') !== '-1') {
                   b.setAttribute('tabindex', '-1');
                 }
               }
             }
 
-            limparTabIndexOlho(pDoc);
-            if (pWin.MutationObserver) {
-              var obs = new pWin.MutationObserver(function () {
-                limparTabIndexOlho(pDoc);
-              });
-              obs.observe(pDoc.body, { childList: true, subtree: true });
+            function obterEscopoAuth(el) {
+              if (!el || !el.closest) return null;
+              var dlg = el.closest('[role="dialog"], [data-testid="stDialog"]');
+              if (dlg) return dlg;
+              var form = el.closest('[data-testid="stForm"]');
+              if (form) {
+                var cardHost = pDoc.querySelector('.cg-login-card-host');
+                if (cardHost) {
+                  var cardPanel = el.closest('[data-baseweb="tab-panel"]');
+                  if (cardPanel) return cardPanel;
+                }
+                return form;
+              }
+              var cardHost2 = pDoc.querySelector('.cg-login-card-host');
+              if (cardHost2) {
+                var tabP = el.closest('[data-baseweb="tab-panel"]');
+                if (tabP) return tabP;
+                var vb = cardHost2.closest('[data-testid="stVerticalBlock"]');
+                if (vb && vb.contains(el)) return vb;
+              }
+              return null;
             }
 
-            pDoc.addEventListener('keydown', function (ev) {
-              if (ev.key !== 'Tab' || ev.ctrlKey || ev.altKey || ev.metaKey) return;
-              var tgt = ev.target;
-              if (!tgt || tgt.tagName !== 'INPUT') return;
-              var wrap = tgt.closest('div[data-baseweb="input"]');
-              var stInp = tgt.closest('div[data-testid="stTextInput"]');
-              var form = tgt.closest('[data-testid="stForm"]');
-              if (!wrap || !stInp || !form) return;
-              if (tgt.type !== 'password' && !wrap.querySelector('button[aria-label*="password" i], button[aria-label*="senha" i], button[data-testid*="password" i]')) {
-                return;
-              }
-              var raw = form.querySelectorAll('input:not([disabled]):not([type="hidden"]), button[type="submit"]:not([disabled]), [data-testid="stFormSubmitButton"] button:not([disabled])');
+            function coletarAlvosTab(escopo) {
+              var raw = escopo.querySelectorAll(
+                'input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled]), button:not([disabled])'
+              );
               var lista = [];
               for (var i = 0; i < raw.length; i++) {
                 var el = raw[i];
-                if (isPwdEyeBtn(el)) continue;
-                if (el.offsetParent === null) continue;
+                if (ehControleInternoInput(el)) continue;
+                if (el.tagName === 'BUTTON' && (el.getAttribute('role') === 'tab' || el.closest('[role="tablist"]'))) continue;
+                var rect = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+                if (!rect || rect.width <= 0 || rect.height <= 0) continue;
                 if (lista.indexOf(el) === -1) lista.push(el);
               }
-              var idx = lista.indexOf(tgt);
-              if (idx === -1) return;
-              var proxIdx = ev.shiftKey ? (idx - 1) : (idx + 1);
-              if (proxIdx >= 0 && proxIdx < lista.length) {
-                ev.preventDefault();
-                ev.stopPropagation();
-                lista[proxIdx].focus();
+              return lista;
+            }
+
+            function pularDe(alvo, reverso) {
+              var escopo = obterEscopoAuth(alvo);
+              if (!escopo) return false;
+              var lista = coletarAlvosTab(escopo);
+              if (!lista.length) return false;
+              var idx = lista.indexOf(alvo);
+              if (idx === -1) {
+                // Caso foco tenha caído no olho dentro do stTextInput, usa o input irmão como referência
+                var stI = alvo.closest('div[data-testid="stTextInput"], div[data-baseweb="input"], div[data-baseweb="base-input"]');
+                var irmao = stI ? stI.querySelector('input') : null;
+                if (irmao) idx = lista.indexOf(irmao);
               }
+              if (idx === -1) return false;
+              var prox = reverso ? (idx - 1) : (idx + 1);
+              if (prox >= 0 && prox < lista.length) {
+                lista[prox].focus();
+                return true;
+              }
+              return false;
+            }
+
+            limparTabIndexControles(pDoc);
+            if (pWin.MutationObserver) {
+              var obs = new pWin.MutationObserver(function () {
+                limparTabIndexControles(pDoc);
+              });
+              obs.observe(pDoc.body, { childList: true, subtree: true });
+            }
+            pWin.setInterval(function () {
+              limparTabIndexControles(pDoc);
+            }, 600);
+
+            pDoc.addEventListener('pointerdown', function () {
+              lastPointerTs = Date.now();
+            }, true);
+
+            pDoc.addEventListener('keydown', function (ev) {
+              if (ev.key !== 'Tab' || ev.ctrlKey || ev.altKey || ev.metaKey) return;
+              lastShiftTab = !!ev.shiftKey;
+              lastTabTs = Date.now();
+              var tgt = ev.target;
+              if (!tgt) return;
+              limparTabIndexControles(pDoc);
+              if (tgt.tagName === 'INPUT' || ehControleInternoInput(tgt)) {
+                if (pularDe(tgt, !!ev.shiftKey)) {
+                  ev.preventDefault();
+                  ev.stopPropagation();
+                  if (typeof ev.stopImmediatePropagation === 'function') ev.stopImmediatePropagation();
+                }
+              }
+            }, true);
+
+            pDoc.addEventListener('focusin', function (ev) {
+              var tgt = ev.target;
+              if (!ehControleInternoInput(tgt)) return;
+              // Se o foco veio de clique do mouse, deixa funcionar normalmente
+              if (Date.now() - lastPointerTs < 350) return;
+              if (tgt.getAttribute('tabindex') !== '-1') tgt.setAttribute('tabindex', '-1');
+              var rev = (Date.now() - lastTabTs < 400) ? lastShiftTab : false;
+              pWin.setTimeout(function () {
+                if (!pularDe(tgt, rev)) {
+                  var stI = tgt.closest('div[data-testid="stTextInput"], div[data-baseweb="input"]');
+                  var inp = stI ? stI.querySelector('input') : null;
+                  if (inp) inp.focus();
+                }
+              }, 0);
             }, true);
           } catch (_) {}
         })();
