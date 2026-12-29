@@ -4937,7 +4937,7 @@ def _renderizar_html_ficha_tecnica(ficha: Dict[str, Any]) -> None:
             )
         with col_ft_dir:
             st.markdown(
-                f'<div class="ft-sec-title">📋 Resumo Geral</div>{_kv_rows(geral, single=True)}',
+                f'<div style="padding-bottom:10px;"><div class="ft-sec-title">📋 Resumo Geral</div>{_kv_rows(geral, single=True)}</div>',
                 unsafe_allow_html=True,
             )
 
