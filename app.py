@@ -2040,12 +2040,22 @@ def _salvar_dados_github(cfg_gh: Dict[str, str], pacote: Dict[str, Any]) -> Tupl
 
 
 def _aplicar_pacote_estado(raw: Dict[str, Any]) -> None:
+    conta_logada = bool(str(st.session_state.get("_auth_loaded_user_hash") or "").strip())
+    base_cfg = CONFIG_NOVA_CONTA if conta_logada else CONFIG_PADRAO
     if isinstance(raw.get("cfg"), dict):
-        st.session_state["cfg"] = {**CONFIG_PADRAO, **raw["cfg"]}
-    if isinstance(raw.get("manutencao"), list) and len(raw["manutencao"]) > 0:
-        st.session_state["df_manut"] = pd.DataFrame(raw["manutencao"])
-    if isinstance(raw.get("agenda"), list) and len(raw["agenda"]) > 0:
-        st.session_state["df_agenda"] = pd.DataFrame(raw["agenda"])
+        st.session_state["cfg"] = {**base_cfg, **raw["cfg"]}
+    if isinstance(raw.get("manutencao"), list):
+        st.session_state["df_manut"] = (
+            pd.DataFrame(raw["manutencao"])
+            if len(raw["manutencao"]) > 0
+            else pd.DataFrame(columns=COLUNAS_MANUT_PADRAO)
+        )
+    if isinstance(raw.get("agenda"), list):
+        st.session_state["df_agenda"] = (
+            pd.DataFrame(raw["agenda"])
+            if len(raw["agenda"]) > 0
+            else pd.DataFrame(columns=COLUNAS_AGENDA_PADRAO)
+        )
     if isinstance(raw.get("favoritos_enderecos"), list) or isinstance(raw.get("historico_enderecos"), list):
         favs = [x for x in (raw.get("favoritos_enderecos") or []) if isinstance(x, dict) and str(x.get("endereco") or "").strip()]
         hist = [x for x in (raw.get("historico_enderecos") or []) if isinstance(x, dict) and str(x.get("endereco") or "").strip()]
@@ -2780,34 +2790,42 @@ def inicializar_estado() -> None:
                 st.session_state["_persist_ultimo_cloud"] = str(raw_carregado.get("salvo_em") or "")
 
         migrou_algo = False
-        if not bool(st.session_state["cfg"].get("_manut_v3_reset_completo")):
-            st.session_state["df_manut"] = pd.DataFrame(MANUTENCAO_PADRAO)
+        if conta_logada:
+            # Contas com login não devem herdar automaticamente a planilha de exemplo do Focus 2013
             st.session_state["cfg"]["_manut_v2_migrado"] = True
             st.session_state["cfg"]["_manut_v3_reset_completo"] = True
-            migrou_algo = True
-        elif not bool(st.session_state["cfg"].get("_manut_v2_migrado")):
-            df_mig, _ = _completar_manutencao_padrao(st.session_state["df_manut"])
-            st.session_state["df_manut"] = df_mig
-            st.session_state["cfg"]["_manut_v2_migrado"] = True
-            migrou_algo = True
-
-        if not bool(st.session_state["cfg"].get("_agenda_v2_migrado")):
-            df_ag_mig, _ = _sincronizar_agenda_com_manutencao(
-                st.session_state["df_agenda"],
-                st.session_state["df_manut"],
-            )
-            st.session_state["df_agenda"] = df_ag_mig
             st.session_state["cfg"]["_agenda_v2_migrado"] = True
-            migrou_algo = True
-
-        if not bool(st.session_state["cfg"].get("_agenda_v3_migrado")) or not bool(st.session_state["cfg"].get("_agenda_v4_migrado")):
-            st.session_state["df_agenda"] = _completar_colunas_tempo_agenda(
-                st.session_state["df_agenda"],
-                st.session_state["df_manut"],
-            )
             st.session_state["cfg"]["_agenda_v3_migrado"] = True
             st.session_state["cfg"]["_agenda_v4_migrado"] = True
-            migrou_algo = True
+        else:
+            if not bool(st.session_state["cfg"].get("_manut_v3_reset_completo")):
+                st.session_state["df_manut"] = pd.DataFrame(MANUTENCAO_PADRAO)
+                st.session_state["cfg"]["_manut_v2_migrado"] = True
+                st.session_state["cfg"]["_manut_v3_reset_completo"] = True
+                migrou_algo = True
+            elif not bool(st.session_state["cfg"].get("_manut_v2_migrado")):
+                df_mig, _ = _completar_manutencao_padrao(st.session_state["df_manut"])
+                st.session_state["df_manut"] = df_mig
+                st.session_state["cfg"]["_manut_v2_migrado"] = True
+                migrou_algo = True
+
+            if not bool(st.session_state["cfg"].get("_agenda_v2_migrado")):
+                df_ag_mig, _ = _sincronizar_agenda_com_manutencao(
+                    st.session_state["df_agenda"],
+                    st.session_state["df_manut"],
+                )
+                st.session_state["df_agenda"] = df_ag_mig
+                st.session_state["cfg"]["_agenda_v2_migrado"] = True
+                migrou_algo = True
+
+            if not bool(st.session_state["cfg"].get("_agenda_v3_migrado")) or not bool(st.session_state["cfg"].get("_agenda_v4_migrado")):
+                st.session_state["df_agenda"] = _completar_colunas_tempo_agenda(
+                    st.session_state["df_agenda"],
+                    st.session_state["df_manut"],
+                )
+                st.session_state["cfg"]["_agenda_v3_migrado"] = True
+                st.session_state["cfg"]["_agenda_v4_migrado"] = True
+                migrou_algo = True
 
         pac_ini = _montar_pacote_dados(st.session_state["cfg"])
         sig_ini = _assinatura_pacote(pac_ini)
@@ -9277,9 +9295,15 @@ def main() -> None:
             st.session_state["cfg"] = dict(CONFIG_NOVA_CONTA)
             st.session_state["df_manut"] = pd.DataFrame(columns=COLUNAS_MANUT_PADRAO)
             st.session_state["df_agenda"] = pd.DataFrame(columns=COLUNAS_AGENDA_PADRAO)
-            st.session_state["_enderecos_usuario_cache"] = {"favoritos": [], "historico": []}
+            _salvar_enderecos_usuario([], [])
+            st.session_state["_persist_sig_local"] = ""
+            st.session_state["_persist_sig_cloud"] = ""
+            st.session_state.pop("_undo_stack", None)
+            st.session_state.pop("_ultimo_veiculo_inmetro_aplicado", None)
             _salvar_dados_persistidos(_montar_pacote_dados(st.session_state["cfg"]), forcar_cloud=True)
             st.session_state["wseq"] += 1
+            st.session_state["_manut_col_seq"] = int(st.session_state.get("_manut_col_seq") or 0) + 1
+            st.session_state["_agenda_col_seq"] = int(st.session_state.get("_agenda_col_seq") or 0) + 1
             st.session_state.pop("_ultimo_bkp_carro", None)
             st.toast("Todos os dados desta conta foram zerados!", icon="🗑️")
             st.rerun()
@@ -9287,8 +9311,12 @@ def main() -> None:
             st.session_state["cfg"] = dict(CONFIG_PADRAO)
             st.session_state["df_manut"] = pd.DataFrame(MANUTENCAO_PADRAO)
             st.session_state["df_agenda"] = pd.DataFrame(AGENDA_PADRAO)
+            st.session_state["_persist_sig_local"] = ""
+            st.session_state["_persist_sig_cloud"] = ""
             _salvar_dados_persistidos(_montar_pacote_dados(st.session_state["cfg"]), forcar_cloud=True)
             st.session_state["wseq"] += 1
+            st.session_state["_manut_col_seq"] = int(st.session_state.get("_manut_col_seq") or 0) + 1
+            st.session_state["_agenda_col_seq"] = int(st.session_state.get("_agenda_col_seq") or 0) + 1
             st.session_state.pop("_ultimo_bkp_carro", None)
             st.toast("Dados de exemplo do Ford Focus 2013 carregados!", icon="↺")
             st.rerun()
