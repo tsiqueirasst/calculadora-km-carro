@@ -10220,6 +10220,237 @@ def main() -> None:
               return null;
             }
 
+            pWin.__cgEdScrollMap = pWin.__cgEdScrollMap || {};
+
+            function obterChaveScrollEditor(ed) {
+              var el = ed;
+              for (var d = 0; el && d < 3; d++) {
+                var cls = (el.className && typeof el.className === 'string') ? el.className : '';
+                var m = cls.match(/\bst-key-([^\s]+)/);
+                if (m && m[1]) return 'key:' + m[1];
+                el = el.parentElement;
+              }
+              var tp = ed.closest ? ed.closest('[role="tabpanel"], [data-baseweb="tab-panel"]') : null;
+              var scope = tp || pDoc;
+              var list = Array.prototype.slice.call(scope.querySelectorAll('div[data-testid="stDataEditor"], div[data-testid="stDataFrame"]'));
+              var idx = list.indexOf(ed);
+              var tpIdx = 0;
+              if (tp) {
+                var tps = Array.prototype.slice.call(pDoc.querySelectorAll('[role="tabpanel"], [data-baseweb="tab-panel"]'));
+                tpIdx = Math.max(0, tps.indexOf(tp));
+              }
+              return 'idx:' + tpIdx + ':' + Math.max(0, idx);
+            }
+
+            function obterEstadoScroll(ed) {
+              var k = obterChaveScrollEditor(ed);
+              var map = pWin.__cgEdScrollMap;
+              if (!map[k]) {
+                map[k] = {
+                  key: k,
+                  savedX: 0,
+                  savedY: 0,
+                  userXTs: 0,
+                  userYTs: 0,
+                  dragX: false,
+                  dragY: false,
+                  editCommitTs: 0,
+                  restoring: false,
+                  retryTimers: []
+                };
+              }
+              return map[k];
+            }
+
+            function scrollerVisivel(sc) {
+              if (!sc || !sc.isConnected) return false;
+              if (sc.clientWidth <= 20 || sc.clientHeight <= 20) return false;
+              var r = sc.getBoundingClientRect();
+              return r.width > 20 && r.height > 20;
+            }
+
+            function usuarioScrollouX(st, agora) {
+              return st.dragX || (agora - st.userXTs < 750);
+            }
+
+            function usuarioScrollouY(st, agora) {
+              return st.dragY || (agora - st.userYTs < 750);
+            }
+
+            function restaurarScrollEditor(ed, scroller, topBar, st) {
+              if (!st || st.restoring || !scrollerVisivel(scroller)) return false;
+              var agora = Date.now();
+              var maxX = Math.max(0, scroller.scrollWidth - scroller.clientWidth);
+              var maxY = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+              var topAtivo = topBar && (topBar._cgDragging || (agora - (topBar._cgLastUserScroll || 0) < 450));
+              var mudouX = false;
+              var mudouY = false;
+              var alvoX = Math.min(st.savedX, maxX);
+              var alvoY = Math.min(st.savedY, maxY);
+
+              if (st.savedX > 2 && maxX >= 2 && !topAtivo && !usuarioScrollouX(st, agora)) {
+                var resetX = (scroller.scrollLeft <= 1 && st.savedX > 8) || ((agora - st.editCommitTs < 3500) && Math.abs(scroller.scrollLeft - alvoX) > 24);
+                if (resetX && Math.abs(scroller.scrollLeft - alvoX) > 1) {
+                  mudouX = true;
+                }
+              }
+              if (st.savedY > 2 && maxY >= 2 && !usuarioScrollouY(st, agora)) {
+                var resetY = (scroller.scrollTop <= 1 && st.savedY > 8) || ((agora - st.editCommitTs < 3500) && Math.abs(scroller.scrollTop - alvoY) > 24);
+                if (resetY && Math.abs(scroller.scrollTop - alvoY) > 1) {
+                  mudouY = true;
+                }
+              }
+              if (!mudouX && !mudouY) return false;
+
+              st.restoring = true;
+              if (mudouX) {
+                scroller.scrollLeft = alvoX;
+                if (topBar && !topBar._cgDragging) {
+                  topBar._cgOwner = 'bot';
+                  topBar._cgOwnerTs = agora;
+                  topBar.scrollLeft = alvoX;
+                }
+              }
+              if (mudouY) {
+                scroller.scrollTop = alvoY;
+              }
+              pWin.requestAnimationFrame(function () {
+                st.restoring = false;
+              });
+              return true;
+            }
+
+            function agendarRetriesScroll(ed, st) {
+              if (!st) return;
+              if (Array.isArray(st.retryTimers)) {
+                st.retryTimers.forEach(function (id) { pWin.clearTimeout(id); });
+              }
+              st.retryTimers = [];
+              var kAlvo = st.key;
+              [30, 100, 220, 420, 750, 1200].forEach(function (ms) {
+                var tid = pWin.setTimeout(function () {
+                  var edAtual = (ed && ed.isConnected) ? ed : null;
+                  if (!edAtual) {
+                    var eds = pDoc.querySelectorAll('div[data-testid="stDataEditor"], div[data-testid="stDataFrame"]');
+                    for (var i = 0; i < eds.length; i++) {
+                      if (obterChaveScrollEditor(eds[i]) === kAlvo) {
+                        edAtual = eds[i];
+                        break;
+                      }
+                    }
+                  }
+                  if (!edAtual) return;
+                  var sc = acharScrollerInterno(edAtual);
+                  if (!sc) return;
+                  restaurarScrollEditor(edAtual, sc, sc._cgTopBar || null, st);
+                }, ms);
+                st.retryTimers.push(tid);
+              });
+            }
+
+            function bindInteracaoEditor(ed, st) {
+              if (!ed) return;
+              ed._cgScrollState = st;
+              if (ed.dataset.cgScrollKeepBound === '1') return;
+              ed.dataset.cgScrollKeepBound = '1';
+
+              var onPtrDown = function (ev) {
+                var s = ed._cgScrollState || obterEstadoScroll(ed);
+                pWin.__cgLastEdScrollKey = s.key;
+                var sc = acharScrollerInterno(ed);
+                if (!sc) return;
+                var r = sc.getBoundingClientRect();
+                var classicH = sc.offsetHeight > sc.clientHeight + 2;
+                var classicV = sc.offsetWidth > sc.clientWidth + 2;
+                var onH = classicH
+                  ? (ev.clientY >= r.top + sc.clientHeight - 1 && ev.clientY <= r.bottom + 4)
+                  : (ev.target === sc && ev.clientY >= r.top + sc.clientHeight - 16 && ev.clientY <= r.bottom + 4);
+                var onV = classicV
+                  ? (ev.clientX >= r.left + sc.clientWidth - 1 && ev.clientX <= r.right + 4)
+                  : (ev.target === sc && ev.clientX >= r.left + sc.clientWidth - 16 && ev.clientX <= r.right + 4);
+                if (onH) {
+                  s.dragX = true;
+                  s.userXTs = Date.now();
+                  s.editCommitTs = 0;
+                }
+                if (onV) {
+                  s.dragY = true;
+                  s.userYTs = Date.now();
+                  s.editCommitTs = 0;
+                }
+              };
+              ed.addEventListener('pointerdown', onPtrDown, true);
+              ed.addEventListener('mousedown', onPtrDown, true);
+
+              ed.addEventListener('wheel', function (ev) {
+                var s = ed._cgScrollState || obterEstadoScroll(ed);
+                var ag = Date.now();
+                if (Math.abs(ev.deltaX) > 0 || ev.shiftKey) {
+                  s.userXTs = ag;
+                  s.editCommitTs = 0;
+                }
+                if (Math.abs(ev.deltaY) > 0 && !ev.shiftKey) {
+                  s.userYTs = ag;
+                  s.editCommitTs = 0;
+                }
+              }, { passive: true, capture: true });
+
+              ed.addEventListener('touchstart', function () {
+                var s = ed._cgScrollState || obterEstadoScroll(ed);
+                s.dragX = true;
+                s.dragY = true;
+                var ag = Date.now();
+                s.userXTs = ag;
+                s.userYTs = ag;
+                s.editCommitTs = 0;
+              }, { passive: true, capture: true });
+            }
+
+            if (!pWin.__cgEdScrollGlobalV1) {
+              pWin.__cgEdScrollGlobalV1 = true;
+              var limparDrags = function () {
+                var map = pWin.__cgEdScrollMap || {};
+                var ag = Date.now();
+                Object.keys(map).forEach(function (k) {
+                  var s = map[k];
+                  if (s.dragX) { s.dragX = false; s.userXTs = ag; }
+                  if (s.dragY) { s.dragY = false; s.userYTs = ag; }
+                });
+              };
+              pWin.addEventListener('pointerup', limparDrags, { passive: true });
+              pWin.addEventListener('mouseup', limparDrags, { passive: true });
+              pWin.addEventListener('pointercancel', limparDrags, { passive: true });
+              pWin.addEventListener('touchend', limparDrags, { passive: true });
+
+              pDoc.addEventListener('keydown', function (ev) {
+                var k = ev.key || '';
+                var ae = pDoc.activeElement;
+                var tag = ae && ae.tagName ? ae.tagName.toLowerCase() : '';
+                var emInput = tag === 'input' || tag === 'textarea' || (ae && ae.isContentEditable);
+                var emPortalGdg = !!(ae && ae.closest && (ae.closest('#portal') || ae.closest('[class*="gdg-"]')));
+                var edRef = (ae && ae.closest) ? ae.closest('div[data-testid="stDataEditor"], div[data-testid="stDataFrame"]') : null;
+                var map = pWin.__cgEdScrollMap || {};
+                var s = edRef ? obterEstadoScroll(edRef) : ((emPortalGdg && pWin.__cgLastEdScrollKey) ? map[pWin.__cgLastEdScrollKey] : null);
+                if (!s) return;
+
+                var ag = Date.now();
+                if (k === 'Enter' || k === 'Tab') {
+                  if (emInput || emPortalGdg || edRef) {
+                    s.editCommitTs = ag;
+                    agendarRetriesScroll(edRef, s);
+                  }
+                } else if (!emInput) {
+                  if (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'Home' || k === 'End') {
+                    s.userXTs = ag;
+                    s.editCommitTs = 0;
+                  } else if (k === 'ArrowUp' || k === 'ArrowDown' || k === 'PageUp' || k === 'PageDown') {
+                    s.userYTs = ag;
+                    s.editCommitTs = 0;
+                  }
+                }
+              }, true);
+            }
+
             function sincronizarPar(shell, topBar, scroller, larguraConteudo, larguraVisivel, topPx, leftPx, largShell) {
               var inner = topBar.firstElementChild;
               if (!inner) {
@@ -10284,9 +10515,18 @@ def main() -> None:
                 var setDragTop = function (ativo) {
                   topBar._cgDragging = ativo;
                   shell.classList.toggle('cg-top-scroll-dragging', ativo);
+                  var stEd = topBar._cgScroller && topBar._cgScroller._cgEdEl ? topBar._cgScroller._cgEdEl._cgScrollState : null;
                   if (ativo) {
                     topBar._cgOwner = 'top';
                     topBar._cgOwnerTs = Date.now();
+                    if (stEd) {
+                      stEd.dragX = true;
+                      stEd.userXTs = topBar._cgOwnerTs;
+                      stEd.editCommitTs = 0;
+                    }
+                  } else if (stEd) {
+                    stEd.dragX = false;
+                    stEd.userXTs = Date.now();
                   }
                 };
                 topBar.addEventListener('pointerdown', function () { setDragTop(true); }, { passive: true });
@@ -10313,6 +10553,12 @@ def main() -> None:
                   topBar._cgOwnerTs = agora;
                   topBar._cgLastUserScroll = agora;
                   topBar._cgPendingTop = topBar.scrollLeft;
+                  var stEd = topBar._cgScroller && topBar._cgScroller._cgEdEl ? topBar._cgScroller._cgEdEl._cgScrollState : null;
+                  if (stEd && !stEd.restoring) {
+                    stEd.savedX = topBar.scrollLeft;
+                    stEd.userXTs = agora;
+                    stEd.editCommitTs = 0;
+                  }
                   if (!topBar._cgRafTop) {
                     topBar._cgRafTop = pWin.requestAnimationFrame(function () {
                       topBar._cgRafTop = 0;
@@ -10330,8 +10576,39 @@ def main() -> None:
                 scroller.dataset.cgSyncBot = '1';
                 scroller.addEventListener('scroll', function () {
                   var tb = scroller._cgTopBar;
-                  if (!tb) return;
+                  var edEl = scroller._cgEdEl || (scroller.closest ? scroller.closest('div[data-testid="stDataEditor"], div[data-testid="stDataFrame"]') : null);
+                  var stEd = edEl ? (edEl._cgScrollState || obterEstadoScroll(edEl)) : null;
                   var agora = Date.now();
+                  if (stEd && scrollerVisivel(scroller)) {
+                    if (!stEd.restoring) {
+                      var maxX = Math.max(0, scroller.scrollWidth - scroller.clientWidth);
+                      var maxY = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+                      var topAtivo = tb && (tb._cgDragging || (tb._cgOwner === 'top' && agora - tb._cgOwnerTs < 450));
+                      var usrX = topAtivo || usuarioScrollouX(stEd, agora);
+                      var usrY = usuarioScrollouY(stEd, agora);
+                      var resetX = !usrX && stEd.savedX > 2 && maxX >= 2 && (
+                        (scroller.scrollLeft <= 1 && stEd.savedX > 8) ||
+                        ((agora - stEd.editCommitTs < 3500) && Math.abs(scroller.scrollLeft - Math.min(stEd.savedX, maxX)) > 24)
+                      );
+                      var resetY = !usrY && stEd.savedY > 2 && maxY >= 2 && (
+                        (scroller.scrollTop <= 1 && stEd.savedY > 8) ||
+                        ((agora - stEd.editCommitTs < 3500) && Math.abs(scroller.scrollTop - Math.min(stEd.savedY, maxY)) > 24)
+                      );
+                      if (resetX || resetY) {
+                        if (restaurarScrollEditor(edEl, scroller, tb, stEd)) {
+                          agendarRetriesScroll(edEl, stEd);
+                          return;
+                        }
+                      }
+                      if (maxX >= 2 && (usrX || Math.abs(scroller.scrollLeft - stEd.savedX) <= 120 || scroller.scrollLeft > stEd.savedX)) {
+                        stEd.savedX = scroller.scrollLeft;
+                      }
+                      if (maxY >= 2 && (usrY || Math.abs(scroller.scrollTop - stEd.savedY) <= 120 || scroller.scrollTop > stEd.savedY)) {
+                        stEd.savedY = scroller.scrollTop;
+                      }
+                    }
+                  }
+                  if (!tb) return;
                   pWin.__cgLastScrollTs = agora;
                   if (tb._cgDragging || (tb._cgOwner === 'top' && agora - tb._cgOwnerTs < 120)) return;
                   tb._cgOwner = 'bot';
@@ -10487,6 +10764,11 @@ def main() -> None:
                 var resz = ed.querySelector('div[data-testid="stDataFrameResizable"]');
                 var refEl = resz || scroller;
                 var contRect = cont.getBoundingClientRect();
+                var stEd = obterEstadoScroll(ed);
+                bindInteracaoEditor(ed, stEd);
+                scroller._cgEdEl = ed;
+                restaurarScrollEditor(ed, scroller, topBar, stEd);
+
                 var refRect = refEl.getBoundingClientRect();
                 var topPx = Math.round(refRect.top - contRect.top) + (resz ? 1 : 0);
                 var leftPx = Math.round(refRect.left - contRect.left) + (resz ? 1 : 0);
@@ -10647,8 +10929,8 @@ def main() -> None:
 
             pWin.__cgAplicarBarrasDuplas = aplicarBarrasDuplas;
             pWin.__cgPrepararAbasFixas = prepararAbasFixas;
-            if (!pWin.__cgDualScrollV6) {
-              pWin.__cgDualScrollV6 = true;
+            if (!pWin.__cgDualScrollV7) {
+              pWin.__cgDualScrollV7 = true;
               if (pWin.__cgDualScrollTimer) {
                 pWin.clearInterval(pWin.__cgDualScrollTimer);
               }
