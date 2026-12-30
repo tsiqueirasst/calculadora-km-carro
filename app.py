@@ -3355,6 +3355,7 @@ def _montar_prompt_manutencao_ia(
     df_manut_atual: pd.DataFrame,
     modo_aplicacao: str = "atualizar",
     obs_extra: str = "",
+    pedido_especifico: str = "",
 ) -> str:
     hoje_str = datetime.now().strftime("%d/%m/%Y")
     veic_limpo = str(veiculo_nome or "").strip() or "Carro de passeio flex no Brasil"
@@ -3369,6 +3370,48 @@ def _montar_prompt_manutencao_ia(
         if itens_atuais_lista
         else "- (Tabela vazia: crie uma lista completa de manutenção preventiva)"
     )
+    obs_padrao_online = (
+        "Preços de peças compradas na internet no Brasil, principalmente Shopee e Mercado Livre "
+        "(peça de boa qualidade/OEM online, sem incluir mão de obra, salvo se o item for serviço puro como alinhamento/higienização)."
+    )
+    obs_efetiva = obs_extra.strip() or obs_padrao_online
+    bloco_obs = f"\nPREFERÊNCIAS / CONTEXTO DE PREÇOS: {obs_efetiva}\n"
+    pedido_esp_limpo = str(pedido_especifico or "").strip()
+    if pedido_esp_limpo:
+        return (
+            f"Ative a pesquisa na web (Google Search) e atenda EXCLUSIVAMENTE ao pedido específico abaixo no Brasil "
+            f"(data de referência: {hoje_str}) para o seguinte veículo:\n"
+            f"VEÍCULO: {veic_limpo}\n"
+            f"{bloco_obs}\n"
+            f"PEDIDO ESPECÍFICO DO USUÁRIO:\n{pedido_esp_limpo}\n\n"
+            "INSTRUÇÕES OBRIGATÓRIAS:\n"
+            "1. Retorne em `\"dados\"` APENAS os itens diretamente ligados ao pedido específico acima (NÃO devolva a tabela inteira).\n"
+            f"2. Pesquise dados REAIS e precisos especificamente para o veículo **{veic_limpo}** no Brasil "
+            "(código/aplicação correta, motorização, ano, combustível/câmbio).\n"
+            "3. Se o pedido se referir a um item que já existe na lista de referência abaixo, mantenha EXATAMENTE o mesmo nome em `\"Item\"` "
+            "para atualizar a linha existente; se for um item novo, dê um nome claro e objetivo (ex.: \"Sensor de nível de combustível (bóia)\").\n"
+            "4. Pesquise preço médio real em reais (seguindo as preferências de preços acima; padrão: Shopee e Mercado Livre, peça de boa qualidade/OEM online).\n"
+            "5. `\"Preço (R$)\"` deve ser número puro em reais (ex.: 145.00, sem \"R$\").\n"
+            "6. `\"Intervalo (km)\"` deve ser número inteiro realista em km para prevenção/vida útil esperada da peça nesse carro (ex.: 80000).\n"
+            "7. `\"Tempo\"` deve ser texto curto (ex.: \"4 anos\", \"5 anos\", \"6 anos\").\n"
+            "8. `\"Observação\"` deve ser técnica, completa e específica para este carro "
+            "(marcas recomendadas/OEM, código de referência se houver, sintomas de defeito, se é falha comum/crônica do modelo e dica de troca).\n"
+            "9. Retorne EXCLUSIVAMENTE um bloco JSON válido dentro de ```json ... ``` (sem texto fora do JSON, sem comentários // e sem NaN).\n\n"
+            "LISTA ATUAL DA TABELA (APENAS REFERÊNCIA PARA EVITAR DUPLICIDADE):\n"
+            f"{bloco_itens}\n\n"
+            "SCHEMA JSON OBRIGATÓRIO:\n"
+            "{\n"
+            f'  "titulo": "Pedido específico — {veic_limpo}",\n'
+            '  "veiculo": "Nome/versão pesquisada",\n'
+            '  "data_referencia": "Mês/Ano da pesquisa",\n'
+            '  "resumo": "Resumo curto do item/ajuste pesquisado especificamente para este veículo",\n'
+            '  "fontes": ["Mercado Livre / Shopee / AutoPeças / Catálogo OEM"],\n'
+            '  "dados": [\n'
+            '    {"Item": "Nome do item", "Preço (R$)": 145.00, "Intervalo (km)": 80000, "Tempo": "5 anos", "Observação": "Aplicação exata, marcas/OEM, sintomas e dica para este carro"}\n'
+            "  ],\n"
+            '  "paginacao": {"etapa_atual": 1, "total_etapas_estimado": 1, "tem_mais": false, "proximo_recorte": ""}\n'
+            "}"
+        )
     if modo_aplicacao == "substituir":
         regra_modo = (
             "MODO MONTAR LISTA COMPLETA DO ZERO PARA ESTE MODELO: Pesquise e retorne TODOS os itens de manutenção preventiva "
@@ -3392,12 +3435,6 @@ def _montar_prompt_manutencao_ia(
             f"para possível troca nesse **{veic_limpo}** (peças específicas do motor/câmbio/arrefecimento/suspensão/elétrica e "
             "problemas crônicos conhecidos desse modelo/ano no Brasil)."
         )
-    obs_padrao_online = (
-        "Preços de peças compradas na internet no Brasil, principalmente Shopee e Mercado Livre "
-        "(peça de boa qualidade/OEM online, sem incluir mão de obra, salvo se o item for serviço puro como alinhamento/higienização)."
-    )
-    obs_efetiva = obs_extra.strip() or obs_padrao_online
-    bloco_obs = f"\nPREFERÊNCIAS / CONTEXTO DE PREÇOS: {obs_efetiva}\n"
     return (
         f"Ative a pesquisa na web (Google Search) e levante a lista COMPLETA de manutenção preventiva e itens a monitorar "
         f"para possível troca no Brasil (data de referência: {hoje_str}) para o seguinte veículo:\n"
@@ -3563,6 +3600,7 @@ def _renderizar_ponte_tampermonkey_manut(
     veiculo_nome: str,
     qtd_itens: int,
     obs_usuario: str = "",
+    pedido_especifico: str = "",
 ) -> None:
     seq = int(st.session_state.get("_manut_ia_bridge_seq") or 1)
     catalogo_ai = obter_catalogo_modelos_ai_studio()
@@ -3662,20 +3700,27 @@ def _renderizar_ponte_tampermonkey_manut(
         if modelo_efetivo
         else "https://aistudio.google.com/prompts/new_chat#tm_manut_auto=1"
     )
-    sig_hash = hashlib.md5(f"{seq}|{veiculo_nome}|{modelo_efetivo}|{len(prompt_texto)}|{prompt_texto[:200]}".encode("utf-8")).hexdigest()[:12]
+    pedido_esp_clean = str(pedido_especifico or "").strip()
+    sig_hash = hashlib.md5(f"{seq}|{veiculo_nome}|{modelo_efetivo}|{len(prompt_texto)}|{prompt_texto}".encode("utf-8")).hexdigest()[:12]
+    pedido_usuario_bridge = " | ".join(p for p in (pedido_esp_clean, obs_usuario.strip()) if p)
+    tema_bridge = (
+        f"Pedido específico: {pedido_esp_clean[:42]} ({veiculo_nome[:26]})"
+        if pedido_esp_clean
+        else f"Manutenção: {veiculo_nome[:65]}"
+    )
     payload_bridge = {
         "sig": sig_hash,
         "load_seq": seq,
         "target_app": "calculadora-km-carro",
         "modo_envio": "manutencao_veiculo",
-        "tema": f"Manutenção: {veiculo_nome[:65]}",
+        "tema": tema_bridge,
         "veiculo": veiculo_nome,
         "paises_lote": max(1, int(qtd_itens)),
         "total_paises": max(1, int(qtd_itens)),
         "lote_atual": 1,
         "total_lotes": 1,
         "concluido": False,
-        "pedido_usuario": obs_usuario.strip(),
+        "pedido_usuario": pedido_usuario_bridge,
         "prompt": prompt_texto,
         "imagens": [],
         "modelo": modelo_efetivo,
@@ -3685,7 +3730,10 @@ def _renderizar_ponte_tampermonkey_manut(
         "url_ai": url_ai,
     }
     json_seguro = json.dumps(payload_bridge, ensure_ascii=False).replace("</", "<\\/")
-    label_btn = html.escape(f"🚀 Abrir Google AI Studio e Pesquisar Preços: {veiculo_nome[:52]} ↗")
+    if pedido_esp_clean:
+        label_btn = html.escape(f"🚀 Abrir Google AI Studio — Pedido específico ({veiculo_nome[:40]}) ↗")
+    else:
+        label_btn = html.escape(f"🚀 Abrir Google AI Studio e Pesquisar Preços: {veiculo_nome[:52]} ↗")
     html_comp = f"""
     <!DOCTYPE html>
     <html>
@@ -8716,6 +8764,19 @@ def main() -> None:
             )
             st.session_state["_manut_ia_obs"] = obs_ia_busca
 
+            if st.session_state.pop("_limpar_inp_manut_ia_pedido_esp", False):
+                st.session_state["inp_manut_ia_pedido_esp"] = ""
+            pedido_esp_ia = st.text_area(
+                "🎯 Pedido específico para a IA (opcional)",
+                value=str(st.session_state.get("_manut_ia_pedido_esp") or ""),
+                placeholder="Ex.: Adicionar o item sensor de combustível (bóia) com preço, intervalo em km, tempo e observações para este carro...",
+                height=68,
+                key="inp_manut_ia_pedido_esp",
+                on_change=lambda: st.session_state.update({"_manut_ia_exp_aberto": True}),
+                help="Quando preenchido, a IA via Tampermonkey pesquisa apenas o que você pediu (ex.: adicionar um item específico ou corrigir dados de uma peça) e mescla na tabela preservando todos os demais itens.",
+            ).strip()
+            st.session_state["_manut_ia_pedido_esp"] = pedido_esp_ia
+
             op_modos_manut_ia = [
                 "🔄 Atualizar todos + descobrir itens do modelo (Padrão)",
                 "♻️ Montar lista completa do zero p/ o modelo",
@@ -8744,17 +8805,24 @@ def main() -> None:
                 modo_ia_m = "atualizar"
 
             veic_efetivo_ia = veic_ia_busca or _veic_cfg_nome or "Carro de passeio flex no Brasil"
+            if pedido_esp_ia:
+                st.info(
+                    f"🎯 **Modo pedido específico ativo:** a IA pesquisará exatamente o que você pediu para "
+                    f"**{veic_efetivo_ia}** e o retorno será adicionado/atualizado na tabela **sem apagar os demais itens**."
+                )
             prompt_manut_ia = _montar_prompt_manutencao_ia(
                 veiculo_nome=veic_efetivo_ia,
                 df_manut_atual=df_manut_base,
                 modo_aplicacao=modo_ia_m,
                 obs_extra=obs_ia_busca,
+                pedido_especifico=pedido_esp_ia,
             )
             _renderizar_ponte_tampermonkey_manut(
                 prompt_texto=prompt_manut_ia,
                 veiculo_nome=veic_efetivo_ia,
                 qtd_itens=max(1, len(df_manut_base)),
                 obs_usuario=obs_ia_busca,
+                pedido_especifico=pedido_esp_ia,
             )
 
             st.markdown("---")
@@ -8786,7 +8854,7 @@ def main() -> None:
                         _registrar_snapshot_undo()
                         pag_m = obj_m.get("paginacao") if isinstance(obj_m, dict) else None
                         etapa_m = int(pag_m.get("etapa_atual", 1)) if isinstance(pag_m, dict) else 1
-                        modo_aplicar_ef = "adicionar" if etapa_m > 1 else modo_ia_m
+                        modo_aplicar_ef = "adicionar" if etapa_m > 1 else ("atualizar" if pedido_esp_ia else modo_ia_m)
                         df_nova_m, q_upd, q_add, resumo_ia = _aplicar_json_manutencao_ia(
                             obj_parsed=obj_m,
                             df_atual=df_manut_base,
@@ -8812,12 +8880,16 @@ def main() -> None:
                         st.session_state["_persist_sig_local"] = ""
                         st.session_state["_persist_sig_cloud"] = ""
                         st.session_state["_limpar_ta_manut_ia_json"] = True
+                        if pedido_esp_ia:
+                            st.session_state["_limpar_inp_manut_ia_pedido_esp"] = True
+                            st.session_state["_manut_ia_pedido_esp"] = ""
                         if isinstance(pag_m, dict) and pag_m.get("tem_mais"):
                             st.session_state["_manut_ia_pag_pend"] = pag_m
                         else:
                             st.session_state["_manut_ia_pag_pend"] = None
+                        cab_msg_m = "Pedido específico aplicado" if pedido_esp_ia else "Tabela atualizada"
                         msg_res_m = (
-                            f"✅ Tabela atualizada para {veic_efetivo_ia}! "
+                            f"✅ {cab_msg_m} para {veic_efetivo_ia}! "
                             f"({q_upd} atualizado(s), {q_add} adicionado(s), total: {len(df_nova_m)} itens{suf_ag_ia})"
                         )
                         st.session_state["_manut_ia_flash"] = msg_res_m
