@@ -1610,6 +1610,18 @@ CSS_GLOBAL = """
         overflow: hidden !important;
         display: none !important;
     }
+    div[class*="st-key-btn_ag_refresh_status"] {
+        position: fixed !important;
+        left: -9999px !important;
+        top: 0 !important;
+        width: 0 !important;
+        height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+    }
     html body:not(#_cg) [data-testid="stAppViewContainer"]:has(.cg-login-card-host),
     html body:not(#_cg) [data-testid="stApp"]:has(.cg-login-card-host) {
         background:
@@ -9485,21 +9497,16 @@ def main() -> None:
         )
         _busca_a_ativa = bool(str(st.session_state.get("inp_busca_agenda") or "").strip())
         _ag_status_sujo = bool(st.session_state.get("_agenda_status_sujo", False))
-        ab_sp, ab_upd, ab_sync, ab_row, ab_add, ab_rem = st.columns([1.32, 0.82, 1.44, 0.68, 0.72, 0.72], vertical_alignment="center")
+        if _ag_status_sujo:
+            if st.button("", key="btn_ag_refresh_status"):
+                st.session_state["_agenda_snap_seq"] = int(st.session_state.get("_agenda_snap_seq") or 0) + 1
+                st.session_state["_agenda_status_sujo"] = False
+                st.rerun()
+        ab_sp, ab_sync, ab_row, ab_add, ab_rem = st.columns([1.85, 1.55, 0.72, 0.76, 0.76], vertical_alignment="center")
         ab_sp.markdown(
             f'<div class="cg-col-bar-hint">📐 Colunas: <strong>{len(df_ag_base.columns)}</strong> · Itens: <strong>{len(df_ag_base)}</strong> · edite direto na tabela (Status, Tempo e Próx. Data são automáticos).</div>',
             unsafe_allow_html=True,
         )
-        if ab_upd.button(
-            "🔄 Status" if _ag_status_sujo else "✓ Em dia",
-            disabled=not _ag_status_sujo,
-            use_container_width=True,
-            key="btn_ag_refresh_status",
-            help="Atualiza as colunas Status Geral e Próx. Troca na tabela (também atualiza automaticamente ao rolar de volta para a esquerda).",
-        ):
-            st.session_state["_agenda_snap_seq"] = int(st.session_state.get("_agenda_snap_seq") or 0) + 1
-            st.session_state["_agenda_status_sujo"] = False
-            st.rerun()
         if ab_sync.button(
             "🔄 Sincronizar c/ Manutenção",
             use_container_width=True,
