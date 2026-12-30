@@ -1766,6 +1766,10 @@ CSS_GLOBAL = """
         .cg-misto-grid {
             grid-template-columns: 1fr !important;
         }
+        .cg-vencidos-grid > .cg-misto-card {
+            flex: 1 1 100% !important;
+            max-width: 100% !important;
+        }
         .cg-login-hero-title {
             font-size: 1.75rem;
         }
@@ -9434,7 +9438,9 @@ def main() -> None:
                 )
 
             return (
-                f'<div class="cg-misto-card" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px 16px;min-height:158px;box-sizing:border-box;{card_st}">'
+                f'<div class="cg-misto-card" style="flex:0 1 calc((100% - 28px) / 3);min-width:260px;max-width:440px;'
+                f'display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;'
+                f'padding:18px 16px;min-height:158px;box-sizing:border-box;{card_st}">'
                 f'<div class="cg-misto-label" style="color:{lbl_cor};text-align:center;">{cor_lbl} · {html.escape(ug["item_s"])}</div>'
                 f'{km_val_html}'
                 f'<div style="margin-top:7px;">{km_pill}</div>'
@@ -9442,46 +9448,16 @@ def main() -> None:
                 f'</div>'
             )
 
+        # Mostra um card para cada item vencido (por quilometragem ou por tempo/data);
+        # quando não houver nenhum vencido, não exibe nenhum bloco.
         vencidos_ag = [x for x in registros_ag if x["grupo_ord"] == 0]
-        cards_urg: List[str] = []
-        usados_orig_idx: set = set()
-
-        # Slot 1: mais vencido ou aviso de "Sem vencimentos"
         if vencidos_ag:
-            ug_v = vencidos_ag[0]
-            usados_orig_idx.add(ug_v["orig_idx"])
-            cards_urg.append(_montar_card_item_urg(ug_v))
-        else:
-            cards_urg.append(
-                '<div class="cg-misto-card" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px 16px;min-height:158px;box-sizing:border-box;'
-                'border:1px solid rgba(52,211,153,0.42);box-shadow:0 4px 18px rgba(16,185,129,0.10),inset 0 1px 0 rgba(167,243,208,0.06);">'
-                '<div class="cg-misto-label" style="color:#86EFAC;text-align:center;">Vencidos</div>'
-                '<div class="cg-misto-val" style="font-size:1.30rem;margin-top:6px;">Sem vencimentos</div>'
-                '<div style="margin-top:8px;"><span class="cg-pill cg-pill-ok">Tudo em dia!</span></div>'
-                '<div style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(148,163,184,0.18);width:100%;text-align:center;font-size:0.80rem;color:#94A3B8;">Nenhum item atrasado por km ou data</div>'
-                '</div>'
+            cards_urg = [_montar_card_item_urg(ug_v) for ug_v in vencidos_ag]
+            st.markdown(
+                f'<div class="cg-vencidos-grid" style="display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;'
+                f'margin:0 0 16px 0;padding-bottom:0;gap:14px;">{"".join(cards_urg)}</div>',
+                unsafe_allow_html=True,
             )
-
-        # Slots 2 e 3: próximos itens mais urgentes (ou placeholder se ainda não houver preenchimento)
-        proximos_rest = [x for x in registros_ag if x["grupo_ord"] in (0, 1, 2) and x["orig_idx"] not in usados_orig_idx][:2]
-        for ug_p in proximos_rest:
-            cards_urg.append(_montar_card_item_urg(ug_p))
-
-        while len(cards_urg) < 3:
-            cards_urg.append(
-                '<div class="cg-misto-card" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px 16px;min-height:158px;box-sizing:border-box;'
-                'border:1px solid rgba(56,189,248,0.28);">'
-                '<div class="cg-misto-label" style="color:#7DD3FC;text-align:center;">Próxima revisão</div>'
-                '<div class="cg-misto-val" style="font-size:1.12rem;margin-top:6px;color:#94A3B8;">Km não definido</div>'
-                '<div style="margin-top:8px;"><span class="cg-pill cg-pill-info">Definir data / km</span></div>'
-                '<div style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(148,163,184,0.18);width:100%;text-align:center;font-size:0.80rem;color:#64748B;">Data: —</div>'
-                '</div>'
-            )
-
-        st.markdown(
-            f'<div class="cg-misto-grid" style="margin:0 0 16px 0;padding-bottom:0;gap:14px;">{"".join(cards_urg)}</div>',
-            unsafe_allow_html=True,
-        )
 
         # Exportação Excel da Agenda (preserva exatamente o mesmo esquema de colunas)
         ag_export_rows: List[Dict[str, Any]] = []
