@@ -9493,11 +9493,22 @@ def main() -> None:
             unsafe_allow_html=True,
         )
         _busca_a_ativa = bool(str(st.session_state.get("inp_busca_agenda") or "").strip())
-        ab_sp, ab_sync, ab_row, ab_add, ab_rem = st.columns([1.85, 1.55, 0.72, 0.76, 0.76], vertical_alignment="center")
+        _ag_status_sujo = bool(st.session_state.get("_agenda_status_sujo", False))
+        ab_sp, ab_upd, ab_sync, ab_row, ab_add, ab_rem = st.columns([1.32, 0.82, 1.44, 0.68, 0.72, 0.72], vertical_alignment="center")
         ab_sp.markdown(
             f'<div class="cg-col-bar-hint">📐 Colunas: <strong>{len(df_ag_base.columns)}</strong> · Itens: <strong>{len(df_ag_base)}</strong> · edite direto na tabela (Status, Tempo e Próx. Data são automáticos).</div>',
             unsafe_allow_html=True,
         )
+        if ab_upd.button(
+            "🔄 Status" if _ag_status_sujo else "✓ Em dia",
+            disabled=not _ag_status_sujo,
+            use_container_width=True,
+            key="btn_ag_refresh_status",
+            help="Atualiza as colunas Status Geral e Próx. Troca na tabela (também atualiza automaticamente ao rolar de volta para a esquerda).",
+        ):
+            st.session_state["_agenda_snap_seq"] = int(st.session_state.get("_agenda_snap_seq") or 0) + 1
+            st.session_state["_agenda_status_sujo"] = False
+            st.rerun()
         if ab_sync.button(
             "🔄 Sincronizar c/ Manutenção",
             use_container_width=True,
@@ -9629,59 +9640,84 @@ def main() -> None:
         for ce in cols_ag_extras_prev:
             col_map_ag[str(ce)] = str(ce)
 
-        linhas_ed_ag: List[Dict[str, Any]] = []
-        idxs_exib_orig: List[int] = []
-        for idx_r in _ord_salva:
-            r_raw = df_ag_base.iloc[idx_r]
-            reg_r = mapa_reg_por_idx.get(idx_r)
-            item_v = _texto_limpo_celula(r_raw.get("Item"))
-            ult_dt_r = _parse_data_br(r_raw.get("Última Troca (Data)"))
-            ult_dt_ed = ult_dt_r.strftime("%d/%m/%Y") if ult_dt_r is not None else ""
-            obs_v = _texto_limpo_celula(r_raw.get("Data / Observação")) if tem_obs_ag else ""
+        ag_snap_seq = int(st.session_state.get("_agenda_snap_seq") or 0)
+        hash_busca_a = hashlib.sha256(termo_norm_a.encode("utf-8")).hexdigest()[:8] if termo_norm_a else ""
+        sig_snap_ag = (
+            wseq,
+            ag_col_seq,
+            ag_snap_seq,
+            hash_busca_a,
+            round(km_atual, 1),
+            tuple(sorted(mapa_interv_km.items())),
+        )
 
-            iv_km_exib = mapa_interv_km.get(_chave_alias_agenda_manut(item_v), 0.0)
-            row_disp: Dict[str, Any] = {
-                "Item": item_v,
-                col_status_ag: reg_r["badge_geral_ed"] if reg_r else "🔵 Definir item",
-                col_tempo_ag: reg_r["tempo_ed_txt"] if reg_r else "—",
-                "Km na Troca": r_raw.get("Km da Última Troca"),
-                col_km_rodado_ag: iv_km_exib if iv_km_exib > 0 else np.nan,
-                "A cada": r_raw.get("Trocar a cada (meses)"),
-                "Última Troca (Data)": ult_dt_ed,
-            }
+        # Mantém o DataFrame de entrada do st.data_editor 100% estável enquanto o usuário edita células:
+        # evita remount/reset de scroll/pisca-pisca no Glide Data Grid. KPIs, cards, persistência e Excel
+        # continuam sendo atualizados imediatamente a partir de st.session_state["df_agenda"].
+        if (
+            st.session_state.get("_agenda_snap_sig") != sig_snap_ag
+            or not isinstance(st.session_state.get("_agenda_ed_snap"), pd.DataFrame)
+            or not isinstance(st.session_state.get("_agenda_base_df"), pd.DataFrame)
+        ):
+            linhas_ed_ag: List[Dict[str, Any]] = []
+            idxs_exib_orig: List[int] = []
+            for idx_r in _ord_salva:
+                r_raw = df_ag_base.iloc[idx_r]
+                reg_r = mapa_reg_por_idx.get(idx_r)
+                item_v = _texto_limpo_celula(r_raw.get("Item"))
+                ult_dt_r = _parse_data_br(r_raw.get("Última Troca (Data)"))
+                ult_dt_ed = ult_dt_r.strftime("%d/%m/%Y") if ult_dt_r is not None else ""
+                obs_v = _texto_limpo_celula(r_raw.get("Data / Observação")) if tem_obs_ag else ""
+
+                iv_km_exib = mapa_interv_km.get(_chave_alias_agenda_manut(item_v), 0.0)
+                row_disp: Dict[str, Any] = {
+                    "Item": item_v,
+                    col_status_ag: reg_r["badge_geral_ed"] if reg_r else "🔵 Definir item",
+                    col_tempo_ag: reg_r["tempo_ed_txt"] if reg_r else "—",
+                    "Km na Troca": r_raw.get("Km da Última Troca"),
+                    col_km_rodado_ag: iv_km_exib if iv_km_exib > 0 else np.nan,
+                    "A cada": r_raw.get("Trocar a cada (meses)"),
+                    "Última Troca (Data)": ult_dt_ed,
+                }
+                if tem_obs_ag:
+                    row_disp["Observação"] = obs_v
+                for ce in cols_ag_extras_prev:
+                    row_disp[str(ce)] = r_raw.get(ce)
+
+                if termo_norm_a and not any(termo_norm_a in _norm_busca(v) for v in row_disp.values()):
+                    continue
+                linhas_ed_ag.append(row_disp)
+                idxs_exib_orig.append(idx_r)
+
+            cols_ordem_ag = ["Item", col_status_ag, col_tempo_ag, "Km na Troca", col_km_rodado_ag, "Última Troca (Data)", "A cada"]
             if tem_obs_ag:
-                row_disp["Observação"] = obs_v
-            for ce in cols_ag_extras_prev:
-                row_disp[str(ce)] = r_raw.get(ce)
+                cols_ordem_ag.append("Observação")
+            cols_ordem_ag.extend(str(ce) for ce in cols_ag_extras_prev)
 
-            if termo_norm_a and not any(termo_norm_a in _norm_busca(v) for v in row_disp.values()):
-                continue
-            linhas_ed_ag.append(row_disp)
-            idxs_exib_orig.append(idx_r)
+            df_ag_ed_snap = pd.DataFrame(linhas_ed_ag, columns=cols_ordem_ag)
+            for _cn_disp in ("Km na Troca", col_km_rodado_ag, "A cada"):
+                df_ag_ed_snap[_cn_disp] = pd.to_numeric(df_ag_ed_snap[_cn_disp], errors="coerce")
 
-        cols_ordem_ag = ["Item", col_status_ag, col_tempo_ag, "Km na Troca", col_km_rodado_ag, "Última Troca (Data)", "A cada"]
-        if tem_obs_ag:
-            cols_ordem_ag.append("Observação")
-        cols_ordem_ag.extend(str(ce) for ce in cols_ag_extras_prev)
-
-        df_ag_exib = pd.DataFrame(linhas_ed_ag, columns=cols_ordem_ag)
-        for _cn_disp in ("Km na Troca", col_km_rodado_ag, "A cada"):
-            df_ag_exib[_cn_disp] = pd.to_numeric(df_ag_exib[_cn_disp], errors="coerce")
+            st.session_state["_agenda_snap_sig"] = sig_snap_ag
+            st.session_state["_agenda_ed_snap"] = df_ag_ed_snap
+            st.session_state["_agenda_base_df"] = df_ag_base.copy().reset_index(drop=True)
+            st.session_state["_agenda_exib_idxs"] = idxs_exib_orig
+            st.session_state["_agenda_col_map"] = col_map_ag
+            st.session_state["_agenda_status_sujo"] = False
+            _ag_status_sujo = False
+        else:
+            df_ag_ed_snap = st.session_state["_agenda_ed_snap"]
 
         if termo_norm_a:
             st.caption(
-                f"🔎 Mostrando **{len(df_ag_exib)}** de **{len(df_ag_base)}** itens para **\"{busca_a}\"** "
+                f"🔎 Mostrando **{len(df_ag_ed_snap)}** de **{len(df_ag_base)}** itens para **\"{busca_a}\"** "
                 "(edições de célula são salvas normalmente; limpe a busca para adicionar ou remover linhas)."
             )
-            hash_busca_a = hashlib.sha256(termo_norm_a.encode("utf-8")).hexdigest()[:8]
-            chave_ed_a = f"ed_agenda_{wseq}_{ag_col_seq}_{hash_busca_a}"
+            chave_ed_a = f"ed_agenda_{wseq}_{ag_col_seq}_{ag_snap_seq}_{hash_busca_a}"
             num_rows_a = "fixed"
         else:
-            chave_ed_a = f"ed_agenda_{wseq}_{ag_col_seq}"
+            chave_ed_a = f"ed_agenda_{wseq}_{ag_col_seq}_{ag_snap_seq}"
             num_rows_a = _num_rows_sort_ed
-
-        st.session_state["_agenda_exib_idxs"] = idxs_exib_orig
-        st.session_state["_agenda_col_map"] = col_map_ag
 
         def _parse_num_ou_nan(val_in: Any) -> float:
             if val_in is None or str(val_in).strip() == "":
@@ -9699,13 +9735,18 @@ def main() -> None:
             ed_rows = delta_a.get("edited_rows") or {}
             add_rows = delta_a.get("added_rows") or []
             del_rows = delta_a.get("deleted_rows") or []
-            if not ed_rows and not add_rows and not del_rows:
-                return
-
-            df_cur = st.session_state["df_agenda"].copy().reset_index(drop=True)
+            base_snap = st.session_state.get("_agenda_base_df")
+            if isinstance(base_snap, pd.DataFrame):
+                df_cur = base_snap.copy().reset_index(drop=True)
+            else:
+                df_cur = st.session_state["df_agenda"].copy().reset_index(drop=True)
             for _cn in ("Km da Última Troca", "Trocar a cada (meses)", "Próxima Troca (km)"):
                 if _cn in df_cur.columns:
                     df_cur[_cn] = pd.to_numeric(df_cur[_cn], errors="coerce")
+            if not ed_rows and not add_rows and not del_rows:
+                st.session_state["df_agenda"] = df_cur
+                st.session_state["_agenda_status_sujo"] = False
+                return
 
             idxs_map = list(st.session_state.get("_agenda_exib_idxs") or [])
             cmap = dict(st.session_state.get("_agenda_col_map") or {})
@@ -9780,8 +9821,8 @@ def main() -> None:
                     mudou_estrutura = True
 
             st.session_state["df_agenda"] = df_cur
+            st.session_state["_agenda_status_sujo"] = True
             if mudou_estrutura:
-                st.session_state["_agenda_col_seq"] = int(st.session_state.get("_agenda_col_seq") or 0) + 1
                 st.session_state.pop("_agenda_order_sig", None)
                 st.session_state.pop("_agenda_order_idxs", None)
 
@@ -9835,13 +9876,13 @@ def main() -> None:
         if tem_obs_ag:
             col_cfg_ag["Observação"] = st.column_config.TextColumn("Observação", width=_col_w(420, "large"))
         for ce in cols_ag_extras_prev:
-            if pd.api.types.is_numeric_dtype(df_ag_exib[str(ce)]):
+            if str(ce) in df_ag_ed_snap.columns and pd.api.types.is_numeric_dtype(df_ag_ed_snap[str(ce)]):
                 col_cfg_ag[str(ce)] = st.column_config.NumberColumn(str(ce), width=_col_w(150, "medium"))
             else:
                 col_cfg_ag[str(ce)] = st.column_config.TextColumn(str(ce), width=_col_w(220, "medium"))
 
         st.data_editor(
-            df_ag_exib,
+            df_ag_ed_snap,
             num_rows=num_rows_a,
             use_container_width=True,
             hide_index=True,
@@ -10227,7 +10268,13 @@ def main() -> None:
               for (var d = 0; el && d < 3; d++) {
                 var cls = (el.className && typeof el.className === 'string') ? el.className : '';
                 var m = cls.match(/\bst-key-([^\s]+)/);
-                if (m && m[1]) return 'key:' + m[1];
+                if (m && m[1]) {
+                  var kRaw = m[1];
+                  if (/^ed_agenda_\d+_\d+_\d+$/.test(kRaw)) {
+                    kRaw = kRaw.replace(/_\d+$/, '');
+                  }
+                  return 'key:' + kRaw;
+                }
                 el = el.parentElement;
               }
               var tp = ed.closest ? ed.closest('[role="tabpanel"], [data-baseweb="tab-panel"]') : null;
@@ -11013,6 +11060,27 @@ def main() -> None:
                 var leftPx = Math.round(refRect.left - contRect.left) + (resz ? 1 : 0);
                 var largShell = Math.round(refRect.width) - (resz ? 2 : 0);
                 sincronizarPar(shell, topBar, scroller, largCont, scroller.clientWidth, topPx, leftPx, largShell);
+
+                // Se houver atualização pendente de Status Geral / Próx. Troca na Agenda e o usuário
+                // voltou para a esquerda (ou a tela mostra todas as colunas sem rolagem horizontal),
+                // recalcula automaticamente sem nunca atrapalhar quem está editando mais à direita.
+                var kEd = obterChaveScrollEditor(ed);
+                if (kEd.indexOf('key:ed_agenda_') === 0 && scrollerVisivel(scroller)) {
+                  var btnRef = pDoc.querySelector('div[class*="st-key-btn_ag_refresh_status"] button:not([disabled])');
+                  if (btnRef) {
+                    var aeRef = pDoc.activeElement;
+                    var tagRef = aeRef && aeRef.tagName ? aeRef.tagName.toLowerCase() : '';
+                    var editandoAgora = tagRef === 'input' || tagRef === 'textarea' || (aeRef && aeRef.isContentEditable);
+                    var maxXRef = Math.max(0, scroller.scrollWidth - scroller.clientWidth);
+                    var agoraRef = Date.now();
+                    if (!editandoAgora && !stEd.dragX && (maxXRef < 2 || scroller.scrollLeft <= 12)) {
+                      if (!pWin.__cgAgAutoRefTs || (agoraRef - pWin.__cgAgAutoRefTs >= 700)) {
+                        pWin.__cgAgAutoRefTs = agoraRef;
+                        btnRef.click();
+                      }
+                    }
+                  }
+                }
               });
             }
 
@@ -11168,8 +11236,8 @@ def main() -> None:
 
             pWin.__cgAplicarBarrasDuplas = aplicarBarrasDuplas;
             pWin.__cgPrepararAbasFixas = prepararAbasFixas;
-            if (!pWin.__cgDualScrollV8) {
-              pWin.__cgDualScrollV8 = true;
+            if (!pWin.__cgDualScrollV9) {
+              pWin.__cgDualScrollV9 = true;
               if (pWin.__cgDualScrollTimer) {
                 pWin.clearInterval(pWin.__cgDualScrollTimer);
               }
