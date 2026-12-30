@@ -10303,8 +10303,14 @@ def main() -> None:
               if (!mudouX && !mudouY) return false;
 
               st.restoring = true;
+              var natL = pWin.__cgNativeScrollLeftDesc;
+              var natT = pWin.__cgNativeScrollTopDesc;
               if (mudouX) {
-                scroller.scrollLeft = alvoX;
+                if (natL && typeof natL.set === 'function') {
+                  natL.set.call(scroller, alvoX);
+                } else {
+                  scroller.scrollLeft = alvoX;
+                }
                 if (topBar && !topBar._cgDragging) {
                   topBar._cgOwner = 'bot';
                   topBar._cgOwnerTs = agora;
@@ -10312,13 +10318,63 @@ def main() -> None:
                 }
               }
               if (mudouY) {
-                scroller.scrollTop = alvoY;
+                if (natT && typeof natT.set === 'function') {
+                  natT.set.call(scroller, alvoY);
+                } else {
+                  scroller.scrollTop = alvoY;
+                }
               }
               pWin.requestAnimationFrame(function () {
                 st.restoring = false;
               });
               return true;
             }
+
+            function obterEstadoScrollDeScroller(el) {
+              if (!el || el.nodeType !== 1) return null;
+              if (el._cgEdEl && el._cgEdEl._cgScrollState) return el._cgEdEl._cgScrollState;
+              var cls = (el.className && typeof el.className === 'string') ? el.className : '';
+              if (cls.indexOf('dvn-scroller') === -1) return null;
+              var edEl = el.closest ? el.closest('div[data-testid="stDataEditor"], div[data-testid="stDataFrame"]') : null;
+              if (!edEl) return null;
+              el._cgEdEl = edEl;
+              return edEl._cgScrollState || obterEstadoScroll(edEl);
+            }
+
+            function deveBloquearScrollX(el, st, valX, agora) {
+              if (!st || st.restoring || !scrollerVisivel(el)) return null;
+              var tb = el._cgTopBar;
+              var topAtivo = tb && (tb._cgDragging || (tb._cgOwner === 'top' && agora - tb._cgOwnerTs < 450));
+              if (topAtivo || usuarioScrollouX(st, agora)) return null;
+              var maxX = Math.max(0, el.scrollWidth - el.clientWidth);
+              if (st.savedX <= 2 || maxX < 2) return null;
+              var alvoX = Math.min(st.savedX, maxX);
+              var vNum = Number(valX);
+              if (isNaN(vNum)) return null;
+              var bloquear = (vNum <= 1 && st.savedX > 8) || ((agora - st.editCommitTs < 3500) && Math.abs(vNum - alvoX) > 24);
+              return bloquear ? alvoX : null;
+            }
+
+            function deveBloquearScrollY(el, st, valY, agora) {
+              if (!st || st.restoring || !scrollerVisivel(el)) return null;
+              if (usuarioScrollouY(st, agora)) return null;
+              var maxY = Math.max(0, el.scrollHeight - el.clientHeight);
+              if (st.savedY <= 2 || maxY < 2) return null;
+              var alvoY = Math.min(st.savedY, maxY);
+              var vNum = Number(valY);
+              if (isNaN(vNum)) return null;
+              var bloquear = (vNum <= 1 && st.savedY > 8) || ((agora - st.editCommitTs < 3500) && Math.abs(vNum - alvoY) > 24);
+              return bloquear ? alvoY : null;
+            }
+
+            pWin.__cgEdScrollHelpers = {
+              obterEstadoScroll: obterEstadoScroll,
+              obterEstadoScrollDeScroller: obterEstadoScrollDeScroller,
+              deveBloquearScrollX: deveBloquearScrollX,
+              deveBloquearScrollY: deveBloquearScrollY,
+              usuarioScrollouX: usuarioScrollouX,
+              usuarioScrollouY: usuarioScrollouY
+            };
 
             function agendarRetriesScroll(ed, st) {
               if (!st) return;
@@ -10404,6 +10460,19 @@ def main() -> None:
                 s.userYTs = ag;
                 s.editCommitTs = 0;
               }, { passive: true, capture: true });
+
+              // Restaura na mesma microtask (antes do paint) caso o React substitua o .dvn-scroller
+              if (pWin.MutationObserver && !ed._cgScrollMO) {
+                ed._cgScrollMO = new pWin.MutationObserver(function () {
+                  var s = ed._cgScrollState || obterEstadoScroll(ed);
+                  var sc = acharScrollerInterno(ed);
+                  if (sc) {
+                    sc._cgEdEl = ed;
+                    restaurarScrollEditor(ed, sc, sc._cgTopBar || null, s);
+                  }
+                });
+                ed._cgScrollMO.observe(ed, { childList: true, subtree: true });
+              }
             }
 
             if (!pWin.__cgEdScrollGlobalV1) {
@@ -10449,6 +10518,176 @@ def main() -> None:
                   }
                 }
               }, true);
+
+              // Detecta commit por clique fora / blur no editor flutuante do Glide Data Grid
+              pDoc.addEventListener('blur', function (ev) {
+                var tg = ev && ev.target;
+                if (!tg || tg.nodeType !== 1) return;
+                var tag = tg.tagName ? tg.tagName.toLowerCase() : '';
+                if (tag !== 'input' && tag !== 'textarea' && !tg.isContentEditable) return;
+                var emPortalGdg = !!(tg.closest && (tg.closest('#portal') || tg.closest('[class*="gdg-"]')));
+                var edRef = tg.closest ? tg.closest('div[data-testid="stDataEditor"], div[data-testid="stDataFrame"]') : null;
+                var map = pWin.__cgEdScrollMap || {};
+                var s = edRef ? obterEstadoScroll(edRef) : ((emPortalGdg && pWin.__cgLastEdScrollKey) ? map[pWin.__cgLastEdScrollKey] : null);
+                if (!s) return;
+                s.editCommitTs = Date.now();
+                agendarRetriesScroll(edRef, s);
+              }, true);
+            }
+
+            // Intercepta de forma síncrona scrollLeft/scrollTop/scrollTo/scroll/scrollBy/focus no .dvn-scroller
+            // para impedir que o Glide/Streamlit chegue a pintar o frame no scroll 0 (zero pisca-pisca).
+            if (!pWin.__cgEdScrollProtoGuardV1) {
+              pWin.__cgEdScrollProtoGuardV1 = true;
+
+              var acharDesc = function (prop) {
+                var protos = [pWin.Element && pWin.Element.prototype, pWin.HTMLElement && pWin.HTMLElement.prototype];
+                for (var i = 0; i < protos.length; i++) {
+                  if (!protos[i]) continue;
+                  var d = pWin.Object.getOwnPropertyDescriptor(protos[i], prop);
+                  if (d && d.get && d.set && d.configurable) return { proto: protos[i], desc: d };
+                }
+                return null;
+              };
+
+              var infoL = acharDesc('scrollLeft');
+              if (infoL) {
+                pWin.__cgNativeScrollLeftDesc = infoL.desc;
+                pWin.Object.defineProperty(infoL.proto, 'scrollLeft', {
+                  configurable: true,
+                  enumerable: infoL.desc.enumerable,
+                  get: function () { return infoL.desc.get.call(this); },
+                  set: function (val) {
+                    try {
+                      var h = pWin.__cgEdScrollHelpers;
+                      var st = h && h.obterEstadoScrollDeScroller(this);
+                      if (st) {
+                        var alvoX = h.deveBloquearScrollX(this, st, val, Date.now());
+                        if (alvoX !== null) {
+                          return infoL.desc.set.call(this, alvoX);
+                        }
+                      }
+                    } catch (_) {}
+                    return infoL.desc.set.call(this, val);
+                  }
+                });
+              }
+
+              var infoT = acharDesc('scrollTop');
+              if (infoT) {
+                pWin.__cgNativeScrollTopDesc = infoT.desc;
+                pWin.Object.defineProperty(infoT.proto, 'scrollTop', {
+                  configurable: true,
+                  enumerable: infoT.desc.enumerable,
+                  get: function () { return infoT.desc.get.call(this); },
+                  set: function (val) {
+                    try {
+                      var h = pWin.__cgEdScrollHelpers;
+                      var st = h && h.obterEstadoScrollDeScroller(this);
+                      if (st) {
+                        var alvoY = h.deveBloquearScrollY(this, st, val, Date.now());
+                        if (alvoY !== null) {
+                          return infoT.desc.set.call(this, alvoY);
+                        }
+                      }
+                    } catch (_) {}
+                    return infoT.desc.set.call(this, val);
+                  }
+                });
+              }
+
+              var wrapScrollAbs = function (origFn) {
+                return function (arg0, arg1) {
+                  try {
+                    var h = pWin.__cgEdScrollHelpers;
+                    var st = h && h.obterEstadoScrollDeScroller(this);
+                    if (st) {
+                      var agora = Date.now();
+                      var isObj = arg0 && typeof arg0 === 'object';
+                      var reqX = isObj ? arg0.left : arg0;
+                      var reqY = isObj ? arg0.top : arg1;
+                      var blqX = (typeof reqX === 'number') ? h.deveBloquearScrollX(this, st, reqX, agora) : null;
+                      var blqY = (typeof reqY === 'number') ? h.deveBloquearScrollY(this, st, reqY, agora) : null;
+                      if (blqX !== null || blqY !== null) {
+                        if (isObj) {
+                          var opts = Object.assign({}, arg0);
+                          if (blqX !== null) opts.left = blqX;
+                          if (blqY !== null) opts.top = blqY;
+                          opts.behavior = 'auto';
+                          return origFn.call(this, opts);
+                        }
+                        return origFn.call(this, blqX !== null ? blqX : reqX, blqY !== null ? blqY : reqY);
+                      }
+                    }
+                  } catch (_) {}
+                  return origFn.apply(this, arguments);
+                };
+              };
+
+              if (pWin.Element && pWin.Element.prototype) {
+                if (typeof pWin.Element.prototype.scrollTo === 'function') {
+                  pWin.__cgNativeScrollTo = pWin.Element.prototype.scrollTo;
+                  pWin.Element.prototype.scrollTo = wrapScrollAbs(pWin.__cgNativeScrollTo);
+                }
+                if (typeof pWin.Element.prototype.scroll === 'function') {
+                  pWin.__cgNativeScroll = pWin.Element.prototype.scroll;
+                  pWin.Element.prototype.scroll = wrapScrollAbs(pWin.__cgNativeScroll);
+                }
+                if (typeof pWin.Element.prototype.scrollBy === 'function') {
+                  var origScrollBy = pWin.Element.prototype.scrollBy;
+                  pWin.__cgNativeScrollBy = origScrollBy;
+                  pWin.Element.prototype.scrollBy = function (arg0, arg1) {
+                    try {
+                      var h = pWin.__cgEdScrollHelpers;
+                      var st = h && h.obterEstadoScrollDeScroller(this);
+                      if (st) {
+                        var agora = Date.now();
+                        var isObj = arg0 && typeof arg0 === 'object';
+                        var dx = isObj ? Number(arg0.left || 0) : Number(arg0 || 0);
+                        var dy = isObj ? Number(arg0.top || 0) : Number(arg1 || 0);
+                        var curX = pWin.__cgNativeScrollLeftDesc ? pWin.__cgNativeScrollLeftDesc.get.call(this) : this.scrollLeft;
+                        var curY = pWin.__cgNativeScrollTopDesc ? pWin.__cgNativeScrollTopDesc.get.call(this) : this.scrollTop;
+                        var blqX = (dx !== 0) ? h.deveBloquearScrollX(this, st, curX + dx, agora) : null;
+                        var blqY = (dy !== 0) ? h.deveBloquearScrollY(this, st, curY + dy, agora) : null;
+                        if (blqX !== null || blqY !== null) {
+                          if (isObj) {
+                            var opts = Object.assign({}, arg0);
+                            if (blqX !== null) opts.left = blqX - curX;
+                            if (blqY !== null) opts.top = blqY - curY;
+                            opts.behavior = 'auto';
+                            return origScrollBy.call(this, opts);
+                          }
+                          return origScrollBy.call(this, blqX !== null ? (blqX - curX) : dx, blqY !== null ? (blqY - curY) : dy);
+                        }
+                      }
+                    } catch (_) {}
+                    return origScrollBy.apply(this, arguments);
+                  };
+                }
+              }
+
+              // Impede auto-scroll nativo do navegador ao focar input oculto dentro de stDataEditor/stDataFrame
+              if (pWin.HTMLElement && pWin.HTMLElement.prototype && typeof pWin.HTMLElement.prototype.focus === 'function') {
+                var origFocus = pWin.HTMLElement.prototype.focus;
+                pWin.__cgNativeFocus = origFocus;
+                pWin.HTMLElement.prototype.focus = function (opts) {
+                  try {
+                    var h = pWin.__cgEdScrollHelpers;
+                    if (h && this && this.closest) {
+                      var edEl = this.closest('div[data-testid="stDataEditor"], div[data-testid="stDataFrame"]');
+                      if (edEl) {
+                        var st = edEl._cgScrollState || h.obterEstadoScroll(edEl);
+                        var agora = Date.now();
+                        if (st && (st.savedX > 8 || st.savedY > 8) && !h.usuarioScrollouX(st, agora) && !h.usuarioScrollouY(st, agora)) {
+                          var nOpts = (opts && typeof opts === 'object') ? Object.assign({}, opts, { preventScroll: true }) : { preventScroll: true };
+                          return origFocus.call(this, nOpts);
+                        }
+                      }
+                    }
+                  } catch (_) {}
+                  return origFocus.apply(this, arguments);
+                };
+              }
             }
 
             function sincronizarPar(shell, topBar, scroller, larguraConteudo, larguraVisivel, topPx, leftPx, largShell) {
@@ -10929,8 +11168,8 @@ def main() -> None:
 
             pWin.__cgAplicarBarrasDuplas = aplicarBarrasDuplas;
             pWin.__cgPrepararAbasFixas = prepararAbasFixas;
-            if (!pWin.__cgDualScrollV7) {
-              pWin.__cgDualScrollV7 = true;
+            if (!pWin.__cgDualScrollV8) {
+              pWin.__cgDualScrollV8 = true;
               if (pWin.__cgDualScrollTimer) {
                 pWin.clearInterval(pWin.__cgDualScrollTimer);
               }
