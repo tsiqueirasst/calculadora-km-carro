@@ -11064,17 +11064,32 @@ def main() -> None:
                 // Se houver atualização pendente de Status Geral / Próx. Troca na Agenda e o usuário
                 // voltou para a esquerda (ou a tela mostra todas as colunas sem rolagem horizontal),
                 // recalcula automaticamente sem nunca atrapalhar quem está editando mais à direita.
-                var kEd = obterChaveScrollEditor(ed);
-                if (kEd.indexOf('key:ed_agenda_') === 0 && scrollerVisivel(scroller)) {
-                  var btnRef = pDoc.querySelector('div[class*="st-key-btn_ag_refresh_status"] button:not([disabled])');
-                  if (btnRef) {
-                    var aeRef = pDoc.activeElement;
-                    var tagRef = aeRef && aeRef.tagName ? aeRef.tagName.toLowerCase() : '';
-                    var editandoAgora = tagRef === 'input' || tagRef === 'textarea' || (aeRef && aeRef.isContentEditable);
+                var btnRef = pDoc.querySelector('div[class*="st-key-btn_ag_refresh_status"] button:not([disabled])');
+                if (btnRef && scrollerVisivel(scroller)) {
+                  var tpEd = ed.closest ? ed.closest('[role="tabpanel"], [data-baseweb="tab-panel"]') : null;
+                  var tpBtn = btnRef.closest ? btnRef.closest('[role="tabpanel"], [data-baseweb="tab-panel"]') : null;
+                  var kEd = obterChaveScrollEditor(ed);
+                  var mesmaAgenda = (tpEd && tpBtn && tpEd === tpBtn) || (kEd.indexOf('key:ed_agenda_') === 0);
+                  if (mesmaAgenda) {
+                    // Ignora o textarea oculto (clipboard/teclado) do Glide Data Grid — só bloqueia se
+                    // houver editor flutuante visível (#portal) ou input/textarea real com dimensões visíveis.
+                    var editandoCelula = !!pDoc.querySelector('#portal input, #portal textarea');
+                    if (!editandoCelula) {
+                      var aeRef = pDoc.activeElement;
+                      if (aeRef && aeRef.nodeType === 1) {
+                        var tagRef = aeRef.tagName ? aeRef.tagName.toLowerCase() : '';
+                        if (tagRef === 'input' || tagRef === 'textarea' || aeRef.isContentEditable) {
+                          var rAe = aeRef.getBoundingClientRect();
+                          var csAe = pWin.getComputedStyle(aeRef);
+                          var visAe = rAe.width > 20 && rAe.height > 12 && csAe.opacity !== '0' && csAe.visibility !== 'hidden';
+                          if (visAe) editandoCelula = true;
+                        }
+                      }
+                    }
                     var maxXRef = Math.max(0, scroller.scrollWidth - scroller.clientWidth);
                     var agoraRef = Date.now();
-                    if (!editandoAgora && !stEd.dragX && (maxXRef < 2 || scroller.scrollLeft <= 12)) {
-                      if (!pWin.__cgAgAutoRefTs || (agoraRef - pWin.__cgAgAutoRefTs >= 700)) {
+                    if (!editandoCelula && !stEd.dragX && (maxXRef < 2 || scroller.scrollLeft <= 16)) {
+                      if (!pWin.__cgAgAutoRefTs || (agoraRef - pWin.__cgAgAutoRefTs >= 650)) {
                         pWin.__cgAgAutoRefTs = agoraRef;
                         btnRef.click();
                       }
@@ -11236,8 +11251,8 @@ def main() -> None:
 
             pWin.__cgAplicarBarrasDuplas = aplicarBarrasDuplas;
             pWin.__cgPrepararAbasFixas = prepararAbasFixas;
-            if (!pWin.__cgDualScrollV9) {
-              pWin.__cgDualScrollV9 = true;
+            if (!pWin.__cgDualScrollV10) {
+              pWin.__cgDualScrollV10 = true;
               if (pWin.__cgDualScrollTimer) {
                 pWin.clearInterval(pWin.__cgDualScrollTimer);
               }
