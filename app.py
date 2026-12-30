@@ -9229,12 +9229,16 @@ def main() -> None:
 
         cols_ag_protegidas = {"Item", "Última Troca (Data)", "Km da Última Troca", "Trocar a cada (meses)", "Próxima Troca (km)"}
         cols_ag_principais = {"Item", "Última Troca (Data)", "Km da Última Troca", "Trocar a cada (meses)", "Próxima Troca (km)", "Data / Observação", "Intervalo (km)"}
-        cols_ag_extras_prev = [c for c in df_ag_base.columns if c not in cols_ag_principais and str(c) != "Preço (R$)"]
+        cols_ag_extras_prev = [
+            c for c in df_ag_base.columns
+            if c not in cols_ag_principais and str(c) not in ("Preço (R$)", "Observação")
+        ]
         tem_obs_ag = "Data / Observação" in df_ag_base.columns
 
-        # Mapas de Intervalo (km) e Preço (R$) da aba Manutenção
+        # Mapas de Intervalo (km), Preço (R$) e Observação da aba Manutenção
         mapa_interv_km: Dict[str, float] = {}
         mapa_preco_ag: Dict[str, float] = {}
+        mapa_obs_ag: Dict[str, str] = {}
         df_m_ref = st.session_state.get("df_manut")
         if isinstance(df_m_ref, pd.DataFrame) and "Item" in df_m_ref.columns:
             for _, rm_ref in df_m_ref.iterrows():
@@ -9252,6 +9256,10 @@ def main() -> None:
                     pr_ref = _parse_brl(rm_ref.get("Preço (R$)"))
                     if pr_ref > 0:
                         mapa_preco_ag.setdefault(ch_ref, pr_ref)
+                if "Observação" in df_m_ref.columns:
+                    obs_m_ref = _texto_limpo_celula(rm_ref.get("Observação"))
+                    if obs_m_ref:
+                        mapa_obs_ag.setdefault(ch_ref, obs_m_ref)
 
         km_atual = float(cfg["km_atual"])
         registros_ag: List[Dict[str, Any]] = []
@@ -9264,7 +9272,10 @@ def main() -> None:
             item_s = _texto_limpo_celula(r.get("Item"))
             if not item_s:
                 continue
-            obs_s = _texto_limpo_celula(r.get("Data / Observação")) if tem_obs_ag else ""
+            _ch_item_reg = _chave_alias_agenda_manut(item_s)
+            obs_s = mapa_obs_ag.get(_ch_item_reg, "") or (
+                _texto_limpo_celula(r.get("Data / Observação")) if tem_obs_ag else ""
+            )
 
             # 1) Controle por Km (usa Próxima Troca manual ou calcula Km da Última Troca + Intervalo da Manutenção)
             km_ult_raw = r.get("Km da Última Troca")
@@ -9706,9 +9717,9 @@ def main() -> None:
             col_km_rodado_ag: "__MANUT_INTERVALO_KM__",
             "A cada": "Trocar a cada (meses)",
             "Última Troca (Data)": "Última Troca (Data)",
+            col_preco_ag: "__MANUT_PRECO__",
+            "Observação": "__MANUT_OBS__",
         }
-        if tem_obs_ag:
-            col_map_ag["Observação"] = "Data / Observação"
         for ce in cols_ag_extras_prev:
             col_map_ag[str(ce)] = str(ce)
 
@@ -9717,6 +9728,7 @@ def main() -> None:
         _manut_ref_sig_atual = (
             tuple(sorted(mapa_interv_km.items())),
             tuple(sorted(mapa_preco_ag.items())),
+            tuple(sorted(mapa_obs_ag.items())),
         )
         _self_manut_sig = st.session_state.get("_agenda_self_manut_sig")
         _snap_manut_sig_salvo = st.session_state.get("_agenda_snap_manut_sig")
@@ -9741,6 +9753,7 @@ def main() -> None:
             st.session_state.get("_agenda_snap_sig") != sig_snap_ag
             or not isinstance(_snap_prev_df, pd.DataFrame)
             or col_preco_ag not in _snap_prev_df.columns
+            or "Observação" not in _snap_prev_df.columns
             or not isinstance(st.session_state.get("_agenda_base_df"), pd.DataFrame)
         ):
             linhas_ed_ag: List[Dict[str, Any]] = []
@@ -9752,7 +9765,9 @@ def main() -> None:
                 ch_item_v = _chave_alias_agenda_manut(item_v)
                 ult_dt_r = _parse_data_br(r_raw.get("Última Troca (Data)"))
                 ult_dt_ed = ult_dt_r.strftime("%d/%m/%Y") if ult_dt_r is not None else ""
-                obs_v = _texto_limpo_celula(r_raw.get("Data / Observação")) if tem_obs_ag else ""
+                obs_v = mapa_obs_ag.get(ch_item_v, "") or (
+                    _texto_limpo_celula(r_raw.get("Data / Observação")) if tem_obs_ag else ""
+                )
 
                 iv_km_exib = mapa_interv_km.get(ch_item_v, 0.0)
                 if iv_km_exib <= 0 and "Intervalo (km)" in df_ag_base.columns:
@@ -9772,9 +9787,8 @@ def main() -> None:
                     "A cada": r_raw.get("Trocar a cada (meses)"),
                     "Última Troca (Data)": ult_dt_ed,
                     col_preco_ag: pr_exib if pr_exib > 0 else np.nan,
+                    "Observação": obs_v,
                 }
-                if tem_obs_ag:
-                    row_disp["Observação"] = obs_v
                 for ce in cols_ag_extras_prev:
                     row_disp[str(ce)] = r_raw.get(ce)
 
@@ -9783,9 +9797,7 @@ def main() -> None:
                 linhas_ed_ag.append(row_disp)
                 idxs_exib_orig.append(idx_r)
 
-            cols_ordem_ag = ["Item", col_status_ag, col_tempo_ag, "Km na Troca", col_km_rodado_ag, "Última Troca (Data)", "A cada", col_preco_ag]
-            if tem_obs_ag:
-                cols_ordem_ag.append("Observação")
+            cols_ordem_ag = ["Item", col_status_ag, col_tempo_ag, "Km na Troca", col_km_rodado_ag, "Última Troca (Data)", "A cada", col_preco_ag, "Observação"]
             cols_ordem_ag.extend(str(ce) for ce in cols_ag_extras_prev)
 
             df_ag_ed_snap = pd.DataFrame(linhas_ed_ag, columns=cols_ordem_ag)
@@ -9851,8 +9863,13 @@ def main() -> None:
             else:
                 df_m_cur = None
             alterou_manut = False
-            if isinstance(df_m_cur, pd.DataFrame) and "Intervalo (km)" in df_m_cur.columns:
-                df_m_cur["Intervalo (km)"] = pd.to_numeric(df_m_cur["Intervalo (km)"], errors="coerce")
+            if isinstance(df_m_cur, pd.DataFrame):
+                if "Intervalo (km)" in df_m_cur.columns:
+                    df_m_cur["Intervalo (km)"] = pd.to_numeric(df_m_cur["Intervalo (km)"], errors="coerce")
+                if "Preço (R$)" in df_m_cur.columns:
+                    df_m_cur["Preço (R$)"] = df_m_cur["Preço (R$)"].apply(_parse_brl).astype(float)
+                if "Observação" in df_m_cur.columns:
+                    df_m_cur["Observação"] = df_m_cur["Observação"].apply(_texto_limpo_celula)
             mapa_idx_m_cb: Dict[str, int] = {}
             if isinstance(df_m_cur, pd.DataFrame) and "Item" in df_m_cur.columns:
                 for _im, _rm in df_m_cur.iterrows():
@@ -9883,6 +9900,10 @@ def main() -> None:
                     continue
                 iv_km_pendente = None
                 tem_iv_km_pendente = False
+                preco_pendente = None
+                tem_preco_pendente = False
+                obs_pendente = ""
+                tem_obs_pendente = False
                 for col_disp, novo_v in changes.items():
                     col_b = cmap.get(str(col_disp))
                     if not col_b:
@@ -9890,6 +9911,14 @@ def main() -> None:
                     if col_b == "__MANUT_INTERVALO_KM__":
                         iv_km_pendente = _parse_num_ou_nan(novo_v)
                         tem_iv_km_pendente = True
+                        continue
+                    if col_b == "__MANUT_PRECO__":
+                        preco_pendente = _parse_num_ou_nan(novo_v)
+                        tem_preco_pendente = True
+                        continue
+                    if col_b == "__MANUT_OBS__":
+                        obs_pendente = _texto_limpo_celula(novo_v)
+                        tem_obs_pendente = True
                         continue
                     if col_b not in df_cur.columns:
                         continue
@@ -9904,8 +9933,8 @@ def main() -> None:
                         df_cur.at[orig_i, col_b] = _parse_num_ou_nan(novo_v)
                     else:
                         df_cur.at[orig_i, col_b] = _texto_limpo_celula(novo_v)
+                _ch_ag_it = _chave_alias_agenda_manut(df_cur.at[orig_i, "Item"]) if "Item" in df_cur.columns else ""
                 if tem_iv_km_pendente:
-                    _ch_ag_it = _chave_alias_agenda_manut(df_cur.at[orig_i, "Item"]) if "Item" in df_cur.columns else ""
                     _val_iv_clean = 0.0 if (iv_km_pendente is None or math.isnan(iv_km_pendente)) else max(0.0, float(iv_km_pendente))
                     if isinstance(df_m_cur, pd.DataFrame) and "Intervalo (km)" in df_m_cur.columns and _ch_ag_it in mapa_idx_m_cb:
                         df_m_cur.at[mapa_idx_m_cb[_ch_ag_it], "Intervalo (km)"] = _val_iv_clean
@@ -9914,6 +9943,21 @@ def main() -> None:
                         if "Intervalo (km)" not in df_cur.columns:
                             df_cur["Intervalo (km)"] = np.nan
                         df_cur.at[orig_i, "Intervalo (km)"] = _val_iv_clean if _val_iv_clean > 0 else np.nan
+                if tem_preco_pendente:
+                    _val_pr_clean = 0.0 if (preco_pendente is None or math.isnan(preco_pendente)) else round(max(0.0, float(preco_pendente)), 2)
+                    if isinstance(df_m_cur, pd.DataFrame) and "Preço (R$)" in df_m_cur.columns and _ch_ag_it in mapa_idx_m_cb:
+                        df_m_cur.at[mapa_idx_m_cb[_ch_ag_it], "Preço (R$)"] = _val_pr_clean
+                        alterou_manut = True
+                if tem_obs_pendente:
+                    if isinstance(df_m_cur, pd.DataFrame) and "Observação" in df_m_cur.columns and _ch_ag_it in mapa_idx_m_cb:
+                        df_m_cur.at[mapa_idx_m_cb[_ch_ag_it], "Observação"] = obs_pendente
+                        if "Data / Observação" in df_cur.columns:
+                            df_cur.at[orig_i, "Data / Observação"] = ""
+                        alterou_manut = True
+                    else:
+                        if "Data / Observação" not in df_cur.columns:
+                            df_cur["Data / Observação"] = ""
+                        df_cur.at[orig_i, "Data / Observação"] = obs_pendente
 
             mudou_estrutura = False
             if add_rows:
@@ -9927,6 +9971,10 @@ def main() -> None:
                     }
                     iv_add_val = None
                     tem_iv_add = False
+                    pr_add_val = None
+                    tem_pr_add = False
+                    obs_add_val = ""
+                    tem_obs_add = False
                     for col_disp, novo_v in rd.items():
                         col_b = cmap.get(str(col_disp))
                         if not col_b:
@@ -9934,6 +9982,14 @@ def main() -> None:
                         if col_b == "__MANUT_INTERVALO_KM__":
                             iv_add_val = _parse_num_ou_nan(novo_v)
                             tem_iv_add = True
+                            continue
+                        if col_b == "__MANUT_PRECO__":
+                            pr_add_val = _parse_num_ou_nan(novo_v)
+                            tem_pr_add = True
+                            continue
+                        if col_b == "__MANUT_OBS__":
+                            obs_add_val = _texto_limpo_celula(novo_v)
+                            tem_obs_add = True
                             continue
                         if col_b not in df_cur.columns:
                             continue
@@ -9948,8 +10004,8 @@ def main() -> None:
                             nova_r[col_b] = _parse_num_ou_nan(novo_v)
                         else:
                             nova_r[col_b] = _texto_limpo_celula(novo_v)
+                    _ch_add_it = _chave_alias_agenda_manut(nova_r.get("Item"))
                     if tem_iv_add:
-                        _ch_add_it = _chave_alias_agenda_manut(nova_r.get("Item"))
                         _val_iv_add = 0.0 if (iv_add_val is None or math.isnan(iv_add_val)) else max(0.0, float(iv_add_val))
                         if isinstance(df_m_cur, pd.DataFrame) and "Intervalo (km)" in df_m_cur.columns and _ch_add_it in mapa_idx_m_cb:
                             df_m_cur.at[mapa_idx_m_cb[_ch_add_it], "Intervalo (km)"] = _val_iv_add
@@ -9958,6 +10014,19 @@ def main() -> None:
                             if "Intervalo (km)" not in df_cur.columns:
                                 df_cur["Intervalo (km)"] = np.nan
                             nova_r["Intervalo (km)"] = _val_iv_add if _val_iv_add > 0 else np.nan
+                    if tem_pr_add:
+                        _val_pr_add = 0.0 if (pr_add_val is None or math.isnan(pr_add_val)) else round(max(0.0, float(pr_add_val)), 2)
+                        if isinstance(df_m_cur, pd.DataFrame) and "Preço (R$)" in df_m_cur.columns and _ch_add_it in mapa_idx_m_cb:
+                            df_m_cur.at[mapa_idx_m_cb[_ch_add_it], "Preço (R$)"] = _val_pr_add
+                            alterou_manut = True
+                    if tem_obs_add:
+                        if isinstance(df_m_cur, pd.DataFrame) and "Observação" in df_m_cur.columns and _ch_add_it in mapa_idx_m_cb:
+                            df_m_cur.at[mapa_idx_m_cb[_ch_add_it], "Observação"] = obs_add_val
+                            alterou_manut = True
+                        else:
+                            if "Data / Observação" not in df_cur.columns:
+                                df_cur["Data / Observação"] = ""
+                            nova_r["Data / Observação"] = obs_add_val
                     novas_add.append(nova_r)
                 if novas_add:
                     df_cur = pd.concat([df_cur, pd.DataFrame(novas_add, columns=df_cur.columns)], ignore_index=True)
@@ -9981,6 +10050,7 @@ def main() -> None:
                 st.session_state["_manut_col_seq"] = int(st.session_state.get("_manut_col_seq") or 0) + 1
                 _iv_sig_n: Dict[str, float] = {}
                 _pr_sig_n: Dict[str, float] = {}
+                _obs_sig_n: Dict[str, str] = {}
                 for _, _rm_n in df_m_cur.iterrows():
                     _ch_n = _chave_alias_agenda_manut(_rm_n.get("Item"))
                     if not _ch_n:
@@ -9996,9 +10066,14 @@ def main() -> None:
                         _pr_n = _parse_brl(_rm_n.get("Preço (R$)"))
                         if _pr_n > 0:
                             _pr_sig_n.setdefault(_ch_n, _pr_n)
+                    if "Observação" in df_m_cur.columns:
+                        _obs_n = _texto_limpo_celula(_rm_n.get("Observação"))
+                        if _obs_n:
+                            _obs_sig_n.setdefault(_ch_n, _obs_n)
                 st.session_state["_agenda_self_manut_sig"] = (
                     tuple(sorted(_iv_sig_n.items())),
                     tuple(sorted(_pr_sig_n.items())),
+                    tuple(sorted(_obs_sig_n.items())),
                 )
 
             st.session_state["df_agenda"] = df_cur
@@ -10059,11 +10134,14 @@ def main() -> None:
                 step=10.0,
                 format="R$ %.2f",
                 width=_col_w(130, "medium"),
-                help="Puxado automaticamente da coluna 'Preço (R$)' da aba Manutenção.",
+                help="Editável aqui e sincronizado automaticamente com a coluna 'Preço (R$)' da aba Manutenção.",
+            ),
+            "Observação": st.column_config.TextColumn(
+                "Observação",
+                width=_col_w(520, "large"),
+                help="Puxada automaticamente da aba Manutenção; editável aqui e sincronizada de volta.",
             ),
         }
-        if tem_obs_ag:
-            col_cfg_ag["Observação"] = st.column_config.TextColumn("Observação", width=_col_w(420, "large"))
         for ce in cols_ag_extras_prev:
             if str(ce) in df_ag_ed_snap.columns and pd.api.types.is_numeric_dtype(df_ag_ed_snap[str(ce)]):
                 col_cfg_ag[str(ce)] = st.column_config.NumberColumn(str(ce), width=_col_w(150, "medium"))
@@ -10077,7 +10155,7 @@ def main() -> None:
             hide_index=True,
             key=chave_ed_a,
             column_config=col_cfg_ag,
-            disabled=[col_status_ag, col_tempo_ag, col_preco_ag],
+            disabled=[col_status_ag, col_tempo_ag],
             on_change=_cb_editar_agenda_unificada,
             args=(chave_ed_a,),
         )
